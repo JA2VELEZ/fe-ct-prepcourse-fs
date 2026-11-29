@@ -420,7 +420,7 @@ function buildStop(p, nombre) {
   $(p + "Piso").addEventListener("change", sync);
   fillMun(); fillBar(); sync();
   wireMap(p);
-  if (p === "o") $("oGeo").hidden = true; // en recogida ya está el botón grande "Usar mi ubicación actual"
+  if (p === "o") { $("oGeo").hidden = true; $("oFind").hidden = true; } // recogida: solo el botón grande y el mapa
   if (p === "o") $("oAqui").addEventListener("click", () => {
     // Abre el mapa de recogida (si estaba cerrado) y pide la ubicación del celular
     if ($("oMapWrap").hidden) { $("oMapWrap").hidden = false; $("oMapBtn").setAttribute("aria-expanded", "true"); initMap("o"); }
