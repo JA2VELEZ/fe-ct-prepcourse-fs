@@ -445,6 +445,36 @@ function setPoint(p, ll, zoom) {
   if (zoom) m.map.setView(ll, zoom);
   mapStatus(p, `✅ Punto marcado (${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)})`, "ok");
   update();
+  clearTimeout(m.revTimer);
+  m.revTimer = setTimeout(() => autollenar(p, ll), 900);
+}
+// Con el punto del mapa, intenta llenar solo los campos vacíos (departamento, municipio, barrio, dirección)
+const sinTildes = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+async function autollenar(p, ll) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat=${ll.lat}&lon=${ll.lng}`, { headers: { "Accept-Language": "es" } });
+    const a = (await r.json()).address || {};
+    if (!coords[p] || coords[p].lat !== ll.lat) return; // el punto cambió mientras tanto
+    const dep = $(p + "Dep"), mun = $(p + "Mun"), bar = $(p + "Bar");
+    const estado = sinTildes(a.state);
+    const depKey = Object.keys(DEPTOS).find((d) => estado && (sinTildes(d) === estado || estado.includes(sinTildes(d)) || (d.startsWith("Bogot") && estado.includes("bogota"))));
+    if (depKey && dep.value !== depKey && !mun.value) { dep.value = depKey; dep.dispatchEvent(new Event("change")); }
+    const nombreMun = a.city || a.town || a.village || a.municipality || "";
+    if (!mun.value && nombreMun) {
+      const opt = [...mun.options].find((o) => o.value && o.value !== OTRO && sinTildes(o.value) === sinTildes(nombreMun));
+      if (opt) { mun.value = opt.value; mun.dispatchEvent(new Event("change")); }
+    }
+    const nombreBar = a.neighbourhood || a.suburb || a.quarter || a.hamlet || "";
+    if (nombreBar && !$("f-" + p + "Bar").hidden && !bar.value) {
+      const opt = [...bar.options].find((o) => o.value && o.value !== OTRO && sinTildes(o.value) === sinTildes(nombreBar));
+      if (opt) bar.value = opt.value;
+      else { bar.value = OTRO; $(p + "BarOtro").value = nombreBar; }
+      bar.dispatchEvent(new Event("change"));
+    }
+    if (nombreBar && $("f-" + p + "Bar").hidden && !v(p + "BarOtro")) $(p + "BarOtro").value = nombreBar;
+    if (!v(p + "Dir") && a.road) $(p + "Dir").value = a.road + (a.house_number ? " # " + a.house_number : "") + " (aprox. según el mapa)";
+    update();
+  } catch (_) { /* sin servicio: los campos quedan opcionales */ }
 }
 function clearPoint(p) {
   delete coords[p];
@@ -507,8 +537,8 @@ function stopLines(p) {
   const acceso = v(p + "Piso") + (v(p + "Piso") !== ACCESO[0] && v(p + "PisoNum") ? ` · Piso ${v(p + "PisoNum")}` : "");
   return [
     `🌎 Departamento: ${dep}`,
-    `🌆 Municipio: ${mun}`,
-    `🏡 Barrio / sector: ${bar}`,
+    `🌆 Municipio: ${mun || (tienePunto(p) ? "ver mapa 📌" : "")}`,
+    `🏡 Barrio / sector: ${bar || (tienePunto(p) ? "ver mapa 📌" : "")}`,
     `🏠 Dirección: ${v(p + "Dir") || (tienePunto(p) ? "marcada en el mapa 📌" : "")}`,
     `🏢 Acceso: ${acceso}`,
     ...mapLine(p),
@@ -680,12 +710,15 @@ function validate(show) {
 
 // Si el cliente marcó el punto en el mapa (o pegó un enlace de Google Maps), la dirección escrita es opcional
 function tienePunto(p) { return !!coords[p] || !!v(p + "Link"); }
-function dirOpcional(fieldId) { const m = /^f-([odp])Dir$/.exec(fieldId); return !!m && tienePunto(m[1]); }
+function dirOpcional(fieldId) { const m = /^f-([odp])(Mun|MunOtro|Bar|BarOtro|Dir)$/.exec(fieldId); return !!m && tienePunto(m[1]); }
 function refrescarDirecciones() {
   ["o", "d", "p"].forEach((p) => {
-    const lbl = document.querySelector(`#f-${p}Dir label`); if (!lbl) return;
-    if (!lbl.dataset.base) lbl.dataset.base = lbl.textContent;
-    lbl.textContent = tienePunto(p) ? `${lbl.dataset.base} (opcional: ya marcaste el punto en el mapa)` : lbl.dataset.base;
+    ["Mun", "MunOtro", "Bar", "BarOtro", "Dir"].forEach((k) => {
+      const lbl = document.querySelector(`#f-${p}${k} label`); if (!lbl) return;
+      if (!lbl.dataset.base) lbl.dataset.base = lbl.textContent;
+      const extra = k === "Dir" ? " (opcional: ya marcaste el punto en el mapa)" : " (opcional)";
+      lbl.textContent = tienePunto(p) ? lbl.dataset.base + extra : lbl.dataset.base;
+    });
   });
 }
 
