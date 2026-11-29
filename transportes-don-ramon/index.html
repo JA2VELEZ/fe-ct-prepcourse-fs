@@ -517,7 +517,7 @@ function stopLines(p) {
     `🌎 Departamento: ${dep}`,
     `🌆 Municipio: ${mun}`,
     `🏡 Barrio / sector: ${bar}`,
-    `🏠 Dirección: ${v(p + "Dir")}`,
+    `🏠 Dirección: ${v(p + "Dir") || (tienePunto(p) ? "marcada en el mapa 📌" : "")}`,
     `🏢 Acceso: ${acceso}`,
     ...mapLine(p),
   ];
@@ -673,7 +673,7 @@ function waLink(text) {
 function validate(show) {
   let ok = true, first = null;
   document.querySelectorAll(".field[data-req]").forEach((f) => {
-    if (f.hidden || f.closest("[hidden]")) { f.classList.remove("error"); return; }
+    if (f.hidden || f.closest("[hidden]") || dirOpcional(f.id)) { f.classList.remove("error"); return; }
     const input = f.querySelector("input, select, textarea");
     const bad = !input.value.trim();
     if (show) f.classList.toggle("error", bad);
@@ -686,7 +686,19 @@ function validate(show) {
   return { ok, first };
 }
 
+// Si el cliente marcó el punto en el mapa (o pegó un enlace de Google Maps), la dirección escrita es opcional
+function tienePunto(p) { return !!coords[p] || !!v(p + "Link"); }
+function dirOpcional(fieldId) { const m = /^f-([odp])Dir$/.exec(fieldId); return !!m && tienePunto(m[1]); }
+function refrescarDirecciones() {
+  ["o", "d", "p"].forEach((p) => {
+    const lbl = document.querySelector(`#f-${p}Dir label`); if (!lbl) return;
+    if (!lbl.dataset.base) lbl.dataset.base = lbl.textContent;
+    lbl.textContent = tienePunto(p) ? `${lbl.dataset.base} (opcional: ya marcaste el punto en el mapa)` : lbl.dataset.base;
+  });
+}
+
 function update() {
+  refrescarDirecciones();
   const msg = buildMessage();
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   $("preview").innerHTML = esc(msg).replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
