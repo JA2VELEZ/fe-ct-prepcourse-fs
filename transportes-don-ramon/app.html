@@ -80,6 +80,7 @@ h2 small { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
   transition: background .15s, color .15s;
 }
 .chip:hover { background: var(--field-hover); }
+.chip-now { font-weight: 800; }
 .pay-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pay-row .chip { justify-content: center; text-align: center; padding: 11px 6px; font-size: 0.92rem; line-height: 1.2; border-radius: 16px; }
 .chip[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-fg); }
@@ -213,6 +214,7 @@ dialog.policy::backdrop { background: rgba(0,0,0,.55); }
 
       <h2>¿Cuándo?</h2>
       <div class="chips" id="dayChips">
+        <button type="button" class="chip chip-now" data-day="now" aria-pressed="false">⚡ Ya mismo</button>
         <button type="button" class="chip" data-day="0" aria-pressed="false">Hoy</button>
       </div>
       <div class="row">
@@ -686,16 +688,27 @@ $("vehicles").addEventListener("click", (e) => {
 const pad = (n) => String(n).padStart(2, "0");
 const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 $("fecha").min = isoDate(new Date());
-// "Hoy" queda marcado solo si la fecha elegida es la de hoy
-$("fecha").addEventListener("change", () => {
-  const hoy = $("dayChips").querySelector('[data-day="0"]');
-  if (hoy) hoy.setAttribute("aria-pressed", String($("fecha").value === isoDate(new Date())));
-});
+// "Ya mismo" pone la fecha y la hora actuales; "Hoy" solo la fecha.
+let yaMismo = false;
+const chipDia = (k) => $("dayChips").querySelector(`[data-day="${k}"]`);
+function marcarChips() {
+  chipDia("now").setAttribute("aria-pressed", String(yaMismo));
+  chipDia("0").setAttribute("aria-pressed", String(!yaMismo && $("fecha").value === isoDate(new Date())));
+}
+// Si el cliente cambia la fecha o la hora a mano, deja de ser "ya mismo"
+$("fecha").addEventListener("change", () => { yaMismo = false; marcarChips(); });
+$("hora").addEventListener("change", () => { yaMismo = false; marcarChips(); });
 $("dayChips").addEventListener("click", (e) => {
   const c = e.target.closest(".chip"); if (!c) return;
-  $("dayChips").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === c ? "true" : "false"));
-  if (c.dataset.day === "x") { $("fecha").value = ""; try { $("fecha").showPicker(); } catch (_) { $("fecha").focus(); } }
-  else { const d = new Date(); d.setDate(d.getDate() + Number(c.dataset.day)); $("fecha").value = isoDate(d); }
+  const ahora = new Date();
+  $("fecha").value = isoDate(ahora);
+  if (c.dataset.day === "now") {
+    yaMismo = true;
+    $("hora").value = `${pad(ahora.getHours())}:${pad(ahora.getMinutes())}`;
+  } else {
+    yaMismo = false;
+  }
+  marcarChips();
   update();
 });
 
@@ -727,7 +740,7 @@ function buildMessage() {
     `📞 *Celular:* ${v("telefono")}`,
     "",
     `📅 *Fecha:* ${fechaBonita(v("fecha"))}`,
-    `🕒 *Hora:* ${horaBonita(v("hora"))}`,
+    `🕒 *Hora:* ${yaMismo ? `⚡ YA MISMO (solicitado a las ${horaBonita(v("hora"))})` : horaBonita(v("hora"))}`,
     "",
     "📍 *Dirección de recogida:*",
     ...stopLines("o"),
@@ -765,7 +778,7 @@ function guardarSolicitud() {
   const lista = ITEMS.filter((n) => counts[n] > 0).map((n) => `${counts[n]} × ${n}`);
   if (v("otros")) lista.push(v("otros"));
   const datos = {
-    nombre: v("nombre"), celular: v("telefono"), fecha: v("fecha"), hora: v("hora"),
+    nombre: v("nombre"), celular: v("telefono"), fecha: v("fecha"), hora: (yaMismo ? "YA MISMO · " : "") + v("hora"),
     ...stopData("o"), ...stopData("d"),
     parada: paradaActiva() ? "Sí" : "No",
     ...(paradaActiva() ? { ...stopData("p"), p_que: v("pElem") } : {}),
