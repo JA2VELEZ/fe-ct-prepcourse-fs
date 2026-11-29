@@ -190,8 +190,6 @@ details.gm a { color: var(--fg); font-weight: 700; }
       <h2>¿Cuándo?</h2>
       <div class="chips" id="dayChips">
         <button type="button" class="chip" data-day="0" aria-pressed="false">Hoy</button>
-        <button type="button" class="chip" data-day="1" aria-pressed="false">Mañana</button>
-        <button type="button" class="chip" data-day="x" aria-pressed="false">Otra fecha</button>
       </div>
       <div class="row">
         <div class="field" data-req>
@@ -610,6 +608,11 @@ $("vehicles").addEventListener("click", (e) => {
 const pad = (n) => String(n).padStart(2, "0");
 const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 $("fecha").min = isoDate(new Date());
+// "Hoy" queda marcado solo si la fecha elegida es la de hoy
+$("fecha").addEventListener("change", () => {
+  const hoy = $("dayChips").querySelector('[data-day="0"]');
+  if (hoy) hoy.setAttribute("aria-pressed", String($("fecha").value === isoDate(new Date())));
+});
 $("dayChips").addEventListener("click", (e) => {
   const c = e.target.closest(".chip"); if (!c) return;
   $("dayChips").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === c ? "true" : "false"));
