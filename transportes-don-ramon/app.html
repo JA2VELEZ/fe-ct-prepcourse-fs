@@ -276,6 +276,8 @@ details.gm a { color: var(--fg); font-weight: 700; }
 <script>
 // ⚙️ CONFIGURA AQUÍ tu número de WhatsApp con indicativo de país, sin + ni espacios. Ej: "573001234567"
 const NUMERO_WHATSAPP = "573246779520"; // 324 677 9520
+// ⚙️ Enlace de la aplicación web de Google Apps Script (termina en /exec). Vacío = no se guarda nada.
+const URL_GOOGLE_SHEETS = "";
 
 // ───────── Ubicaciones: departamento → municipio → barrio ─────────
 const OTRO = "__otro__";
@@ -618,6 +620,42 @@ function buildMessage() {
   return lines.join("\n");
 }
 
+// ───────── Guardar la solicitud en Google Sheets ─────────
+function stopData(p) {
+  const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
+  const barSel = $(p + "Bar");
+  const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : barSel.value;
+  const acceso = v(p + "Piso") + (v(p + "Piso") !== ACCESO[0] && v(p + "PisoNum") ? ` · Piso ${v(p + "PisoNum")}` : "");
+  const mapa = coords[p] ? `https://www.google.com/maps?q=${coords[p].lat.toFixed(6)},${coords[p].lng.toFixed(6)}` : v(p + "Link");
+  return { [p + "_departamento"]: $(p + "Dep").value, [p + "_municipio"]: mun, [p + "_barrio"]: bar,
+           [p + "_direccion"]: v(p + "Dir"), [p + "_acceso"]: acceso, [p + "_mapa"]: mapa };
+}
+let ultimoGuardado = "";
+function guardarSolicitud() {
+  if (!URL_GOOGLE_SHEETS) return;
+  const lista = ITEMS.filter((n) => counts[n] > 0).map((n) => `${counts[n]} × ${n}`);
+  if (v("otros")) lista.push(v("otros"));
+  const datos = {
+    nombre: v("nombre"), celular: v("telefono"), fecha: v("fecha"), hora: v("hora"),
+    ...stopData("o"), ...stopData("d"),
+    parada: paradaActiva() ? "Sí" : "No",
+    ...(paradaActiva() ? { ...stopData("p"), p_que: v("pElem") } : {}),
+    elementos: lista.join(", "),
+    total_elementos: ITEMS.reduce((t, n) => t + counts[n], 0),
+    vehiculo: picked("vehicles")[0] || "", modalidad: picked("modo")[0] || "",
+    opciones: picked("extras").join(", "), pago: picked("pago")[0] || "",
+  };
+  const firma = JSON.stringify(datos);
+  if (firma === ultimoGuardado) return; // no repetir si toca el botón dos veces
+  ultimoGuardado = firma;
+  datos.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const body = JSON.stringify(datos);
+  try {
+    if (navigator.sendBeacon && navigator.sendBeacon(URL_GOOGLE_SHEETS, new Blob([body], { type: "text/plain;charset=utf-8" }))) return;
+  } catch (_) {}
+  fetch(URL_GOOGLE_SHEETS, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body }).catch(() => {});
+}
+
 function waLink(text) {
   // api.whatsapp.com conserva los emojis; el enlace corto wa.me a veces los daña al redirigir.
   const phone = NUMERO_WHATSAPP ? `phone=${NUMERO_WHATSAPP}&` : "";
@@ -660,6 +698,7 @@ $("send").addEventListener("click", (e) => {
     return;
   }
   $("send").href = waLink(buildMessage());
+  guardarSolicitud();
   $("barMsg").className = "bar-msg ok";
   $("barMsg").textContent = "Se abrirá WhatsApp con tu solicitud. Solo toca enviar.";
 });
