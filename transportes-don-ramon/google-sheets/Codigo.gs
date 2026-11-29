@@ -11,6 +11,9 @@ const COLUMNAS = [
   ['recibido', 'Fecha de solicitud'],
   ['nombre', 'Nombre'],
   ['celular', 'Celular'],
+  ['precio', 'Precio cotizado'],      // ← lo escribes tú
+  ['enviar', 'Enviar cotización'],    // ← enlace a WhatsApp (se llena solo)
+  ['acepto', '¿Aceptó? (Sí/No)'],     // ← lo escribes tú
   ['fecha', 'Fecha del trasteo'],
   ['hora', 'Hora'],
   ['ruta', 'Ruta en el mapa'],
@@ -47,7 +50,11 @@ const COLUMNAS = [
 ];
 
 // Columnas que llenas tú después de cotizar
-const COLUMNAS_TUYAS = ['Precio cotizado', '¿Aceptó? (Sí/No)', 'Notas'];
+const COLUMNAS_TUYAS = ['Notas'];
+const columna = (clave) => COLUMNAS.findIndex(([c]) => c === clave) + 1;
+const COL_PRECIO = columna('precio');  // escribe aquí el valor
+const COL_ENVIAR = columna('enviar');  // enlace que abre WhatsApp con el mensaje para el cliente
+const COL_ACEPTO = columna('acepto');
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -69,6 +76,10 @@ function guardar(hoja, datos) {
   datos.recibido = new Date();
   Object.assign(datos, calcularRuta(datos));
   hoja.appendRow(COLUMNAS.map(([clave]) => limpiar(datos[clave])));
+  const fila = hoja.getLastRow();
+  hoja.getRange(fila, COL_ENVIAR).setFormula(formulaCotizacion(datos, fila));
+  hoja.getRange(fila, COL_PRECIO).setNumberFormat('$#,##0');
+  hoja.getRange(fila, COL_ACEPTO).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Sí', 'No'], true).build());
 }
 
 // Abre el enlace /exec en el navegador para comprobar que está activo
@@ -123,6 +134,56 @@ function calcularRuta(d) {
   return salida;
 }
 
+// ───────── Mensaje de cotización para el cliente ─────────
+// Cuando escribes el precio en "Precio cotizado", la columna "Enviar cotización" se vuelve un enlace:
+// al tocarlo se abre WhatsApp con el chat del cliente y el mensaje listo para enviar.
+function numeroWhatsApp(celular) {
+  let n = String(celular || '').replace(/\D/g, '');
+  if (n.length === 10) n = '57' + n;          // celular colombiano sin indicativo
+  return n;
+}
+function lugar(d, p) {
+  const partes = [d[p + '_barrio'], d[p + '_municipio']].filter(Boolean);
+  return partes.length ? partes.join(', ') : 'según el punto del mapa';
+}
+function textoFormula(t) {
+  // Convierte un texto en una cadena de fórmula de Sheets (comillas dobles y saltos de línea)
+  return '"' + String(t).replace(/"/g, '""').split('\n').join('"&CHAR(10)&"') + '"';
+}
+function formulaCotizacion(d, fila) {
+  const numero = numeroWhatsApp(d.celular);
+  if (!numero) return '';
+  const nombre = String(d.nombre || '').split(' ')[0];
+  const fecha = d.fecha ? Utilities.formatDate(new Date(d.fecha + 'T12:00:00'), 'America/Bogota', 'dd/MM/yyyy') : '';
+  const antes = [
+    '¡Hola' + (nombre ? ' ' + nombre : '') + '! 👋',
+    'Gracias por escribir a *Transportes Don Ramón* 🚚💨',
+    '',
+    'Esta es la cotización de su trasteo:',
+    '',
+    '📅 *Fecha:* ' + fecha + (d.hora ? ' · ' + d.hora : ''),
+    '📍 *Recogida:* ' + lugar(d, 'o'),
+  ];
+  if (d.parada === 'Sí') antes.push('🛑 *Parada:* ' + lugar(d, 'p'));
+  antes.push('🏁 *Entrega:* ' + lugar(d, 'd'));
+  if (d.vehiculo || d.modalidad) antes.push('🚚 *Servicio:* ' + [d.vehiculo, d.modalidad].filter(Boolean).join(' · '));
+  antes.push('', '💰 *Valor total: $');
+  const despues = [
+    '*',
+    '',
+    '¿Desea confirmar el servicio? Quedamos atentos. ✅',
+  ].join('\n');
+  const celda = hojaA1(fila, COL_PRECIO);
+  return '=IF(' + celda + '="","✍️ Escribe el precio",HYPERLINK("https://wa.me/' + numero + '?text="&ENCODEURL('
+    + textoFormula(antes.join('\n')) + '&TEXT(' + celda + ',"#,##0")&' + textoFormula(despues)
+    + '),"📲 Enviar cotización"))';
+}
+function hojaA1(fila, col) {
+  let letras = '';
+  for (let n = col; n > 0; n = Math.floor((n - 1) / 26)) letras = String.fromCharCode(65 + ((n - 1) % 26)) + letras;
+  return letras + fila;
+}
+
 // ───────── Hoja ─────────
 function obtenerHoja() {
   const libro = SpreadsheetApp.getActiveSpreadsheet();
@@ -133,6 +194,7 @@ function obtenerHoja() {
     hoja.getRange(1, 1, 1, titulos.length).setValues([titulos])
       .setFontWeight('bold').setBackground('#c3f21f');
     hoja.getRange(1, COLUMNAS.length + 1, 1, COLUMNAS_TUYAS.length).setBackground('#ffe08a');
+    [COL_PRECIO, COL_ENVIAR, COL_ACEPTO].forEach((c) => hoja.getRange(1, c).setBackground('#ffe08a'));
     hoja.setFrozenRows(1);
   }
   return hoja;
