@@ -9,7 +9,7 @@ const HOJA = 'Solicitudes';
 // [clave, título de la columna]
 const COLUMNAS = [
   ['recibido', 'Fecha de solicitud'],
-  ['nombre', 'Nombre'],
+  ['nombre', 'Nombres y apellidos'],
   ['celular', 'Celular'],
   ['precio', 'Precio cotizado'],      // ← lo escribes tú
   ['enviar', 'Enviar cotización'],    // ← enlace a WhatsApp (se llena solo)

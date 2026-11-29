@@ -210,9 +210,9 @@ dialog.policy::backdrop { background: rgba(0,0,0,.55); }
 
       <h2>Tus datos</h2>
       <div class="field" data-req>
-        <label for="nombre">Nombre</label>
-        <input id="nombre" autocomplete="name" placeholder="¿A nombre de quién?">
-        <span class="err-msg">Escribe tu nombre.</span>
+        <label for="nombre">Nombres y apellidos</label>
+        <input id="nombre" autocomplete="name" autocapitalize="words" placeholder="Ej. Juan Carlos Pérez Gómez">
+        <span class="err-msg">Escribe tus nombres y apellidos.</span>
       </div>
       <div class="field" data-req>
         <label for="telefono">Celular</label>
@@ -744,7 +744,7 @@ function buildMessage() {
     "",
     "✅ *SOLICITUD DE TRASTEO*",
     "",
-    `👤 *Nombre:* ${v("nombre")}`,
+    `👤 *Nombres y apellidos:* ${v("nombre")}`,
     `📞 *Celular:* ${v("telefono")}`,
     "",
     `📅 *Fecha:* ${fechaBonita(v("fecha"))}`,
