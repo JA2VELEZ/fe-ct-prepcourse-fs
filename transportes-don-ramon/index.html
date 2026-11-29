@@ -332,7 +332,7 @@ const BARRIOS = {
 };
 const DEP_DEFECTO = "Antioquia";
 const VALLE_ABURRA = ["Medellín","Bello","Itagüí","Envigado","Sabaneta","La Estrella","Caldas","Copacabana","Girardota","Barbosa"];
-const ACCESO = ["Primer piso / casa","Sin ascensor (escaleras)","Edificio con ascensor"];
+const ACCESO = ["Escaleras","Ascensor"];
 
 const opt = (value, text = value) => { const o = document.createElement("option"); o.value = value; o.textContent = text; return o; };
 const otroOpt = (txt) => opt(OTRO, txt);
@@ -373,8 +373,10 @@ function buildStop(p, nombre) {
       </div>
       <p class="map-status" id="${p}MapStatus" role="status"></p>
     </div>` +
-    fieldHTML(`${p}Piso`, "Piso y acceso", `<select id="${p}Piso"></select>`, "", false) +
-    fieldHTML(`${p}PisoNum`, "¿En qué piso?", `<input id="${p}PisoNum" inputmode="numeric" maxlength="3" placeholder="Ej. 8">`, "Escribe el número del piso.");
+    `<div class="row">` +
+      fieldHTML(`${p}PisoNum`, "🏢 Piso", `<input id="${p}PisoNum" inputmode="numeric" maxlength="3" placeholder="Ej. 1">`, "Escribe el número del piso.") +
+      fieldHTML(`${p}Piso`, "Acceso", `<select id="${p}Piso"></select>`, "", false) +
+    `</div>`;
 
   const dep = $(p + "Dep"), mun = $(p + "Mun"), bar = $(p + "Bar");
   dep.append(opt("", "Elige el departamento"));
@@ -416,7 +418,6 @@ function buildStop(p, nombre) {
     }
   }
   function sync() {
-    show(`${p}PisoNum`, $(p + "Piso").value !== ACCESO[0]);
     show(`${p}MunOtro`, mun.value === OTRO);
     const hasList = !!BARRIOS[dep.value + "|" + mun.value];
     show(`${p}Bar`, hasList);
@@ -426,6 +427,7 @@ function buildStop(p, nombre) {
   mun.addEventListener("change", () => { fillBar(); sync(); });
   bar.addEventListener("change", sync);
   $(p + "Piso").addEventListener("change", sync);
+  $(p + "PisoNum").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, ""); });
   fillMun(); fillBar(); sync();
   wireMap(p);
   if (p === "o") $("oGeo").hidden = true; // en recogida ya está el botón grande "Usar mi ubicación actual"
@@ -557,13 +559,14 @@ function stopLines(p) {
     const o = barSel.selectedOptions[0];
     bar = barSel.value + (o && o.dataset.comuna ? ` (${o.dataset.comuna})` : "");
   }
-  const acceso = v(p + "Piso") + (v(p + "Piso") !== ACCESO[0] && v(p + "PisoNum") ? ` · Piso ${v(p + "PisoNum")}` : "");
+  const acceso = `Piso ${v(p + "PisoNum")} · ${v(p + "Piso")}`;
   return [
     `🌎 Departamento: ${dep}`,
     `🌆 Municipio: ${mun || (tienePunto(p) ? "ver mapa 📌" : "")}`,
     `🏡 Barrio / sector: ${bar || (tienePunto(p) ? "ver mapa 📌" : "")}`,
     `🏠 Dirección: ${v(p + "Dir") || (tienePunto(p) ? "marcada en el mapa 📌" : "")}`,
-    `🏢 Acceso: ${acceso}`,
+    `🏢 Piso: ${v(p + "PisoNum")}`,
+    `🚪 Acceso: ${v(p + "Piso")}`,
     ...mapLine(p),
   ];
 }
@@ -678,7 +681,7 @@ function stopData(p) {
   const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
   const barSel = $(p + "Bar");
   const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : barSel.value;
-  const acceso = v(p + "Piso") + (v(p + "Piso") !== ACCESO[0] && v(p + "PisoNum") ? ` · Piso ${v(p + "PisoNum")}` : "");
+  const acceso = `Piso ${v(p + "PisoNum")} · ${v(p + "Piso")}`;
   const mapa = coords[p] ? `https://www.google.com/maps?q=${coords[p].lat.toFixed(6)},${coords[p].lng.toFixed(6)}` : v(p + "Link");
   return { [p + "_departamento"]: $(p + "Dep").value, [p + "_municipio"]: mun, [p + "_barrio"]: bar,
            [p + "_direccion"]: v(p + "Dir"), [p + "_acceso"]: acceso, [p + "_mapa"]: mapa };
