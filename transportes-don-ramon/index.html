@@ -167,6 +167,27 @@ details.gm ol { margin: 8px 0; padding-left: 20px; font-size: 0.88rem; color: va
 details.gm input { width: 100%; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; padding: 10px 12px; }
 details.gm a { color: var(--fg); font-weight: 700; }
 .leaflet-container { font: inherit; }
+/* Políticas */
+.terms { background: var(--field); border-radius: 18px; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; border: 2px solid transparent; }
+.terms.error { border-color: var(--danger); }
+.terms.error .err-msg { display: block; }
+.terms-open { align-self: flex-start; border: 0; background: var(--bg); color: var(--fg); font: inherit; font-weight: 700; font-size: 0.95rem; padding: 10px 14px; border-radius: 12px; cursor: pointer; text-align: left; }
+.terms-check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.terms-check input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--fg); }
+.terms-open:focus-visible, .policy-x:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+dialog.policy { border: 0; padding: 0; border-radius: 22px; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); background: var(--bg); color: var(--fg); display: none; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+dialog.policy[open] { display: flex; }
+dialog.policy::backdrop { background: rgba(0,0,0,.55); }
+.policy-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; border-bottom: 1px solid var(--line); }
+.policy-head h2 { margin: 0; font-size: 1.1rem; }
+.policy-x { border: 0; background: var(--field); color: var(--fg); width: 36px; height: 36px; border-radius: 50%; font-size: 1.4rem; line-height: 1; cursor: pointer; flex: none; }
+.policy-body { overflow-y: auto; padding: 6px 20px 10px; font-size: 0.95rem; line-height: 1.55; }
+.policy-body h3 { font-size: 1rem; margin: 18px 0 6px; }
+.policy-body ol, .policy-body ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.policy-body p { margin: 8px 0; }
+.policy-commit { background: var(--field); border-radius: 14px; padding: 12px 14px; margin-top: 16px !important; }
+.policy-foot { padding: 12px 20px 18px; border-top: 1px solid var(--line); }
+.policy-foot .cta { font-size: 1.05rem; padding: 15px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -267,6 +288,16 @@ details.gm a { color: var(--fg); font-weight: 700; }
         <button type="button" class="chip" data-val="Tarjeta de crédito" aria-pressed="false">Tarjeta de crédito</button>
       </div>
 
+      <h2>📋 Políticas y condiciones</h2>
+      <div class="terms" id="termsBox">
+        <button type="button" class="terms-open" id="termsOpen">📖 Leer políticas y condiciones del servicio</button>
+        <label class="terms-check" for="acepto">
+          <input type="checkbox" id="acepto">
+          <span>He leído y acepto las políticas y condiciones de Transportes Don Ramón.</span>
+        </label>
+        <span class="err-msg" id="aceptoErr">Lee y acepta las políticas y condiciones para continuar.</span>
+      </div>
+
       <details class="preview" id="previewBox" open>
         <summary>Ver cómo llegará tu mensaje</summary>
         <pre id="preview"></pre>
@@ -274,6 +305,43 @@ details.gm a { color: var(--fg); font-weight: 700; }
     </div>
   </form>
 </main>
+
+<dialog class="policy" id="policy" aria-labelledby="policyTitle">
+  <div class="policy-head">
+    <h2 id="policyTitle">Políticas y condiciones del servicio</h2>
+    <button type="button" class="policy-x" id="policyClose" aria-label="Cerrar">×</button>
+  </div>
+  <div class="policy-body">
+    <p>En <b>Transportes Don Ramón</b> nos importa la seguridad de sus pertenencias. Para que su trasteo sea <b>organizado, rápido y seguro</b>, le pedimos tener en cuenta lo siguiente:</p>
+
+    <h3>1. Preparación de sus pertenencias</h3>
+    <ol>
+      <li><b>📦 Empaque resistente.</b> Use cajas de cartón grueso o bolsas de alta densidad. Refuerce el fondo de las cajas con cinta en forma de “H” para que no se abran con el peso.</li>
+      <li><b>🛋️ Protección de muebles.</b> Cubra los muebles con plástico burbuja, cobijas o vinipel para evitar rayones y golpes. Proteja especialmente esquinas y vidrios.</li>
+      <li><b>🚫 Sin elementos sueltos.</b> Todos los artículos deben ir empacados. Los objetos sueltos retrasan el cargue, dificultan el acomodo en el vehículo y pueden dañarse o perderse.</li>
+      <li><b>🏷️ Identificación.</b> Marque cada caja con el espacio al que pertenece (por ejemplo: Cocina) y escriba <b>“FRÁGIL”</b> en letra grande si el contenido es delicado.</li>
+      <li><b>🔩 Tornillería.</b> Al desarmar camas o mesas, guarde los tornillos en una bolsa y péguela con cinta al mismo mueble para facilitar el armado.</li>
+      <li><b>🔌 Electrodomésticos.</b> La nevera debe estar vacía, descongelada y seca. Asegure con cinta los cables de lavadoras y televisores para proteger los enchufes.</li>
+    </ol>
+
+    <h3>2. Objetos de alto valor</h3>
+    <p>💰 Dinero, joyas, documentos importantes y equipos pequeños (celulares, tablets, portátiles) deben ser transportados <b>personalmente por el cliente</b>. La empresa no responde por este tipo de objetos.</p>
+
+    <h3>3. Acceso y permisos</h3>
+    <ul>
+      <li>🏢 Los pasillos, escaleras y zonas de cargue deben estar despejados el día del servicio.</li>
+      <li>🛗 Si vive en edificio o conjunto, gestione con anticipación los permisos de la administración y reserve el ascensor de carga.</li>
+    </ul>
+
+    <h3>4. Entrega y revisión</h3>
+    <p>⌚ Al finalizar el servicio, el cliente debe <b>revisar de inmediato</b> sus pertenencias junto con el personal. <b>Una vez el personal logístico se retire, la empresa no se hace responsable por daños, faltantes o reclamaciones posteriores.</b></p>
+
+    <p class="policy-commit">🚛 <b>Nuestro compromiso:</b> cuidar su patrimonio y brindarle un servicio ágil, seguro y eficiente.</p>
+  </div>
+  <div class="policy-foot">
+    <button type="button" class="cta" id="policyAccept">Entendido, acepto</button>
+  </div>
+</dialog>
 
 <div class="bar">
   <div class="bar-inner">
@@ -675,6 +743,7 @@ function buildMessage() {
   ];
   if (extras.length) lines.push("", `🔧 *Opciones:* ${extras.join(", ")}`);
   lines.push("", `💳 *Forma de pago:* ${picked("pago")[0] || ""}`);
+  if ($("acepto").checked) lines.push("", "✅ *Leí y acepto las políticas y condiciones del servicio.*");
   return lines.join("\n");
 }
 
@@ -702,6 +771,7 @@ function guardarSolicitud() {
     total_elementos: ITEMS.reduce((t, n) => t + counts[n], 0),
     vehiculo: picked("vehicles")[0] || "", modalidad: picked("modo")[0] || "",
     opciones: picked("extras").join(", "), pago: picked("pago")[0] || "",
+    politicas: $("acepto").checked ? "Aceptadas" : "No",
   };
   const firma = JSON.stringify(datos);
   if (firma === ultimoGuardado) return; // no repetir si toca el botón dos veces
@@ -713,6 +783,19 @@ function guardarSolicitud() {
   } catch (_) {}
   fetch(URL_GOOGLE_SHEETS, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body }).catch(() => {});
 }
+
+// ───────── Políticas y condiciones ─────────
+function abrirPoliticas() {
+  const d = $("policy");
+  if (d.showModal) { try { d.showModal(); } catch (_) { d.setAttribute("open", ""); } } else d.setAttribute("open", "");
+  d.querySelector(".policy-body").scrollTop = 0;
+}
+function cerrarPoliticas() { const d = $("policy"); if (d.close) d.close(); else d.removeAttribute("open"); }
+$("termsOpen").addEventListener("click", abrirPoliticas);
+$("policyClose").addEventListener("click", cerrarPoliticas);
+$("policyAccept").addEventListener("click", () => { $("acepto").checked = true; cerrarPoliticas(); update(); $("acepto").focus(); });
+$("policy").addEventListener("click", (e) => { if (e.target === $("policy")) cerrarPoliticas(); });
+$("acepto").addEventListener("change", update);
 
 function waLink(text) {
   // api.whatsapp.com conserva los emojis; el enlace corto wa.me a veces los daña al redirigir.
@@ -733,6 +816,9 @@ function validate(show) {
   const noItems = !ITEMS.some((n) => counts[n] > 0) && !v("otros");
   if (show || !noItems) $("itemsErr").style.display = show && noItems ? "block" : "none";
   if (noItems) { ok = false; first = first || $("otros"); }
+  const sinTerms = !$("acepto").checked;
+  if (show || !sinTerms) $("termsBox").classList.toggle("error", show && sinTerms);
+  if (sinTerms) { ok = false; first = first || $("acepto"); }
   const sinVeh = !picked("vehicles").length;
   if (show || !sinVeh) $("vehErr").style.display = show && sinVeh ? "block" : "none";
   if (sinVeh) { ok = false; first = first || $("vehicles").querySelector(".veh"); }

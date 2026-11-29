@@ -42,6 +42,7 @@ const COLUMNAS = [
   ['modalidad', 'Modalidad'],
   ['opciones', 'Opciones'],
   ['pago', 'Forma de pago'],
+  ['politicas', 'Políticas y condiciones'],
   ['id', 'ID solicitud'],
 ];
 
