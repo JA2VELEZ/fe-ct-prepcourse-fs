@@ -344,7 +344,7 @@ function fieldHTML(id, label, control, err, req = true) {
 function buildStop(p, nombre) {
   const box = $("stop-" + p);
   box.innerHTML =
-    (p === "o" ? `<button type="button" class="geo-big" id="oAqui"><span>📍 Usar mi ubicación actual</span><small>Si estás en el lugar de recogida, toca aquí y listo</small></button>` : "") +
+    (p === "o" || p === "d" ? `<button type="button" class="geo-big" id="${p}Aqui"><span>📍 Usar mi ubicación actual</span><small>Si estás en el lugar de ${p === "o" ? "recogida" : "entrega"}, toca aquí y listo</small></button>` : "") +
     fieldHTML(`${p}Dep`, "Departamento", `<select id="${p}Dep"></select>`, "Elige el departamento.") +
     fieldHTML(`${p}Mun`, "Municipio", `<select id="${p}Mun"></select>`, "Elige el municipio.") +
     fieldHTML(`${p}MunOtro`, "¿Cuál municipio?", `<input id="${p}MunOtro" placeholder="Escribe el municipio">`, "Escribe el municipio.") +
@@ -430,13 +430,15 @@ function buildStop(p, nombre) {
   $(p + "PisoNum").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, ""); });
   fillMun(); fillBar(); sync();
   wireMap(p);
-  if (p === "o") $("oGeo").hidden = true; // en recogida ya está el botón grande "Usar mi ubicación actual"
-  if (p === "o") $("oAqui").addEventListener("click", () => {
-    // Abre el mapa de recogida (si estaba cerrado) y pide la ubicación del celular
-    if ($("oMapWrap").hidden) { $("oMapWrap").hidden = false; $("oMapBtn").setAttribute("aria-expanded", "true"); initMap("o"); }
-    $("oGeo").click();
-    $("oMapStatus").scrollIntoView({ behavior: "smooth", block: "center" });
-  });
+  if (p === "o" || p === "d") {
+    $(p + "Geo").hidden = true; // ya está el botón grande "Usar mi ubicación actual"
+    $(p + "Aqui").addEventListener("click", () => {
+      // Abre el mapa (si estaba cerrado) y pide la ubicación del celular
+      if ($(p + "MapWrap").hidden) { $(p + "MapWrap").hidden = false; $(p + "MapBtn").setAttribute("aria-expanded", "true"); initMap(p); }
+      $(p + "Geo").click();
+      $(p + "MapStatus").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
 }
 
 // ───────── Mapa (Leaflet + OpenStreetMap) ─────────
