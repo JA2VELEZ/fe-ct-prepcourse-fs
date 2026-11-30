@@ -609,11 +609,22 @@ function wireMap(p) {
   });
   $(p + "Link").addEventListener("input", update);
 }
+// Enlace de Google Maps para un punto: el pin del mapa, el enlace pegado o, si solo escribió la dirección,
+// una búsqueda de Google Maps con dirección + barrio + municipio + departamento.
+function enlaceMapa(p) {
+  if (coords[p]) return `https://www.google.com/maps?q=${coords[p].lat.toFixed(6)},${coords[p].lng.toFixed(6)}`;
+  if (v(p + "Link")) return v(p + "Link");
+  if (!v(p + "Dir")) return "";
+  const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
+  const barSel = $(p + "Bar");
+  const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : barSel.value;
+  const q = [v(p + "Dir"), bar, mun, $(p + "Dep").value, "Colombia"].filter(Boolean).join(", ");
+  return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+}
 function mapLine(p) {
-  const link = v(p + "Link");
-  if (coords[p]) return [`📌 Ubicación en el mapa: https://www.google.com/maps?q=${coords[p].lat.toFixed(6)},${coords[p].lng.toFixed(6)}`];
-  if (link) return [`📌 Ubicación en el mapa: ${link}`];
-  return [];
+  const url = enlaceMapa(p);
+  if (!url) return [];
+  return [tienePunto(p) ? `📌 Ubicación en el mapa: ${url}` : `📌 Ver en Google Maps: ${url}`];
 }
 
 function paradaActiva() { return !$("paradaBox").hidden; }
@@ -768,7 +779,7 @@ function stopData(p) {
   const barSel = $(p + "Bar");
   const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : barSel.value;
   const acceso = `Piso ${v(p + "PisoNum")} · ${v(p + "Piso")}`;
-  const mapa = coords[p] ? `https://www.google.com/maps?q=${coords[p].lat.toFixed(6)},${coords[p].lng.toFixed(6)}` : v(p + "Link");
+  const mapa = enlaceMapa(p);
   return { [p + "_departamento"]: $(p + "Dep").value, [p + "_municipio"]: mun, [p + "_barrio"]: bar,
            [p + "_direccion"]: v(p + "Dir"), [p + "_acceso"]: acceso, [p + "_mapa"]: mapa };
 }
