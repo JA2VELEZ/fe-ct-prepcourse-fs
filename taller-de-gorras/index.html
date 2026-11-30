@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Layout: mesa de trabajo en tres columnas — fotos y parches | escenario con la foto | ajustes del parche. En móvil se apila. */
+/* Layout: mesa de trabajo en tres columnas — foto y parches | gorra 3D con sus vistas | ajustes. En móvil se apila. */
 :root{
   --bg:#e9edf1; --panel:#ffffff; --panel-2:#f4f6f9; --ink:#151d29; --muted:#5a6676; --line:#d5dce5;
   --accent:#2354d1; --accent-ink:#ffffff; --accent-soft:#e3eafb; --stage:#dfe4ea; --stage-dot:#c6cdd7;
@@ -50,30 +50,26 @@ button,input,select{font:inherit;color:inherit}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.danger{color:var(--danger)}
 .btn.sm{padding:5px 8px;font-size:13px}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
 
-.app{display:grid;grid-template-columns:280px minmax(0,1fr) 280px;gap:14px;align-items:start}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr) 290px;gap:14px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-width:0}
 .panel h2{font:700 15px/1.2 var(--font-display);margin:0 0 10px;letter-spacing:.01em}
 .panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:16px 0 8px;font-weight:600}
 .side{display:flex;flex-direction:column;gap:14px;min-width:0}
 .hint{font-size:12px;color:var(--muted);margin:8px 0 0}
 
-.slots{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.slot{display:flex;align-items:center;gap:10px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2)}
-.slot.on{border-color:var(--accent);background:var(--accent-soft)}
-.slot .th{width:46px;height:46px;border-radius:6px;background:var(--panel);border:1px dashed var(--line);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;color:var(--muted)}
-.slot .th img{width:100%;height:100%;object-fit:cover}
-.slot .nm{flex:1;min-width:0;cursor:pointer}
-.slot .nm b{display:block;font-size:13px;font-weight:600}
-.slot .nm span{font-size:11px;color:var(--muted)}
-.slot .nm span.ok{color:var(--ok)}
-
 .checker{background-color:var(--check-b);background-image:linear-gradient(45deg,var(--check-a) 25%,transparent 25%,transparent 75%,var(--check-a) 75%),linear-gradient(45deg,var(--check-a) 25%,transparent 25%,transparent 75%,var(--check-a) 75%);background-size:12px 12px;background-position:0 0,6px 6px}
+.photo-card{display:flex;flex-direction:column;gap:8px}
+.photo-card .pv{aspect-ratio:4/3;max-width:100%;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--muted);font-size:13px;text-align:center;padding:6px}
+.photo-card .pv img{max-width:100%;max-height:100%;object-fit:contain}
 .lib{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .tile{position:relative;aspect-ratio:1;max-width:100%;border:1px solid var(--line);border-radius:8px;cursor:pointer;padding:6px;display:flex;align-items:center;justify-content:center}
 .tile:hover{border-color:var(--accent)}
 .tile img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
-.tile .x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:var(--panel);color:var(--danger);cursor:pointer;font-size:13px;line-height:20px;padding:0;box-shadow:0 0 0 1px var(--line)}
+.tile .ic{position:absolute;top:2px;width:22px;height:22px;border-radius:50%;border:0;background:var(--panel);cursor:pointer;font-size:12px;line-height:22px;padding:0;box-shadow:0 0 0 1px var(--line)}
+.tile .x{right:2px;color:var(--danger)}
+.tile .ed{left:2px;color:var(--accent)}
 .tile.add{border-style:dashed;flex-direction:column;gap:4px;color:var(--muted);font-size:12px;background:var(--panel-2)}
 .tile.add b{font-size:22px;line-height:1;color:var(--accent)}
 
@@ -81,31 +77,22 @@ button,input,select{font:inherit;color:inherit}
 .viewtabs{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;gap:3px;flex-wrap:wrap}
 .viewtabs button{flex:1;border:0;background:transparent;border-radius:7px;padding:7px 10px;cursor:pointer;font-weight:500;color:var(--muted);white-space:nowrap}
 .viewtabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.viewtabs i{font-style:normal;font-size:11px;opacity:.8}
-.stage{position:relative;background:var(--stage);background-image:radial-gradient(var(--stage-dot) 1px,transparent 1.2px);background-size:18px 18px;border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;justify-content:center;align-items:center;min-height:420px}
+.stage{position:relative;background:var(--stage);background-image:radial-gradient(var(--stage-dot) 1px,transparent 1.2px);background-size:18px 18px;border:1px solid var(--line);border-radius:var(--radius);min-height:300px;overflow:hidden}
 .stage.dragover{outline:2px dashed var(--accent);outline-offset:-8px}
-.canvas{position:relative;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 2px 12px #0002;border-radius:4px;overflow:hidden;background:#fff}
-#canvas{overflow:visible}
-.canvas > img.photo{display:block;width:100%;height:100%;pointer-events:none}
-.pl{position:absolute;cursor:move;touch-action:none}
-.pl img{display:block;width:100%;height:100%;pointer-events:none}
-.pl.sel{outline:1.5px dashed var(--accent);outline-offset:2px}
-.h{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--panel);border:2px solid var(--accent);touch-action:none}
-.h.size{right:-10px;bottom:-10px;cursor:nwse-resize}
-.h.rot{left:50%;top:-30px;margin-left:-8px;cursor:grab}
-.h.rot::after{content:"";position:absolute;left:5px;top:14px;width:2px;height:14px;background:var(--accent)}
-.stage-tools{position:absolute;right:10px;top:10px;display:flex;gap:6px}
-.drop{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;max-width:360px;color:var(--muted);padding:30px 10px}
+#gl{display:block;width:100%;touch-action:none;cursor:grab}
+#gl.grab{cursor:grabbing}
+.stage-note{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;pointer-events:none}
+.drop{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;max-width:420px;margin:0 auto;color:var(--muted);padding:56px 16px}
 .drop h2{font:700 20px var(--font-display);color:var(--ink);margin:0}
 .drop svg{color:var(--accent)}
+.badge{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 
 .views{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .view{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:6px 6px 8px;cursor:pointer;text-align:center;display:flex;flex-direction:column;gap:6px}
 .view:hover{border-color:var(--accent)}
 .view.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.view .box{aspect-ratio:1;max-width:100%;display:flex;align-items:center;justify-content:center;background:var(--panel-2);border-radius:6px;overflow:hidden}
-.view .box .canvas{box-shadow:none;border-radius:0}
-.view .box .none{font-size:11px;color:var(--muted)}
+.view .box{aspect-ratio:1;max-width:100%;display:flex;align-items:center;justify-content:center;background:var(--panel-2);border-radius:6px;overflow:hidden;font-size:11px;color:var(--muted)}
+.view .box img{width:100%;height:100%;object-fit:contain}
 .view b{font-size:12px;font-weight:600}
 
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
@@ -115,27 +102,43 @@ button,input,select{font:inherit;color:inherit}
 .check{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;cursor:pointer}
 .check input{accent-color:var(--accent);width:16px;height:16px}
 .row{display:flex;gap:6px;flex-wrap:wrap}
-.copyto{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
-.prev{height:70px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:6px;margin-bottom:12px}
-.prev img{max-height:100%;max-width:100%}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.color{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.color input{width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:7px;background:none;cursor:pointer;flex:none}
+details.panel summary{cursor:pointer;font:700 15px/1.2 var(--font-display);list-style:none;display:flex;justify-content:space-between}
+details.panel summary::after{content:"▾";color:var(--muted)}
+details.panel[open] summary{margin-bottom:10px}
+details.panel[open] summary::after{content:"▴"}
 .steps{margin:0;padding-left:18px;color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:6px}
 .steps b{color:var(--ink)}
 .kbd{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
 .kbd kbd{font:11px var(--font-body);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel-2)}
 
-.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;z-index:30;max-width:calc(100% - 32px)}
-.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
-.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(820px,100%);max-height:90vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;z-index:60;max-width:calc(100% - 32px)}
+.modal{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(1000px,100%);max-height:94vh;overflow:auto}
 .modal .box h2{font:700 18px var(--font-display);margin:0 0 10px}
-.modal img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.modal img.out{width:100%;border-radius:8px;border:1px solid var(--line)}
 
-@media (max-width:1100px){ .app{grid-template-columns:250px minmax(0,1fr)} .props{grid-column:1 / -1} }
+/* Editor de imagen */
+.ed-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px}
+.ed-tools{display:flex;flex-direction:column;gap:6px}
+.ed-tools .tool{justify-content:flex-start;text-align:left}
+.ed-tools .tool small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+.ed-canvas{position:relative;display:flex;justify-content:center;align-items:flex-start;min-width:0}
+.ed-stack{position:relative;max-width:100%;line-height:0}
+.ed-stack canvas{max-width:100%;max-height:66vh;touch-action:none;display:block}
+.ed-stack canvas.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ed-foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+.busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0004;color:#fff;font-weight:600;line-height:1.4}
+
+@media (max-width:1150px){ .app{grid-template-columns:250px minmax(0,1fr)} .props{grid-column:1 / -1} }
 @media (max-width:760px){
   .app{grid-template-columns:minmax(0,1fr)}
   .stage-wrap{order:-1}
   .views{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .stage{min-height:300px;padding:10px}
   .lib{grid-template-columns:repeat(4,1fr)}
+  .ed-grid{grid-template-columns:minmax(0,1fr)}
 }
 </style>
 </head>
@@ -144,7 +147,7 @@ button,input,select{font:inherit;color:inherit}
 <header class="top">
   <div class="brand">
     <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 27a14 14 0 0 1 28 0z" fill="var(--accent)"/><path d="M4 27h32c0 3-6 5-16 5S4 30 4 27z" fill="var(--ink)"/><circle cx="20" cy="21" r="4" fill="var(--accent-ink)"/></svg>
-    <div><h1>Taller de Gorras</h1><small>Sube la foto de tu gorra y la de tu parche, y míralo en cada vista</small></div>
+    <div><h1>Taller de Gorras</h1><small>Una foto de frente, tus parches, y la app arma la gorra en 3D con todas sus vistas</small></div>
   </div>
   <div class="toolbar">
     <button class="btn" id="undo" title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
@@ -157,71 +160,89 @@ button,input,select{font:inherit;color:inherit}
 <main class="app">
   <aside class="side">
     <section class="panel">
-      <h2>Fotos de la gorra</h2>
-      <ul class="slots" id="slots"></ul>
-      <p class="hint">Sube una foto por vista. Se ven mejor con la gorra centrada y fondo liso.</p>
+      <h2>Foto de la gorra</h2>
+      <div class="photo-card" id="photoCard"></div>
+      <p class="hint">Usa una foto de frente, con la gorra completa y centrada. Con «Editar foto» quitas el fondo y borras textos o parches que ya traiga.</p>
     </section>
     <section class="panel">
       <h2>Mis parches</h2>
       <div class="lib" id="lib"></div>
-      <p class="hint">Toca un parche para ponerlo en la vista que estás viendo. Si la foto del parche tiene fondo, puedes quitarlo desde los ajustes.</p>
+      <p class="hint">Toca un parche para ponerlo en la gorra y arrástralo a donde quieras, también a los lados, atrás o la visera. El lápiz abre el editor del parche.</p>
     </section>
   </aside>
 
   <section class="stage-wrap">
     <div class="viewtabs" id="tabs" role="group" aria-label="Vistas"></div>
-    <div class="stage" id="stage"></div>
+    <div class="stage" id="stage">
+      <canvas id="gl" hidden></canvas>
+      <div class="drop" id="drop">
+        <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="10" width="48" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="19" cy="23" r="4" fill="currentColor"/><path d="M8 42l13-12 9 8 7-6 15 10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
+        <h2>Sube la foto de frente de tu gorra</h2>
+        <div>Con esa sola foto la app arma la gorra en 3D y crea el frente, los dos lados, la parte de atrás y la vista de arriba. También puedes arrastrar la foto aquí.</div>
+        <button class="btn primary" data-act="upload-photo">Subir foto</button>
+      </div>
+      <div class="stage-note" id="note" hidden>Arrastra para girar · rueda para acercar · arrastra un parche para moverlo</div>
+    </div>
     <div class="views" id="views"></div>
   </section>
 
   <aside class="side props">
     <section class="panel" id="props"></section>
+    <details class="panel" id="shapePanel">
+      <summary>Forma y ajuste</summary>
+      <div id="shape"></div>
+    </details>
   </aside>
 </main>
 
-<input type="file" id="fileCap" accept="image/*" hidden>
+<input type="file" id="filePhoto" accept="image/*" hidden>
 <input type="file" id="filePatch" accept="image/*" multiple hidden>
 <div class="toast" id="toast" hidden></div>
 <div class="modal" id="modal" hidden><div class="box" id="modalbox"></div></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
 "use strict";
-const VIEWS = [
-  { k: "frente", n: "Frente" }, { k: "izq", n: "Lado izquierdo" }, { k: "der", n: "Lado derecho" },
-  { k: "atras", n: "Atrás" }, { k: "arriba", n: "Arriba" }
-];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const r4 = n => Math.round(n * 10000) / 10000;
-let n = 1; const newId = p => p + Date.now().toString(36) + (n++);
+let idn = 1; const newId = p => p + Date.now().toString(36) + (idn++);
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3000); }
+if (!window.THREE) {
+  $("#drop").innerHTML = "<h2>No se pudo cargar el motor 3D</h2><div>Revisa tu conexión a internet y recarga la página.</div>";
+  return;
+}
 
-/* Estado: las imágenes viven aparte (imgs) para que el historial sea liviano */
+const VIEWS = [
+  { k: "frente", n: "Frente", yaw: 0, pitch: 0.12 },
+  { k: "izq", n: "Lado izquierdo", yaw: Math.PI / 2, pitch: 0.1 },
+  { k: "der", n: "Lado derecho", yaw: -Math.PI / 2, pitch: 0.1 },
+  { k: "atras", n: "Atrás", yaw: Math.PI, pitch: 0.12 },
+  { k: "arriba", n: "Arriba", yaw: 0, pitch: 1.35 }
+];
+const MAX_DECALS = 8;
+const CM_PER_UNIT = 9.5; // radio de la corona ≈ 9,5 cm
+
+/* ================= Estado ================= */
 let imgs = {};
-let state = { views: {}, patches: [], places: [] };
-let cur = "frente", selected = null;
+const blank = () => ({
+  photo: null, // {orig, img, w, h, bbox:[x0,y0,x1,y1]}
+  fit: { e: 6, dx: 0, dy: 0, sx: 1, sy: 1 },
+  shape: { crownH: 0.92, brimLen: 0.72, curve: 0.7, snap: true },
+  colors: { crown: "#2b3a55", brim: "#2b3a55", under: "#2b3a55", button: "#2b3a55", strap: "#15181d", auto: true },
+  patches: [], // {id, name, orig, img, w, h}
+  decals: []   // {id, patch, c:[x,y,z], n:[x,y,z], size, rot, op}
+});
+let state = blank();
+let selected = null;
 
-/* ---------- Guardado automático (IndexedDB) ---------- */
+/* ================= Guardado (IndexedDB) ================= */
 const DB = {
   db: null,
-  open() {
-    return new Promise(res => {
-      try {
-        const rq = indexedDB.open("taller-gorras", 1);
-        rq.onupgradeneeded = () => rq.result.createObjectStore("kv");
-        rq.onsuccess = () => { this.db = rq.result; res(true); };
-        rq.onerror = () => res(false);
-      } catch (e) { res(false); }
-    });
-  },
-  get(k) {
-    return new Promise(res => {
-      if (!this.db) return res(null);
-      try { const rq = this.db.transaction("kv").objectStore("kv").get(k); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }
-      catch (e) { res(null); }
-    });
-  },
+  open() { return new Promise(res => { try { const rq = indexedDB.open("taller-gorras-3d", 1); rq.onupgradeneeded = () => rq.result.createObjectStore("kv"); rq.onsuccess = () => { this.db = rq.result; res(true); }; rq.onerror = () => res(false); } catch (e) { res(false); } }); },
+  get(k) { return new Promise(res => { if (!this.db) return res(null); try { const rq = this.db.transaction("kv").objectStore("kv").get(k); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); } catch (e) { res(null); } }); },
   set(k, v) { try { if (this.db) this.db.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch (e) {} }
 };
 let saveT;
@@ -229,14 +250,14 @@ function persist() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
     const used = new Set();
-    Object.values(state.views).forEach(v => v && used.add(v.img));
-    state.patches.forEach(p => { used.add(p.img); used.add(p.orig); });
+    if (state.photo) { used.add(state.photo.orig); used.add(state.photo.img); }
+    state.patches.forEach(p => { used.add(p.orig); used.add(p.img); });
     const keep = {}; used.forEach(id => { if (imgs[id]) keep[id] = imgs[id]; });
     DB.set("state", JSON.stringify(state)); DB.set("imgs", keep);
-  }, 500);
+  }, 600);
 }
 
-/* ---------- Historial ---------- */
+/* ================= Historial ================= */
 const hist = { stack: [], i: -1 };
 function commit() {
   const s = JSON.stringify(state);
@@ -246,403 +267,860 @@ function commit() {
   hist.i = hist.stack.length - 1;
   updUndo(); persist();
 }
-function restore(s) { state = JSON.parse(s); if (selected && !getPl(selected)) selected = null; renderAll(); updUndo(); persist(); }
 function updUndo() { $("#undo").disabled = hist.i <= 0; $("#redo").disabled = hist.i >= hist.stack.length - 1; }
-
-const getPl = id => state.places.find(p => p.id === id);
+function restore(s) {
+  const prevShape = JSON.stringify(state.shape);
+  state = JSON.parse(s);
+  if (selected && !getDecal(selected)) selected = null;
+  if (JSON.stringify(state.shape) !== prevShape) buildModel();
+  refreshAll(); updUndo(); persist();
+}
+const getDecal = id => state.decals.find(d => d.id === id);
 const getPatch = id => state.patches.find(p => p.id === id);
-const viewName = k => VIEWS.find(v => v.k === k).n;
 
-/* ---------- Carga de imágenes ---------- */
-function readFile(file) {
-  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-}
-function loadImg(src) {
-  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-}
-async function prepImage(file, maxSide, type) {
-  const src = await readFile(file);
-  const im = await loadImg(src);
+/* ================= Utilidades de imagen ================= */
+const readFile = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+async function fileToImageData(file, maxSide) {
+  const im = await loadImg(await readFile(file));
   const k = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight));
   const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  const g = cv.getContext("2d");
-  if (type === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); }
-  g.drawImage(im, 0, 0, w, h);
-  let url; try { url = cv.toDataURL(type, 0.88); } catch (e) { url = src; }
-  return { url, w, h };
+  const g = cv.getContext("2d"); g.drawImage(im, 0, 0, w, h);
+  return g.getImageData(0, 0, w, h);
 }
-async function setCapPhoto(view, file) {
+async function urlToImageData(url) {
+  const im = await loadImg(url);
+  const cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+  const g = cv.getContext("2d"); g.drawImage(im, 0, 0);
+  return g.getImageData(0, 0, cv.width, cv.height);
+}
+function imageDataToURL(d) {
+  const cv = document.createElement("canvas"); cv.width = d.width; cv.height = d.height;
+  cv.getContext("2d").putImageData(d, 0, 0); return cv.toDataURL("image/png");
+}
+const cdist = (p, i, r, g, b) => Math.sqrt((p[i] - r) ** 2 + (p[i + 1] - g) ** 2 + (p[i + 2] - b) ** 2);
+
+// Quitar fondo: relleno por inundación desde los bordes (o desde un punto).
+function floodRemove(d, seeds, tol) {
+  const { width: w, height: h, data: p } = d;
+  let r = 0, g = 0, b = 0, c = 0;
+  for (const s of seeds) { const i = s * 4; if (p[i + 3] < 10) continue; r += p[i]; g += p[i + 1]; b += p[i + 2]; c++; }
+  if (!c) return 0;
+  r /= c; g /= c; b /= c;
+  const seen = new Uint8Array(w * h), st = [];
+  for (const s of seeds) { if (!seen[s] && p[s * 4 + 3] > 10 && cdist(p, s * 4, r, g, b) < tol) { seen[s] = 1; st.push(s); } }
+  let removed = 0;
+  while (st.length) {
+    const s = st.pop(), x = s % w, y = (s / w) | 0, i = s * 4;
+    p[i + 3] = 0; removed++;
+    const nb = [x > 0 ? s - 1 : -1, x < w - 1 ? s + 1 : -1, y > 0 ? s - w : -1, y < h - 1 ? s + w : -1];
+    for (const q of nb) {
+      if (q < 0 || seen[q]) continue;
+      const j = q * 4; if (p[j + 3] < 10) { seen[q] = 1; continue; }
+      const dRef = cdist(p, j, r, g, b), dN = cdist(p, j, p[i], p[i + 1], p[i + 2]);
+      if (dRef < tol || (dN < tol * 0.35 && dRef < tol * 2)) { seen[q] = 1; st.push(q); }
+    }
+  }
+  // borde suave
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const s = y * w + x, i = s * 4; if (p[i + 3] !== 255) continue;
+    if (p[(s - 1) * 4 + 3] === 0 || p[(s + 1) * 4 + 3] === 0 || p[(s - w) * 4 + 3] === 0 || p[(s + w) * 4 + 3] === 0) p[i + 3] = 150;
+  }
+  return removed;
+}
+function borderSeeds(w, h) { const s = []; for (let x = 0; x < w; x++) { s.push(x, (h - 1) * w + x); } for (let y = 0; y < h; y++) { s.push(y * w, y * w + w - 1); } return s; }
+function autoRemoveBg(d, tol = 40) {
+  const backup = new Uint8ClampedArray(d.data);
+  const n = floodRemove(d, borderSeeds(d.width, d.height), tol);
+  const frac = n / (d.width * d.height);
+  if (frac > 0.92 || frac < 0.01) { d.data.set(backup); return false; }
+  return true;
+}
+// Borrar texto o logo: relleno por capas desde el borde de la zona + suavizado + grano de tela.
+function inpaint(d, mask) {
+  const { width: w, height: h, data: p } = d, N = w * h;
+  const known = new Uint8Array(N);
+  let any = false;
+  for (let s = 0; s < N; s++) { if (mask[s]) any = true; else if (p[s * 4 + 3] > 8) known[s] = 1; }
+  if (!any) return;
+  const nbs = (s, f) => { const x = s % w, y = (s / w) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; f(yy * w + xx); } };
+  // anillo de referencia para estimar el grano
+  let sum = 0, sum2 = 0, cnt = 0;
+  let front = [];
+  const queued = new Uint8Array(N);
+  for (let s = 0; s < N; s++) if (mask[s]) { let k = false; nbs(s, q => { if (known[q]) { k = true; const l = 0.3 * p[q * 4] + 0.59 * p[q * 4 + 1] + 0.11 * p[q * 4 + 2]; sum += l; sum2 += l * l; cnt++; } }); if (k) { front.push(s); queued[s] = 1; } }
+  const std = cnt ? Math.sqrt(Math.max(0, sum2 / cnt - (sum / cnt) ** 2)) : 0;
+  const filled = [];
+  while (front.length) {
+    const vals = new Float32Array(front.length * 4);
+    front.forEach((s, k) => { let r = 0, g = 0, b = 0, a = 0, c = 0; nbs(s, q => { if (known[q]) { const j = q * 4; r += p[j]; g += p[j + 1]; b += p[j + 2]; a += p[j + 3]; c++; } }); if (c) { vals[k * 4] = r / c; vals[k * 4 + 1] = g / c; vals[k * 4 + 2] = b / c; vals[k * 4 + 3] = a / c; } });
+    front.forEach((s, k) => { const j = s * 4; p[j] = vals[k * 4]; p[j + 1] = vals[k * 4 + 1]; p[j + 2] = vals[k * 4 + 2]; p[j + 3] = vals[k * 4 + 3]; known[s] = 1; filled.push(s); });
+    const next = [];
+    front.forEach(s => nbs(s, q => { if (mask[q] && !queued[q]) { queued[q] = 1; next.push(q); } }));
+    front = next;
+  }
+  for (let it = 0; it < 4; it++) {
+    for (const s of filled) {
+      const x = s % w, y = (s / w) | 0; if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) continue;
+      for (let ch = 0; ch < 3; ch++) { const j = s * 4 + ch; p[j] = (p[j] * 2 + p[j - 4] + p[j + 4] + p[j - w * 4] + p[j + w * 4]) / 6; }
+    }
+  }
+  const amp = Math.min(std, 18) * 0.55;
+  if (amp > 0.5) for (const s of filled) { const n = (Math.random() + Math.random() + Math.random() - 1.5) * amp * 1.4; const j = s * 4; p[j] += n; p[j + 1] += n; p[j + 2] += n; }
+}
+function alphaBBox(d) {
+  const { width: w, height: h, data: p } = d;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return [0, 0, w, h];
+  return [x0, y0, x1 + 1, y1 + 1];
+}
+function medianColor(d, x0, y0, x1, y1) {
+  const { width: w, data: p } = d, R = [], G = [], B = [];
+  const step = Math.max(1, Math.round(Math.sqrt(((x1 - x0) * (y1 - y0)) / 6000)));
+  for (let y = Math.max(0, y0 | 0); y < Math.min(d.height, y1); y += step) for (let x = Math.max(0, x0 | 0); x < Math.min(w, x1); x += step) { const i = (y * w + x) * 4; if (p[i + 3] > 200) { R.push(p[i]); G.push(p[i + 1]); B.push(p[i + 2]); } }
+  if (!R.length) return null;
+  const med = a => { a.sort((u, v) => u - v); return a[a.length >> 1]; };
+  return "#" + [med(R), med(G), med(B)].map(v => v.toString(16).padStart(2, "0")).join("");
+}
+function sampleColors(d, bb) {
+  const [x0, y0, x1, y1] = bb, bw = x1 - x0, bh = y1 - y0;
+  const left = medianColor(d, x0 + bw * 0.2, y0 + bh * 0.2, x0 + bw * 0.38, y0 + bh * 0.55);
+  const right = medianColor(d, x0 + bw * 0.62, y0 + bh * 0.2, x0 + bw * 0.8, y0 + bh * 0.55);
+  const crown = left || right || medianColor(d, x0, y0, x1, y0 + bh * 0.6);
+  const brim = medianColor(d, x0 + bw * 0.2, y1 - bh * 0.1, x0 + bw * 0.8, y1 - bh * 0.02) || crown;
+  return { crown, brim };
+}
+
+/* ================= Motor 3D ================= */
+const canvas = $("#gl");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+const shotCanvas = document.createElement("canvas");
+const shotRenderer = new THREE.WebGLRenderer({ canvas: shotCanvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+const target = new THREE.Vector3(0, 0.36, 0.22);
+const cam = { yaw: 0.35, pitch: 0.18, dist: 5.6 };
+let activeView = null;
+
+const blankTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat); blankTex.needsUpdate = true;
+const texCache = {};
+function texFor(id) {
+  if (!id || !imgs[id]) return blankTex;
+  if (texCache[id]) return texCache[id];
+  const t = new THREE.Texture(); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; requestRender(); queueShots(); }; im.src = imgs[id];
+  texCache[id] = t; return t;
+}
+
+const maskCanvas = document.createElement("canvas"); maskCanvas.width = maskCanvas.height = 384;
+const maskTex = new THREE.CanvasTexture(maskCanvas);
+
+const U = {
+  photo: { value: blankTex }, hasPhoto: { value: 0 }, projVP: { value: new THREE.Matrix4() }, photoRect: { value: new THREE.Vector4(0, 0, 1, 1) },
+  brimMask: { value: maskTex }, projDir: { value: new THREE.Vector3(0, 0, 1) }, snap: { value: 1 }, crownH: { value: 0.92 }, camPos: { value: new THREE.Vector3() },
+  stitchColor: { value: new THREE.Color() }, seamColor: { value: new THREE.Color() }, selColor: { value: new THREE.Color("#2f6bff") },
+  dC: { value: Array.from({ length: MAX_DECALS }, () => new THREE.Vector3()) }, dN: { value: Array.from({ length: MAX_DECALS }, () => new THREE.Vector3(0, 0, 1)) },
+  dT: { value: Array.from({ length: MAX_DECALS }, () => new THREE.Vector3(1, 0, 0)) }, dS: { value: Array.from({ length: MAX_DECALS }, () => new THREE.Vector2(1, 1)) },
+  dO: { value: new Array(MAX_DECALS).fill(1) }, dCount: { value: 0 }, dSel: { value: -1 }
+};
+for (let i = 0; i < MAX_DECALS; i++) U["dTex" + i] = { value: blankTex };
+
+const VERT = `
+attribute float aT;
+varying vec3 vWorld; varying vec3 vNormal; varying float vT;
+void main(){ vec4 w = modelMatrix*vec4(position,1.0); vWorld=w.xyz; vNormal=normalize(mat3(modelMatrix)*normal); vT=aT; gl_Position=projectionMatrix*viewMatrix*w; }`;
+let decalCode = "";
+for (let i = 0; i < MAX_DECALS; i++) decalCode += `
+  if(${i}<dCount && !inside){ vec3 rel=vWorld-dC[${i}]; vec3 nn=dN[${i}]; float dep=dot(rel,nn); vec3 bb=cross(nn,dT[${i}]);
+    vec2 lc=vec2(dot(rel,dT[${i}]),dot(rel,bb))/dS[${i}];
+    if(abs(dep)<dS[${i}].x*0.6 && dot(N,nn)>0.1){
+      float m=max(abs(lc.x),abs(lc.y));
+      if(m<0.5){ vec4 tc=texture2D(dTex${i}, lc+0.5); shaded=mix(shaded, tc.rgb*dl, tc.a*dO[${i}]); }
+      if(${i}==dSel && m>0.5 && m<0.53){ shaded=selColor; }
+    } }`;
+const FRAG = `
+precision highp float;
+uniform int part; uniform vec3 baseColor; uniform vec3 seamColor; uniform vec3 stitchColor; uniform vec3 selColor;
+uniform sampler2D photo; uniform float hasPhoto; uniform mat4 projVP; uniform vec4 photoRect; uniform sampler2D brimMask; uniform vec3 projDir;
+uniform float snap; uniform float crownH; uniform vec3 camPos;
+uniform vec3 dC[${MAX_DECALS}]; uniform vec3 dN[${MAX_DECALS}]; uniform vec3 dT[${MAX_DECALS}]; uniform vec2 dS[${MAX_DECALS}]; uniform float dO[${MAX_DECALS}];
+uniform int dCount; uniform int dSel;
+${Array.from({ length: MAX_DECALS }, (_, i) => `uniform sampler2D dTex${i};`).join("\n")}
+varying vec3 vWorld; varying vec3 vNormal; varying float vT;
+void main(){
+  vec3 N = normalize(vNormal); bool inside = !gl_FrontFacing; if(inside) N = -N;
+  if(part==1 || part==4) inside = false;
+  vec3 col = baseColor;
+  float r = length(vWorld.xz); float ang = atan(vWorld.x, vWorld.z);
+  if(part==0){
+    if(snap>0.5 && vWorld.z<0.0){ float hx=abs(vWorld.x)/0.32; if(hx<1.0 && vWorld.y<0.34*sqrt(1.0-hx*hx)) discard; }
+    float seg=1.0471976; float a2=mod(ang,seg); float d=min(a2,seg-a2)*r;
+    float fade=1.0-smoothstep(crownH*0.86,crownH*0.98,vWorld.y);
+    col*=1.0-0.4*(1.0-smoothstep(0.003,0.008,d))*fade;
+    float st=(1.0-smoothstep(0.0015,0.0035,abs(d-0.021)))*step(0.45,fract(vWorld.y*70.0))*fade;
+    col=mix(col,stitchColor,st*0.75);
+    float ac=(floor(ang/seg)+0.5)*seg; vec2 e=vec2((ang-ac)*r, vWorld.y-crownH*0.7); float el=length(e);
+    col=mix(col,seamColor,(1.0-smoothstep(0.017,0.021,el)));
+    col=mix(col,vec3(0.04),1.0-smoothstep(0.006,0.009,el));
+    col=mix(col,stitchColor,(1.0-smoothstep(0.0015,0.003,abs(vWorld.y-0.045)))*step(0.45,fract(ang*r*70.0))*0.7);
+  }
+  if(part==1){
+    float st=0.0;
+    for(int k=1;k<=4;k++){ st+=1.0-smoothstep(0.003,0.006,abs(vT-0.035*float(k))); }
+    col=mix(col,stitchColor,clamp(st,0.0,1.0)*smoothstep(0.3,0.5,fract(ang*r*32.0))*0.55*step(0.001,vT));
+  }
+  vec3 L=normalize(vec3(0.35,0.85,0.55)); float dif=max(dot(N,L),0.0); float hemi=0.5+0.5*N.y;
+  float light=0.32+0.5*dif+0.28*hemi; if(inside) light*=0.4;
+  vec3 V=normalize(camPos-vWorld); float spec=pow(max(dot(reflect(-L,N),V),0.0),24.0)*0.06;
+  vec3 shaded=col*light+spec;
+  if(part==0 && !inside && hasPhoto>0.5){
+    vec4 pc=projVP*vec4(vWorld,1.0); vec2 s=pc.xy/pc.w*0.5+0.5;
+    float w=smoothstep(0.12,0.45,dot(N,projDir));
+    if(s.x<0.0||s.x>1.0||s.y<0.0||s.y>1.0) w=0.0;
+    vec2 uv=vec2(mix(photoRect.x,photoRect.z,s.x), mix(photoRect.y,photoRect.w,s.y));
+    vec4 p=texture2D(photo,uv); w*=p.a;
+    w*=1.0-texture2D(brimMask,s).r;
+    shaded=mix(shaded, p.rgb*mix(1.0,light/0.74,0.4), w);
+  }
+  float dl=mix(1.0,light/0.74,0.55);
+  ${decalCode}
+  gl_FragColor=vec4(shaded,1.0);
+}`;
+function mat(part, color, side = THREE.DoubleSide) {
+  return new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, { part: { value: part }, baseColor: { value: new THREE.Color(color) } }), vertexShader: VERT, fragmentShader: FRAG, side });
+}
+const M = { crown: mat(0, "#888"), brimTop: mat(1, "#888"), brimBot: mat(4, "#888"), edge: mat(1, "#888"), button: mat(2, "#888"), strap: mat(3, "#222") };
+const meshes = {};
+["crown", "brimTop", "brimBot", "edge", "button", "strap"].forEach(k => { meshes[k] = new THREE.Mesh(new THREE.BufferGeometry(), M[k]); scene.add(meshes[k]); });
+// sombra en el piso
+const shCv = document.createElement("canvas"); shCv.width = shCv.height = 128;
+{ const g = shCv.getContext("2d"); const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(0,0,0,.35)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCv), transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+
+function addT(geo, val = 0) { const n = geo.attributes.position.count; geo.setAttribute("aT", new THREE.BufferAttribute(new Float32Array(n).fill(val), 1)); return geo; }
+const projCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
+
+function buildModel() {
+  const { crownH: H, brimLen: L, curve, snap } = state.shape;
+  Object.values(meshes).forEach(m => m.geometry.dispose());
+  const crown = new THREE.SphereGeometry(1, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2); crown.scale(1, H, 1.08);
+  meshes.crown.geometry = addT(crown);
+  // visera
+  const NU = 72, NT = 16, TH = 0.026;
+  const top = [], bot = [], tval = [];
+  for (let i = 0; i <= NU; i++) {
+    const f = -Math.PI / 2 + Math.PI * i / NU, sf = Math.sin(f), cf = Math.cos(f);
+    const ix = sf * 0.997, iz = cf * 1.08 * 0.997;
+    let dx = sf, dz = cf / 1.08; const dl = Math.hypot(dx, dz); dx /= dl; dz /= dl;
+    const ext = L * Math.pow(Math.max(cf, 0), 0.6);
+    for (let j = 0; j <= NT; j++) {
+      const t = j / NT, dd = ext * t, u = dd / L;
+      const y = 0.015 - curve * 0.3 * sf * sf * Math.pow(u, 0.9) - 0.05 * u * u;
+      top.push(ix + dx * dd, y, iz + dz * dd); bot.push(ix + dx * dd, y - TH, iz + dz * dd); tval.push(ext - dd);
+    }
+  }
+  const idx = []; for (let i = 0; i < NU; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const mk = (arr, tv) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3)); g.setIndex(idx); g.computeVertexNormals(); g.setAttribute("aT", new THREE.Float32BufferAttribute(tv, 1)); return g; };
+  meshes.brimTop.geometry = mk(top, tval); meshes.brimBot.geometry = mk(bot, tval.map(() => 0));
+  const ep = [], ei = [];
+  for (let i = 0; i <= NU; i++) { const k = (i * (NT + 1) + NT) * 3; ep.push(top[k], top[k + 1], top[k + 2], bot[k], bot[k + 1], bot[k + 2]); }
+  for (let i = 0; i < NU; i++) { const a = i * 2; ei.push(a, a + 2, a + 1, a + 2, a + 3, a + 1); }
+  const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.Float32BufferAttribute(ep, 3)); eg.setIndex(ei); eg.computeVertexNormals();
+  meshes.edge.geometry = addT(eg);
+  const btn = new THREE.SphereGeometry(0.075, 24, 12); btn.scale(1, 0.42, 1); btn.translate(0, H, 0); meshes.button.geometry = addT(btn);
+  const strap = new THREE.CylinderGeometry(1, 1, 0.075, 24, 1, true, Math.PI - 0.42, 0.84); strap.scale(1.004, 1, 1.085); strap.translate(0, 0.1, 0);
+  meshes.strap.geometry = addT(strap); meshes.strap.visible = snap;
+  let minY = 0; for (let i = 1; i < bot.length; i += 3) minY = Math.min(minY, bot[i]);
+  shadow.position.set(0, minY - 0.01, 0.25);
+  U.crownH.value = H; U.snap.value = snap ? 1 : 0;
+  updateProjector();
+}
+
+// Proyector: cámara ortográfica de frente que coincide con la foto.
+function updateProjector() {
+  const e = state.fit.e * Math.PI / 180;
+  const dir = new THREE.Vector3(0, Math.sin(e), Math.cos(e));
+  U.projDir.value.copy(dir);
+  const c = new THREE.Vector3(0, 0.4, 0.2);
+  projCam.position.copy(c).addScaledVector(dir, 10); projCam.up.set(0, 1, 0); projCam.lookAt(c); projCam.updateMatrixWorld();
+  const inv = projCam.matrixWorldInverse, v = new THREE.Vector3();
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const k of ["crown", "brimTop", "brimBot", "button"]) {
+    const pa = meshes[k].geometry.attributes.position;
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(inv); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  }
+  projCam.left = x0; projCam.right = x1; projCam.bottom = y0; projCam.top = y1; projCam.updateProjectionMatrix();
+  U.projVP.value.multiplyMatrices(projCam.projectionMatrix, inv);
+  // máscara de la visera vista desde la foto (para no pintar la visera sobre la corona)
+  const g = maskCanvas.getContext("2d"), S = maskCanvas.width;
+  g.fillStyle = "#000"; g.fillRect(0, 0, S, S); g.fillStyle = "#fff"; g.strokeStyle = "#fff"; g.lineWidth = 2;
+  for (const k of ["brimTop", "edge"]) {
+    const geo = meshes[k].geometry, pa = geo.attributes.position, ix = geo.index.array;
+    const P = []; for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(U.projVP.value); P.push([(v.x * 0.5 + 0.5) * S, (1 - (v.y * 0.5 + 0.5)) * S]); }
+    g.beginPath();
+    for (let i = 0; i < ix.length; i += 3) { const a = P[ix[i]], b = P[ix[i + 1]], c2 = P[ix[i + 2]]; g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c2[0], c2[1]); g.closePath(); }
+    g.fill(); g.stroke();
+  }
+  maskTex.needsUpdate = true;
+  updatePhotoRect();
+}
+function updatePhotoRect() {
+  const ph = state.photo; if (!ph) { U.hasPhoto.value = 0; return; }
+  const [x0, y0, x1, y1] = ph.bbox, f = state.fit;
+  const cx = (x0 + x1) / 2 + f.dx * (x1 - x0), cy = (y0 + y1) / 2 + f.dy * (y1 - y0);
+  const hw = (x1 - x0) / 2 * f.sx, hh = (y1 - y0) / 2 * f.sy;
+  U.photoRect.value.set((cx - hw) / ph.w, 1 - (cy + hh) / ph.h, (cx + hw) / ph.w, 1 - (cy - hh) / ph.h);
+  U.photo.value = texFor(ph.img); U.hasPhoto.value = 1;
+}
+function applyColors() {
+  const c = state.colors;
+  M.crown.uniforms.baseColor.value.set(c.crown); M.brimTop.uniforms.baseColor.value.set(c.brim); M.edge.uniforms.baseColor.value.set(c.brim);
+  M.brimBot.uniforms.baseColor.value.set(c.under); M.button.uniforms.baseColor.value.set(c.button); M.strap.uniforms.baseColor.value.set(c.strap);
+  const base = new THREE.Color(c.crown), l = base.r * 0.3 + base.g * 0.59 + base.b * 0.11;
+  U.seamColor.value.copy(base).multiplyScalar(0.55);
+  U.stitchColor.value.copy(base).lerp(new THREE.Color(l > 0.55 ? "#000" : "#fff"), 0.28);
+}
+function tangentFor(n, rot) {
+  const N = new THREE.Vector3().fromArray(n).normalize();
+  let t = new THREE.Vector3(0, 1, 0).cross(N); if (t.lengthSq() < 1e-4) t.set(1, 0, 0); t.normalize();
+  const b = new THREE.Vector3().crossVectors(N, t);
+  const a = rot * Math.PI / 180;
+  return t.multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a)).normalize();
+}
+function syncDecals() {
+  const list = state.decals.slice(0, MAX_DECALS);
+  U.dCount.value = list.length; U.dSel.value = -1;
+  list.forEach((d, i) => {
+    const p = getPatch(d.patch);
+    U.dC.value[i].fromArray(d.c); U.dN.value[i].fromArray(d.n).normalize(); U.dT.value[i].copy(tangentFor(d.n, d.rot));
+    U.dS.value[i].set(d.size, d.size * (p ? p.h / p.w : 1)); U.dO.value[i] = d.op;
+    U["dTex" + i].value = p ? texFor(p.img) : blankTex;
+    if (d.id === selected) U.dSel.value = i;
+  });
+}
+
+/* --- Render bajo demanda --- */
+let needRender = false;
+function requestRender() { if (!needRender) { needRender = true; requestAnimationFrame(draw); } }
+function placeCamera(c, yaw, pitch, dist, aspect) {
+  c.aspect = aspect; c.updateProjectionMatrix();
+  c.position.set(target.x + dist * Math.sin(yaw) * Math.cos(pitch), target.y + dist * Math.sin(pitch), target.z + dist * Math.cos(yaw) * Math.cos(pitch));
+  c.lookAt(target);
+}
+function draw() {
+  needRender = false;
+  if (canvas.hidden) return;
+  placeCamera(camera, cam.yaw, cam.pitch, cam.dist, canvas.clientWidth / Math.max(1, canvas.clientHeight));
+  U.camPos.value.copy(camera.position);
+  renderer.render(scene, camera);
+}
+function resize() {
+  const w = $("#stage").clientWidth, h = Math.round(Math.min(w * 0.72, window.innerHeight * 0.66, 620));
+  renderer.setSize(w, Math.max(280, h)); requestRender();
+}
+window.addEventListener("resize", resize);
+
+// Fotos de cada vista generadas por la app
+const shotCam = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+function shot(view, size, bg) {
+  shotRenderer.setSize(size, size, false);
+  shotRenderer.setClearColor(bg || 0x000000, bg ? 1 : 0);
+  placeCamera(shotCam, view.yaw, view.pitch, view.k === "arriba" ? 6.6 : 6.9, 1);
+  U.camPos.value.copy(shotCam.position);
+  U.dSel.value = -1;
+  shotRenderer.render(scene, shotCam);
+  const url = shotCanvas.toDataURL("image/png");
+  syncDecals(); U.camPos.value.copy(camera.position);
+  return url;
+}
+let shotsT;
+function queueShots() { clearTimeout(shotsT); shotsT = setTimeout(renderShots, 250); }
+function renderShots() {
+  const el = $("#views");
+  if (!state.photo) {
+    el.innerHTML = VIEWS.map(v => `<div class="view" data-v="${v.k}"><div class="box">Se crea sola</div><b>${v.n}</b></div>`).join("");
+    return;
+  }
+  el.innerHTML = VIEWS.map(v => `<div class="view${activeView === v.k ? " on" : ""}" data-v="${v.k}" role="button" tabindex="0" aria-label="Ver ${v.n}"><div class="box"><img src="${shot(v, 320)}" alt="${v.n} de la gorra"></div><b>${v.n}</b></div>`).join("");
+}
+
+/* ================= Interacción en 3D ================= */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function hitAt(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  placeCamera(camera, cam.yaw, cam.pitch, cam.dist, r.width / r.height);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects([meshes.crown, meshes.brimTop, meshes.edge], false);
+  for (const h of hits) {
+    const p = h.point;
+    if (h.object === meshes.crown) {
+      if (state.shape.snap && p.z < 0) { const hx = Math.abs(p.x) / 0.32; if (hx < 1 && p.y < 0.34 * Math.sqrt(1 - hx * hx)) continue; }
+      const n = new THREE.Vector3(p.x, p.y / (state.shape.crownH ** 2), p.z / (1.08 * 1.08)).normalize();
+      if (n.dot(ray.ray.direction) > 0) continue;
+      return { p, n };
+    }
+    const n = h.face.normal.clone(); if (n.dot(ray.ray.direction) > 0) n.negate();
+    return { p, n };
+  }
+  return null;
+}
+function decalAt(hit) {
+  for (let i = Math.min(state.decals.length, MAX_DECALS) - 1; i >= 0; i--) {
+    const d = state.decals[i], p = getPatch(d.patch);
+    const c = new THREE.Vector3().fromArray(d.c), n = new THREE.Vector3().fromArray(d.n).normalize(), t = tangentFor(d.n, d.rot), b = new THREE.Vector3().crossVectors(n, t);
+    const rel = hit.p.clone().sub(c);
+    const lx = rel.dot(t) / d.size, ly = rel.dot(b) / (d.size * (p ? p.h / p.w : 1));
+    if (Math.abs(lx) < 0.55 && Math.abs(ly) < 0.55 && Math.abs(rel.dot(n)) < d.size * 0.6) return d;
+  }
+  return null;
+}
+let drag = null;
+canvas.addEventListener("pointerdown", e => {
+  if (e.button !== 0 && e.pointerType === "mouse") return;
+  canvas.setPointerCapture(e.pointerId);
+  const hit = hitAt(e.clientX, e.clientY);
+  const d = hit && decalAt(hit);
+  if (d) {
+    if (selected !== d.id) { selected = d.id; syncDecals(); renderProps(); requestRender(); }
+    drag = { mode: "decal", d, moved: false };
+  } else {
+    drag = { mode: "orbit", x: e.clientX, y: e.clientY, moved: false };
+  }
+});
+canvas.addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (drag.mode === "decal") {
+    const hit = hitAt(e.clientX, e.clientY); if (!hit) return;
+    drag.moved = true;
+    drag.d.c = hit.p.toArray().map(v => +v.toFixed(4)); drag.d.n = hit.n.toArray().map(v => +v.toFixed(4));
+    syncDecals(); requestRender();
+  } else {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+    drag.moved = true; drag.x = e.clientX; drag.y = e.clientY;
+    canvas.classList.add("grab");
+    cam.yaw -= dx * 0.008; cam.pitch = clamp(cam.pitch + dy * 0.006, -0.35, 1.45);
+    if (activeView) { activeView = null; renderTabs(); markViews(); }
+    requestRender();
+  }
+});
+function endDrag() {
+  if (!drag) return;
+  if (drag.mode === "decal" && drag.moved) { commit(); queueShots(); }
+  if (drag.mode === "orbit" && !drag.moved && selected) { selected = null; syncDecals(); renderProps(); requestRender(); }
+  canvas.classList.remove("grab"); drag = null;
+}
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+canvas.addEventListener("wheel", e => { e.preventDefault(); cam.dist = clamp(cam.dist * (1 + Math.sign(e.deltaY) * 0.08), 3, 10); requestRender(); }, { passive: false });
+
+let camAnim = null;
+function goView(k) {
+  const v = VIEWS.find(x => x.k === k); if (!v) return;
+  activeView = k; renderTabs(); markViews();
+  const from = { ...cam }, dy = ((v.yaw - from.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  if (camAnim) cancelAnimationFrame(camAnim);
+  const t0 = performance.now(), dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450;
+  const step = now => {
+    const k2 = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k2, 3);
+    cam.yaw = from.yaw + dy * e; cam.pitch = from.pitch + (v.pitch - from.pitch) * e; cam.dist = from.dist + (5.6 - from.dist) * e;
+    requestRender(); if (k2 < 1) camAnim = requestAnimationFrame(step); else camAnim = null;
+  };
+  camAnim = requestAnimationFrame(step);
+}
+function renderTabs() { $("#tabs").innerHTML = VIEWS.map(v => `<button data-v="${v.k}" aria-pressed="${activeView === v.k}">${v.n}</button>`).join(""); }
+function markViews() { document.querySelectorAll(".view").forEach(el => el.classList.toggle("on", el.dataset.v === activeView)); }
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b && state.photo) goView(b.dataset.v); });
+$("#views").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b && state.photo) goView(b.dataset.v); });
+$("#views").addEventListener("keydown", e => { const b = e.target.closest("[data-v]"); if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goView(b.dataset.v); } });
+
+/* ================= Foto y parches ================= */
+async function setPhotoFromFile(file) {
   try {
-    const { url, w, h } = await prepImage(file, 1600, "image/jpeg");
-    const id = newId("i"); imgs[id] = url;
-    state.views[view] = { img: id, w, h };
-    cur = view; renderAll(); commit();
-    toast(`Foto de «${viewName(view)}» cargada.`);
+    const d = await fileToImageData(file, 1600);
+    const origId = newId("i"); imgs[origId] = imageDataToURL(d);
+    const ok = autoRemoveBg(d);
+    const id = newId("i"); imgs[id] = imageDataToURL(d);
+    state.photo = { orig: origId, img: id, w: d.width, h: d.height, bbox: alphaBBox(d) };
+    state.fit = { e: 6, dx: 0, dy: 0, sx: 1, sy: 1 };
+    if (state.colors.auto) Object.assign(state.colors, colorsFrom(d, state.photo.bbox));
+    showStage(); updatePhotoRect(); applyColors(); refreshAll(); commit(); goView("frente");
+    toast(ok ? "Listo. Quité el fondo automáticamente; puedes ajustarlo en «Editar foto»." : "Foto cargada. Si tiene fondo, quítalo en «Editar foto» para que la gorra quede bien.");
   } catch (e) { toast("No pude abrir esa imagen. Prueba con JPG o PNG."); }
 }
-async function addPatches(files, at) {
+function colorsFrom(d, bb) { const s = sampleColors(d, bb); return { crown: s.crown, brim: s.brim, under: s.brim, button: s.crown }; }
+async function photoEdited(url) {
+  const d = await urlToImageData(url);
+  const id = newId("i"); imgs[id] = url;
+  state.photo.img = id; state.photo.bbox = alphaBBox(d);
+  if (state.colors.auto) Object.assign(state.colors, colorsFrom(d, state.photo.bbox));
+  updatePhotoRect(); applyColors(); refreshAll(); commit();
+}
+async function addPatchFiles(files) {
   let last = null;
   for (const f of files) {
     try {
-      const { url, w, h } = await prepImage(f, 900, "image/png");
-      const id = newId("i"); imgs[id] = url;
-      const p = { id: newId("p"), name: f.name.replace(/\.[^.]+$/, "").slice(0, 30) || "Parche", img: id, orig: id, w, h, tol: 0 };
+      const d = await fileToImageData(f, 900);
+      const origId = newId("i"); imgs[origId] = imageDataToURL(d);
+      autoRemoveBg(d, 36);
+      const bb = alphaBBox(d);
+      const cv = document.createElement("canvas"); cv.width = bb[2] - bb[0]; cv.height = bb[3] - bb[1];
+      cv.getContext("2d").putImageData(d, -bb[0], -bb[1]);
+      const id = newId("i"); imgs[id] = cv.toDataURL("image/png");
+      const p = { id: newId("p"), name: f.name.replace(/\.[^.]+$/, "").slice(0, 30) || "Parche", orig: origId, img: id, w: cv.width, h: cv.height };
       state.patches.push(p); last = p;
     } catch (e) { toast(`No pude abrir «${f.name}».`); }
   }
   if (!last) return;
-  if (state.views[cur]) placePatch(last.id, at);
-  else { renderAll(); commit(); toast("Parche guardado. Sube la foto de la gorra para ponerlo encima."); }
+  if (state.photo) placePatch(last.id); else { refreshAll(); commit(); toast("Parche guardado. Sube la foto de la gorra para ponerlo."); }
+}
+function placePatch(pid) {
+  if (!state.photo) { toast("Primero sube la foto de frente de la gorra."); return; }
+  if (state.decals.length >= MAX_DECALS) { toast(`Puedes poner hasta ${MAX_DECALS} parches en la gorra.`); return; }
+  const r = canvas.getBoundingClientRect();
+  let hit = hitAt(r.left + r.width / 2, r.top + r.height * 0.42);
+  if (!hit) { const H = state.shape.crownH; hit = { p: new THREE.Vector3(0, H * 0.5, 1.08 * Math.sqrt(1 - 0.25)), n: new THREE.Vector3(0, 0.5 / H, 0.9).normalize() }; }
+  const d = { id: newId("d"), patch: pid, c: hit.p.toArray(), n: hit.n.toArray(), size: 0.42, rot: 0, op: 1 };
+  state.decals.push(d); selected = d.id;
+  syncDecals(); refreshAll(); commit();
+  toast("Parche puesto. Arrástralo sobre la gorra para ubicarlo.");
 }
 
-/* ---------- Colocar parches ---------- */
-function placePatch(patchId, at) {
-  const v = state.views[cur];
-  if (!v) { toast(`Primero sube la foto de «${viewName(cur)}».`); return; }
-  const pl = { id: newId("l"), view: cur, patch: patchId, x: at ? at.x : 0.5, y: at ? at.y : 0.45, size: 0.22, rot: 0, persp: 1, opacity: 1, shadow: true };
-  state.places.push(pl); selected = pl.id;
-  renderAll(); commit();
-}
-
-/* ---------- Render ---------- */
-function plHTML(pl, interactive) {
-  const p = getPatch(pl.patch); if (!p || !imgs[p.img]) return "";
-  const ar = (p.w * pl.persp) / p.h;
-  const sel = interactive && pl.id === selected;
-  const style = `left:${pl.x * 100}%;top:${pl.y * 100}%;width:${pl.size * pl.persp * 100}%;aspect-ratio:${r4(ar)};transform:translate(-50%,-50%) rotate(${pl.rot}deg);opacity:${pl.opacity};${pl.shadow ? "filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45));" : ""}`;
-  return `<div class="pl${sel ? " sel" : ""}"${interactive ? ` data-id="${pl.id}"` : ""} style="${style}"><img src="${imgs[p.img]}" alt="" draggable="false">${sel ? `<span class="h rot" data-h="rot" title="Girar"></span><span class="h size" data-h="size" title="Cambiar tamaño"></span>` : ""}</div>`;
-}
-function canvasHTML(view, interactive, fitStyle) {
-  const v = state.views[view];
-  const places = state.places.filter(p => p.view === view).map(p => plHTML(p, interactive)).join("");
-  return `<div class="canvas"${interactive ? ' id="canvas"' : ""} style="aspect-ratio:${v.w}/${v.h};${fitStyle}"><img class="photo" src="${imgs[v.img]}" alt="Foto de la gorra: ${esc(viewName(view))}" draggable="false">${places}</div>`;
-}
-
-function renderTabs() {
-  $("#tabs").innerHTML = VIEWS.map(v => `<button data-v="${v.k}" aria-pressed="${v.k === cur}">${v.n} <i>${state.views[v.k] ? "✓" : ""}</i></button>`).join("");
-}
-function renderSlots() {
-  $("#slots").innerHTML = VIEWS.map(v => {
-    const s = state.views[v.k];
-    const count = state.places.filter(p => p.view === v.k).length;
-    return `<li class="slot${v.k === cur ? " on" : ""}">
-      <div class="th" data-up="${v.k}" title="Subir foto">${s ? `<img src="${imgs[s.img]}" alt="">` : "+"}</div>
-      <div class="nm" data-go="${v.k}"><b>${v.n}</b><span class="${s ? "ok" : ""}">${s ? `Foto lista · ${count} parche${count === 1 ? "" : "s"}` : "Sin foto"}</span></div>
-      <button class="btn sm" data-up="${v.k}">${s ? "Cambiar" : "Subir"}</button>
-    </li>`;
-  }).join("");
+/* ================= Paneles ================= */
+function renderPhotoCard() {
+  const ph = state.photo;
+  $("#photoCard").innerHTML = ph
+    ? `<div class="pv checker"><img src="${imgs[ph.img]}" alt="Foto de la gorra"></div>
+       <div class="row"><button class="btn sm primary" data-act="edit-photo">Editar foto</button><button class="btn sm" data-act="upload-photo">Cambiar</button><button class="btn sm danger" data-act="remove-photo">Quitar</button></div>`
+    : `<div class="pv">Todavía no hay foto</div><button class="btn primary" data-act="upload-photo">Subir foto de frente</button>`;
 }
 function renderLib() {
-  $("#lib").innerHTML = `<button class="tile add" id="addPatch"><b>+</b>Subir parche</button>` +
-    state.patches.map(p => `<div class="tile checker" data-patch="${p.id}" role="button" tabindex="0" title="Poner «${esc(p.name)}» en ${esc(viewName(cur))}"><img src="${imgs[p.img]}" alt="${esc(p.name)}"><button class="x" data-delpatch="${p.id}" aria-label="Borrar parche ${esc(p.name)}">×</button></div>`).join("");
+  $("#lib").innerHTML = `<button class="tile add" data-act="upload-patch"><b>+</b>Subir parche</button>` +
+    state.patches.map(p => `<div class="tile checker" data-patch="${p.id}" role="button" tabindex="0" title="Poner «${esc(p.name)}» en la gorra"><img src="${imgs[p.img]}" alt="${esc(p.name)}"><button class="ic ed" data-editpatch="${p.id}" aria-label="Editar ${esc(p.name)}">✎</button><button class="ic x" data-delpatch="${p.id}" aria-label="Borrar ${esc(p.name)}">×</button></div>`).join("");
 }
-function renderStage() {
-  const st = $("#stage");
-  if (!state.views[cur]) {
-    st.innerHTML = `<div class="drop">
-      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="10" width="48" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="19" cy="23" r="4" fill="currentColor"/><path d="M8 42l13-12 9 8 7-6 15 10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
-      <h2>Foto de la gorra · ${viewName(cur)}</h2>
-      <div>Sube o arrastra aquí la foto de la gorra vista desde ${cur === "arriba" ? "arriba" : "este lado"}. Después pones tus parches encima.</div>
-      <button class="btn primary" data-up="${cur}">Subir foto</button>
-    </div>`;
-    return;
-  }
-  const v = state.views[cur];
-  const fit = `width:min(100%, calc(64vh * ${r4(v.w / v.h)}));`;
-  st.innerHTML = canvasHTML(cur, true, fit) + `<div class="stage-tools"><button class="btn sm" data-up="${cur}">Cambiar foto</button><button class="btn sm danger" id="rmPhoto">Quitar foto</button></div>`;
-}
-function renderViews() {
-  $("#views").innerHTML = VIEWS.map(v => {
-    const s = state.views[v.k];
-    let inner = `<span class="none">Sin foto</span>`;
-    if (s) inner = canvasHTML(v.k, false, s.w >= s.h ? "width:100%;" : `height:100%;width:${r4(s.w / s.h * 100)}%;`);
-    return `<div class="view${v.k === cur ? " on" : ""}" data-v="${v.k}" role="button" tabindex="0" aria-label="Ver ${v.n}"><div class="box">${inner}</div><b>${v.n}</b></div>`;
-  }).join("");
-}
-let viewsQ = false;
-function queueViews() { if (!viewsQ) { viewsQ = true; requestAnimationFrame(() => { viewsQ = false; renderViews(); }); } }
-function renderAll() { renderTabs(); renderSlots(); renderLib(); renderStage(); renderViews(); renderProps(); }
-function renderLive() { renderStage(); queueViews(); }
-
-/* ---------- Panel de ajustes ---------- */
 function renderProps() {
-  const el = $("#props");
-  const pl = getPl(selected);
-  if (!pl) {
-    el.innerHTML = `<h2>Cómo empezar</h2><ol class="steps">
-      <li><b>Sube la foto de la gorra</b> en cada vista: frente, lados, atrás y arriba.</li>
-      <li><b>Sube la foto de tu parche</b> en «Mis parches».</li>
-      <li><b>Toca el parche</b> y aparece sobre la vista actual. Arrástralo, agrándalo con el punto de la esquina y gíralo con el de arriba.</li>
-      <li>Abajo ves <b>todas las vistas</b> juntas. «Exportar vistas» crea una imagen para compartir.</li>
-    </ol>`;
+  const el = $("#props"), d = getDecal(selected);
+  if (!d) {
+    el.innerHTML = state.photo
+      ? `<h2>Parches en la gorra</h2>${state.decals.length ? `<div class="row" style="flex-direction:column;gap:4px">${state.decals.map(x => { const p = getPatch(x.patch); return `<button class="btn sm" style="justify-content:flex-start" data-seldecal="${x.id}">${p ? esc(p.name) : "Parche"} · ${whereName(x)}</button>`; }).join("")}</div>` : `<p class="hint">Aún no hay parches. Sube uno en «Mis parches» y tócalo para ponerlo.</p>`}
+         <div class="kbd">Toca un parche sobre la gorra para editarlo. <kbd>Supr</kbd> lo quita.</div>`
+      : `<h2>Cómo funciona</h2><ol class="steps">
+          <li><b>Sube la foto de frente</b> de la gorra. La app quita el fondo y arma la gorra en 3D.</li>
+          <li>Con <b>Editar foto</b> borras textos o parches que ya traiga la gorra, o retocas el fondo.</li>
+          <li><b>Sube tus parches</b> y tócalos para ponerlos. Arrástralos por la gorra: frente, lados, atrás o visera.</li>
+          <li>Abajo aparecen las <b>5 vistas</b> que crea la app. «Exportar vistas» las junta en una imagen.</li>
+        </ol>`;
     return;
   }
-  const p = getPatch(pl.patch);
-  const others = VIEWS.filter(v => v.k !== pl.view);
-  el.innerHTML = `<h2>${esc(p.name)} <small style="color:var(--muted);font:500 12px var(--font-body)">· ${viewName(pl.view)}</small></h2>
-    <label class="field"><span>Tamaño <output id="o-size">${Math.round(pl.size * 100)}%</output></span><input type="range" id="p-size" min="2" max="90" step="0.5" value="${pl.size * 100}"></label>
-    <label class="field"><span>Rotación <output id="o-rot">${Math.round(pl.rot)}°</output></span><input type="range" id="p-rot" min="-180" max="180" step="1" value="${Math.round(pl.rot)}"></label>
-    <label class="field"><span>Perspectiva (ancho) <output id="o-persp">${Math.round(pl.persp * 100)}%</output></span><input type="range" id="p-persp" min="25" max="100" step="1" value="${Math.round(pl.persp * 100)}"></label>
-    <label class="field"><span>Opacidad <output id="o-op">${Math.round(pl.opacity * 100)}%</output></span><input type="range" id="p-op" min="30" max="100" step="1" value="${Math.round(pl.opacity * 100)}"></label>
-    <label class="check"><input type="checkbox" id="p-shadow" ${pl.shadow ? "checked" : ""}> Sombra suave (se ve cosido)</label>
-    <h3>Fondo del parche</h3>
-    <div class="prev checker"><img id="p-prev" src="${imgs[p.img]}" alt=""></div>
-    <label class="field"><span>Quitar fondo <output id="o-tol">${p.tol ? p.tol : "No"}</output></span><input type="range" id="p-tol" min="0" max="140" step="2" value="${p.tol || 0}"></label>
-    <p class="hint" style="margin-top:-6px;margin-bottom:12px">Borra el color de las esquinas de la foto (por ejemplo, fondo blanco). Se aplica al parche en todas las vistas.</p>
-    <h3>Copiar a otra vista</h3>
-    <div class="copyto">${others.map(v => `<button class="btn sm" data-copy="${v.k}" ${state.views[v.k] ? "" : "disabled title='Esa vista aún no tiene foto'"}>${v.n}</button>`).join("")}</div>
+  const p = getPatch(d.patch);
+  el.innerHTML = `<h2>${esc(p ? p.name : "Parche")} <small style="color:var(--muted);font:500 12px var(--font-body)">· ${whereName(d)}</small></h2>
+    <label class="field"><span>Ancho <output id="o-size">${(d.size * CM_PER_UNIT).toFixed(1).replace(".", ",")} cm</output></span><input type="range" id="p-size" min="0.1" max="1.4" step="0.01" value="${d.size}"></label>
+    <label class="field"><span>Rotación <output id="o-rot">${Math.round(d.rot)}°</output></span><input type="range" id="p-rot" min="-180" max="180" step="1" value="${Math.round(d.rot)}"></label>
+    <label class="field"><span>Opacidad <output id="o-op">${Math.round(d.op * 100)}%</output></span><input type="range" id="p-op" min="0.3" max="1" step="0.01" value="${d.op}"></label>
     <div class="row">
-      <button class="btn sm" id="p-dup">Duplicar</button>
-      <button class="btn sm" id="p-up">Adelante</button>
-      <button class="btn sm" id="p-down">Atrás</button>
-      <button class="btn sm danger" id="p-del">Quitar de la foto</button>
+      <button class="btn sm" data-act="edit-decal-img">Editar imagen</button>
+      <button class="btn sm" data-act="dup-decal">Duplicar</button>
+      <button class="btn sm" data-act="mirror-decal" title="Pone una copia en el lado opuesto">Copiar al otro lado</button>
+      <button class="btn sm danger" data-act="del-decal">Quitar parche</button>
     </div>
-    <div class="kbd"><kbd>←↑→↓</kbd> mover · <kbd>+</kbd><kbd>−</kbd> tamaño · <kbd>Supr</kbd> quitar</div>`;
-
-  const bind = (id, key, fmt, toVal) => {
+    <div class="kbd">Arrástralo sobre la gorra para moverlo. <kbd>+</kbd><kbd>−</kbd> tamaño · <kbd>Supr</kbd> quitar</div>`;
+  const bind = (id, key, fmt) => {
     const inp = $("#" + id);
-    inp.addEventListener("input", () => { pl[key] = toVal(+inp.value); $("#o-" + id.slice(2)).textContent = fmt(+inp.value); renderLive(); });
-    inp.addEventListener("change", commit);
+    inp.addEventListener("input", () => { d[key] = +inp.value; $("#o-" + id.slice(2)).textContent = fmt(+inp.value); syncDecals(); requestRender(); });
+    inp.addEventListener("change", () => { commit(); queueShots(); });
   };
-  bind("p-size", "size", v => Math.round(v) + "%", v => v / 100);
-  bind("p-rot", "rot", v => v + "°", v => v);
-  bind("p-persp", "persp", v => v + "%", v => v / 100);
-  bind("p-op", "opacity", v => v + "%", v => v / 100);
-  $("#p-shadow").addEventListener("change", e => { pl.shadow = e.target.checked; renderLive(); commit(); });
-  const tol = $("#p-tol"); let tolT, tolRun = 0;
-  tol.addEventListener("input", () => {
-    $("#o-tol").textContent = +tol.value ? tol.value : "No";
-    clearTimeout(tolT);
-    tolT = setTimeout(async () => {
-      const run = ++tolRun, t = +tol.value;
-      const url = t ? await removeBg(imgs[p.orig], t) : imgs[p.orig];
-      if (run !== tolRun) return;
-      let id = p.orig;
-      if (t) { id = newId("i"); imgs[id] = url; }
-      p.img = id; p.tol = t;
-      $("#p-prev").src = url; renderLive(); renderLib(); commit();
-    }, 180);
-  });
-  el.querySelector(".copyto").addEventListener("click", e => {
-    const b = e.target.closest("[data-copy]"); if (!b || b.disabled) return;
-    const c = Object.assign({}, pl, { id: newId("l"), view: b.dataset.copy });
-    state.places.push(c); selected = c.id; cur = c.view; renderAll(); commit();
-    toast(`Copiado a «${viewName(c.view)}». Ajusta la posición en esta foto.`);
-  });
-  $("#p-dup").onclick = () => { const c = Object.assign({}, pl, { id: newId("l"), x: clamp(pl.x + 0.05, 0, 1), y: clamp(pl.y + 0.05, 0, 1) }); state.places.push(c); selected = c.id; renderAll(); commit(); };
-  $("#p-up").onclick = () => moveLayer(pl, 1);
-  $("#p-down").onclick = () => moveLayer(pl, -1);
-  $("#p-del").onclick = deleteSelected;
+  bind("p-size", "size", v => (v * CM_PER_UNIT).toFixed(1).replace(".", ",") + " cm");
+  bind("p-rot", "rot", v => v + "°");
+  bind("p-op", "op", v => Math.round(v * 100) + "%");
 }
-function moveLayer(pl, dir) {
-  const same = state.places.filter(p => p.view === pl.view);
-  const j = same.indexOf(pl), other = same[j + dir]; if (!other) return;
-  const a = state.places.indexOf(pl), b = state.places.indexOf(other);
-  state.places[a] = other; state.places[b] = pl; renderAll(); commit();
+function whereName(d) {
+  const [x, y, z] = d.c, n = d.n;
+  if (n[1] > 0.75 && y < 0.1) return "Visera";
+  if (y > state.shape.crownH * 0.86) return "Arriba";
+  const a = Math.atan2(x, z) * 180 / Math.PI;
+  if (Math.abs(a) <= 45) return y < 0.05 ? "Visera" : "Frente";
+  if (a > 45 && a < 135) return "Lado izquierdo";
+  if (a < -45 && a > -135) return "Lado derecho";
+  return "Atrás";
+}
+function renderShape() {
+  const s = state.shape, f = state.fit, c = state.colors;
+  $("#shape").innerHTML = `
+    <h3 style="margin-top:0">Forma</h3>
+    <label class="field"><span>Alto de la corona <output>${Math.round(s.crownH * 100)}</output></span><input type="range" data-shape="crownH" min="0.6" max="1.25" step="0.01" value="${s.crownH}"></label>
+    <label class="field"><span>Largo de la visera <output>${Math.round(s.brimLen * 100)}</output></span><input type="range" data-shape="brimLen" min="0.4" max="1.15" step="0.01" value="${s.brimLen}"></label>
+    <label class="field"><span>Curva de la visera <output>${s.curve < 0.15 ? "Plana" : Math.round(s.curve * 100)}</output></span><input type="range" data-shape="curve" min="0" max="1" step="0.01" value="${s.curve}"></label>
+    <label class="check"><input type="checkbox" data-shape="snap" ${s.snap ? "checked" : ""}> Abertura con cierre atrás</label>
+    <h3>Colores</h3>
+    <div class="colors">
+      <label class="color"><input type="color" data-color="crown" value="${c.crown}"> Corona</label>
+      <label class="color"><input type="color" data-color="brim" value="${c.brim}"> Visera</label>
+      <label class="color"><input type="color" data-color="under" value="${c.under}"> Bajo visera</label>
+      <label class="color"><input type="color" data-color="button" value="${c.button}"> Botón</label>
+      <label class="color"><input type="color" data-color="strap" value="${c.strap}"> Cierre</label>
+    </div>
+    <button class="btn sm" data-act="resample" ${state.photo ? "" : "disabled"}>Tomar colores de la foto</button>
+    <h3>Ajuste de la foto</h3>
+    <p class="hint" style="margin:-4px 0 10px">Si el frente se ve corrido o se mete en la visera, ajusta aquí mirando la vista de frente.</p>
+    <label class="field"><span>Ángulo de la foto <output>${f.e}°</output></span><input type="range" data-fit="e" min="-10" max="30" step="1" value="${f.e}"></label>
+    <label class="field"><span>Mover ← → <output>${Math.round(f.dx * 100)}</output></span><input type="range" data-fit="dx" min="-0.3" max="0.3" step="0.005" value="${f.dx}"></label>
+    <label class="field"><span>Mover ↑ ↓ <output>${Math.round(f.dy * 100)}</output></span><input type="range" data-fit="dy" min="-0.3" max="0.3" step="0.005" value="${f.dy}"></label>
+    <label class="field"><span>Ancho <output>${Math.round(f.sx * 100)}%</output></span><input type="range" data-fit="sx" min="0.6" max="1.4" step="0.005" value="${f.sx}"></label>
+    <label class="field"><span>Alto <output>${Math.round(f.sy * 100)}%</output></span><input type="range" data-fit="sy" min="0.6" max="1.4" step="0.005" value="${f.sy}"></label>
+    <button class="btn sm" data-act="reset-fit">Ajuste automático</button>`;
+}
+$("#shape").addEventListener("input", e => {
+  const t = e.target, out = t.closest(".field") && t.closest(".field").querySelector("output");
+  if (t.dataset.shape) {
+    state.shape[t.dataset.shape] = t.type === "checkbox" ? t.checked : +t.value;
+    if (out) out.textContent = t.dataset.shape === "curve" && +t.value < 0.15 ? "Plana" : Math.round(+t.value * 100);
+    buildModel(); syncDecals(); requestRender();
+  } else if (t.dataset.fit) {
+    state.fit[t.dataset.fit] = +t.value;
+    if (out) out.textContent = t.dataset.fit === "e" ? t.value + "°" : Math.round(+t.value * 100) + (t.dataset.fit[0] === "s" ? "%" : "");
+    if (t.dataset.fit === "e") updateProjector(); else updatePhotoRect();
+    requestRender();
+  } else if (t.dataset.color) {
+    state.colors[t.dataset.color] = t.value; state.colors.auto = false; applyColors(); requestRender();
+  }
+});
+$("#shape").addEventListener("change", () => { commit(); queueShots(); });
+
+function refreshAll() { renderPhotoCard(); renderLib(); renderProps(); renderShape(); renderTabs(); syncDecals(); requestRender(); queueShots(); }
+function showStage() {
+  const has = !!state.photo;
+  canvas.hidden = !has; $("#drop").hidden = has; $("#note").hidden = !has;
+  if (has) resize();
+}
+
+/* ================= Acciones ================= */
+document.addEventListener("click", async e => {
+  const a = e.target.closest("[data-act]");
+  if (a) {
+    const act = a.dataset.act;
+    if (act === "upload-photo") { $("#filePhoto").value = ""; $("#filePhoto").click(); }
+    if (act === "upload-patch") { $("#filePatch").value = ""; $("#filePatch").click(); }
+    if (act === "remove-photo") { state.photo = null; selected = null; showStage(); updatePhotoRect(); refreshAll(); commit(); toast("Foto quitada. Ctrl+Z para deshacer."); }
+    if (act === "edit-photo") openEditor({ title: "Editar foto de la gorra", src: imgs[state.photo.img], orig: imgs[state.photo.orig], onSave: photoEdited });
+    if (act === "edit-decal-img") { const d = getDecal(selected); if (d) editPatch(d.patch); }
+    if (act === "dup-decal") { const d = getDecal(selected); if (d && state.decals.length < MAX_DECALS) { const c = JSON.parse(JSON.stringify(d)); c.id = newId("d"); c.rot += 0; const ang = Math.atan2(c.c[0], c.c[2]) + 0.35; moveDecalAngle(c, ang); state.decals.push(c); selected = c.id; refreshAll(); commit(); } else if (d) toast(`Máximo ${MAX_DECALS} parches.`); }
+    if (act === "mirror-decal") { const d = getDecal(selected); if (d && state.decals.length < MAX_DECALS) { const c = JSON.parse(JSON.stringify(d)); c.id = newId("d"); c.c[0] = -c.c[0]; c.n[0] = -c.n[0]; c.rot = -c.rot; state.decals.push(c); selected = c.id; refreshAll(); commit(); toast("Copia puesta en el lado opuesto."); } }
+    if (act === "del-decal") deleteSelected();
+    if (act === "resample" && state.photo) { const d = await urlToImageData(imgs[state.photo.img]); state.colors.auto = true; Object.assign(state.colors, colorsFrom(d, state.photo.bbox)); applyColors(); refreshAll(); commit(); }
+    if (act === "reset-fit") { state.fit = { e: 6, dx: 0, dy: 0, sx: 1, sy: 1 }; updateProjector(); refreshAll(); commit(); }
+    return;
+  }
+  const sd = e.target.closest("[data-seldecal]");
+  if (sd) { selected = sd.dataset.seldecal; const d = getDecal(selected); refreshAll(); faceDecal(d); }
+});
+function faceDecal(d) {
+  if (!d) return;
+  const w = whereName(d), map = { "Frente": "frente", "Visera": "frente", "Lado izquierdo": "izq", "Lado derecho": "der", "Atrás": "atras", "Arriba": "arriba" };
+  goView(map[w] || "frente");
+}
+function moveDecalAngle(d, ang) {
+  const H = state.shape.crownH, y = Math.max(0.05, Math.min(H * 0.85, d.c[1]));
+  const rr = Math.sqrt(Math.max(0, 1 - (y / H) ** 2));
+  d.c = [Math.sin(ang) * rr, y, Math.cos(ang) * rr * 1.08];
+  d.n = new THREE.Vector3(d.c[0], y / (H * H), d.c[2] / (1.08 * 1.08)).normalize().toArray();
 }
 function deleteSelected() {
-  const i = state.places.findIndex(p => p.id === selected); if (i < 0) return;
-  state.places.splice(i, 1); selected = null; renderAll(); commit(); toast("Parche quitado de la foto. Ctrl+Z para deshacer.");
+  const i = state.decals.findIndex(d => d.id === selected); if (i < 0) return;
+  state.decals.splice(i, 1); selected = null; refreshAll(); commit(); toast("Parche quitado. Ctrl+Z para deshacer.");
 }
-
-/* ---------- Quitar fondo por color de las esquinas ---------- */
-async function removeBg(src, tol) {
-  const im = await loadImg(src);
-  const w = im.naturalWidth, h = im.naturalHeight;
-  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  const g = cv.getContext("2d"); g.drawImage(im, 0, 0);
-  const d = g.getImageData(0, 0, w, h), px = d.data;
-  let r = 0, gg = 0, b = 0, c = 0;
-  const s = Math.max(2, Math.round(Math.min(w, h) * 0.03));
-  for (const [cx, cy] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]])
-    for (let y = cy; y < cy + s; y++) for (let x = cx; x < cx + s; x++) { const i = (y * w + x) * 4; if (px[i + 3] < 10) continue; r += px[i]; gg += px[i + 1]; b += px[i + 2]; c++; }
-  if (!c) return src;
-  r /= c; gg /= c; b /= c;
-  const soft = tol * 0.4;
-  for (let i = 0; i < px.length; i += 4) {
-    const dist = Math.hypot(px[i] - r, px[i + 1] - gg, px[i + 2] - b);
-    if (dist < tol) px[i + 3] = 0;
-    else if (dist < tol + soft) px[i + 3] = Math.round(px[i + 3] * (dist - tol) / soft);
-  }
-  g.putImageData(d, 0, 0);
-  return cv.toDataURL("image/png");
+function editPatch(pid) {
+  const p = getPatch(pid); if (!p) return;
+  openEditor({
+    title: "Editar parche · " + p.name, src: imgs[p.img], orig: imgs[p.orig], isPatch: true,
+    onSave: async url => {
+      const d = await urlToImageData(url), bb = alphaBBox(d);
+      const cv = document.createElement("canvas"); cv.width = Math.max(1, bb[2] - bb[0]); cv.height = Math.max(1, bb[3] - bb[1]);
+      cv.getContext("2d").putImageData(d, -bb[0], -bb[1]);
+      const id = newId("i"); imgs[id] = cv.toDataURL("image/png");
+      p.img = id; p.w = cv.width; p.h = cv.height; refreshAll(); commit();
+    }
+  });
 }
-
-/* ---------- Eventos ---------- */
-let upView = null;
-document.addEventListener("click", e => {
-  const up = e.target.closest("[data-up]");
-  if (up) { upView = up.dataset.up; $("#fileCap").value = ""; $("#fileCap").click(); }
-});
-$("#fileCap").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f && upView) setCapPhoto(upView, f); });
-$("#filePatch").addEventListener("change", e => { const fs = [...(e.target.files || [])]; if (fs.length) addPatches(fs); });
-
-const goView = k => { cur = k; selected = null; renderAll(); };
-$("#slots").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) goView(g.dataset.go); });
-$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) goView(b.dataset.v); });
-$("#views").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) goView(b.dataset.v); });
-$("#views").addEventListener("keydown", e => { const b = e.target.closest("[data-v]"); if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goView(b.dataset.v); } });
-
+$("#filePhoto").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) setPhotoFromFile(f); });
+$("#filePatch").addEventListener("change", e => { const fs = [...(e.target.files || [])]; if (fs.length) addPatchFiles(fs); });
 $("#lib").addEventListener("click", e => {
-  if (e.target.closest("#addPatch")) { $("#filePatch").value = ""; $("#filePatch").click(); return; }
   const del = e.target.closest("[data-delpatch]");
-  if (del) {
-    const id = del.dataset.delpatch;
-    state.patches = state.patches.filter(p => p.id !== id);
-    state.places = state.places.filter(p => p.patch !== id);
-    if (selected && !getPl(selected)) selected = null;
-    renderAll(); commit(); toast("Parche borrado. Ctrl+Z para deshacer."); return;
-  }
+  if (del) { const id = del.dataset.delpatch; state.patches = state.patches.filter(p => p.id !== id); state.decals = state.decals.filter(d => d.patch !== id); if (selected && !getDecal(selected)) selected = null; refreshAll(); commit(); toast("Parche borrado. Ctrl+Z para deshacer."); return; }
+  const ed = e.target.closest("[data-editpatch]"); if (ed) { editPatch(ed.dataset.editpatch); return; }
   const t = e.target.closest("[data-patch]"); if (t) placePatch(t.dataset.patch);
 });
 $("#lib").addEventListener("keydown", e => { const t = e.target.closest("[data-patch]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); placePatch(t.dataset.patch); } });
-
-// Arrastrar archivos al escenario
 const stage = $("#stage");
 stage.addEventListener("dragover", e => { e.preventDefault(); stage.classList.add("dragover"); });
 stage.addEventListener("dragleave", () => stage.classList.remove("dragover"));
 stage.addEventListener("drop", e => {
   e.preventDefault(); stage.classList.remove("dragover");
   const fs = [...(e.dataTransfer.files || [])].filter(f => f.type.startsWith("image/")); if (!fs.length) return;
-  if (!state.views[cur]) { setCapPhoto(cur, fs[0]); return; }
-  const r = $("#canvas").getBoundingClientRect();
-  addPatches(fs, { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) });
+  if (!state.photo) setPhotoFromFile(fs[0]); else addPatchFiles(fs);
 });
 
-// Mover, escalar y girar
-let drag = null;
-stage.addEventListener("click", e => {
-  if (e.target.id !== "rmPhoto") return;
-  delete state.views[cur]; state.places = state.places.filter(p => p.view !== cur); selected = null;
-  renderAll(); commit(); toast("Foto quitada. Ctrl+Z para deshacer.");
-});
-stage.addEventListener("pointerdown", e => {
-  const cv = e.target.closest("#canvas"); if (!cv) return;
-  const plEl = e.target.closest(".pl");
-  if (!plEl) { if (selected) { selected = null; renderStage(); renderProps(); } return; }
-  e.preventDefault();
-  const id = plEl.dataset.id, pl = getPl(id);
-  const handle = e.target.dataset.h || "move";
-  if (selected !== id) { selected = id; renderStage(); renderProps(); }
-  const r = $("#canvas").getBoundingClientRect();
-  const cx = r.left + pl.x * r.width, cy = r.top + pl.y * r.height;
-  drag = { pl, handle, r, cx, cy, sx: e.clientX, sy: e.clientY, x0: pl.x, y0: pl.y, size0: pl.size, rot0: pl.rot,
-    d0: Math.hypot(e.clientX - cx, e.clientY - cy) || 1, a0: Math.atan2(e.clientY - cy, e.clientX - cx), moved: false };
-  stage.setPointerCapture(e.pointerId);
-});
-stage.addEventListener("pointermove", e => {
-  if (!drag) return;
-  const { pl, r } = drag; drag.moved = true;
-  if (drag.handle === "move") {
-    pl.x = clamp(drag.x0 + (e.clientX - drag.sx) / r.width, 0, 1);
-    pl.y = clamp(drag.y0 + (e.clientY - drag.sy) / r.height, 0, 1);
-  } else if (drag.handle === "size") {
-    pl.size = clamp(drag.size0 * Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) / drag.d0, 0.02, 0.9);
-  } else {
-    let a = drag.rot0 + (Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx) - drag.a0) * 180 / Math.PI;
-    a = ((a + 540) % 360) - 180; if (Math.abs(a) < 3) a = 0;
-    pl.rot = Math.round(a);
-  }
-  renderLive();
-});
-function endDrag() { if (!drag) return; const m = drag.moved; drag = null; if (m) { renderProps(); renderSlots(); commit(); } }
-stage.addEventListener("pointerup", endDrag);
-stage.addEventListener("pointercancel", endDrag);
+$("#undo").onclick = () => { if (hist.i > 0) { hist.i--; restore(hist.stack[hist.i]); showStage(); updatePhotoRect(); applyColors(); requestRender(); } };
+$("#redo").onclick = () => { if (hist.i < hist.stack.length - 1) { hist.i++; restore(hist.stack[hist.i]); showStage(); updatePhotoRect(); applyColors(); requestRender(); } };
+$("#new").onclick = () => { state = blank(); selected = null; activeView = null; buildModel(); applyColors(); showStage(); updatePhotoRect(); refreshAll(); commit(); toast("Proyecto nuevo. Ctrl+Z para recuperar el anterior."); };
 
-// Teclado
-let kbT;
 document.addEventListener("keydown", e => {
+  if (!$("#modal").hidden) { if (e.key === "Escape" && !editorOpen) closeModal(); return; }
   const tag = (e.target.tagName || "").toLowerCase();
-  const typing = tag === "textarea" || tag === "select" || (tag === "input" && !["range", "checkbox"].includes(e.target.type));
-  if ((e.ctrlKey || e.metaKey) && !typing) {
+  const typing = tag === "textarea" || tag === "select" || (tag === "input" && !["range", "checkbox", "color"].includes(e.target.type));
+  if (typing) return;
+  if (e.ctrlKey || e.metaKey) {
     const k = e.key.toLowerCase();
-    if (k === "z" && !e.shiftKey) { e.preventDefault(); $("#undo").click(); return; }
-    if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); $("#redo").click(); return; }
+    if (k === "z" && !e.shiftKey) { e.preventDefault(); $("#undo").click(); }
+    if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); $("#redo").click(); }
+    return;
   }
-  if (e.key === "Escape" && !$("#modal").hidden) { closeModal(); return; }
-  if (typing || tag === "input") return;
-  const pl = getPl(selected); if (!pl) return;
-  const st = e.shiftKey ? 0.02 : 0.004;
-  const mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
-  if (mv) { e.preventDefault(); pl.x = clamp(pl.x + mv[0], 0, 1); pl.y = clamp(pl.y + mv[1], 0, 1); renderLive(); clearTimeout(kbT); kbT = setTimeout(commit, 400); return; }
-  if (e.key === "+" || e.key === "=") { pl.size = clamp(pl.size * 1.05, 0.02, 0.9); renderLive(); renderProps(); commit(); }
-  if (e.key === "-" || e.key === "_") { pl.size = clamp(pl.size / 1.05, 0.02, 0.9); renderLive(); renderProps(); commit(); }
+  if (tag === "input") return;
+  const d = getDecal(selected); if (!d) return;
   if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSelected(); }
+  if (e.key === "+" || e.key === "=") { d.size = clamp(d.size * 1.06, 0.1, 1.4); renderProps(); syncDecals(); requestRender(); commit(); queueShots(); }
+  if (e.key === "-" || e.key === "_") { d.size = clamp(d.size / 1.06, 0.1, 1.4); renderProps(); syncDecals(); requestRender(); commit(); queueShots(); }
 });
 
-/* ---------- Barra superior ---------- */
-$("#undo").onclick = () => { if (hist.i > 0) { hist.i--; restore(hist.stack[hist.i]); } };
-$("#redo").onclick = () => { if (hist.i < hist.stack.length - 1) { hist.i++; restore(hist.stack[hist.i]); } };
-$("#new").onclick = () => {
-  state = { views: {}, patches: [], places: [] }; selected = null; cur = "frente";
-  renderAll(); commit(); toast("Proyecto nuevo. Ctrl+Z para recuperar el anterior.");
-};
-
-// Exportar
-async function drawView(view, maxSide) {
-  const v = state.views[view];
-  const k = Math.min(1, maxSide / Math.max(v.w, v.h));
-  const W = Math.round(v.w * k), H = Math.round(v.h * k);
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const g = cv.getContext("2d");
-  g.drawImage(await loadImg(imgs[v.img]), 0, 0, W, H);
-  for (const pl of state.places.filter(p => p.view === view)) {
-    const p = getPatch(pl.patch); if (!p) continue;
-    const im = await loadImg(imgs[p.img]);
-    const pw = pl.size * W * pl.persp, ph = pl.size * W * p.h / p.w;
-    g.save();
-    g.translate(pl.x * W, pl.y * H); g.rotate(pl.rot * Math.PI / 180);
-    g.globalAlpha = pl.opacity;
-    if (pl.shadow) { g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = Math.max(2, W / 260); g.shadowOffsetY = Math.max(1, W / 400); }
-    g.drawImage(im, -pw / 2, -ph / 2, pw, ph);
-    g.restore();
-  }
-  return cv;
-}
-$("#export").onclick = async () => {
-  const ready = VIEWS.filter(v => state.views[v.k]);
-  if (!ready.length) { toast("Sube al menos una foto de la gorra para exportar."); return; }
-  try {
-    const cols = Math.min(3, ready.length), rows = Math.ceil(ready.length / cols);
-    const cell = 560, pad = 24, label = 40, head = 90;
-    const out = document.createElement("canvas");
-    out.width = cols * cell + (cols + 1) * pad; out.height = head + rows * (cell + label + pad) + pad;
-    const g = out.getContext("2d");
-    g.fillStyle = "#eef1f4"; g.fillRect(0, 0, out.width, out.height);
-    g.fillStyle = "#151d29"; g.font = "800 38px 'Bricolage Grotesque', system-ui, sans-serif"; g.fillText("Mi gorra", pad, 58);
-    for (let i = 0; i < ready.length; i++) {
-      const v = ready[i], cv = await drawView(v.k, 1200);
+/* ================= Exportar ================= */
+$("#export").onclick = () => {
+  if (!state.photo) { toast("Sube la foto de la gorra para crear las vistas."); return; }
+  const cell = 520, pad = 24, label = 40, head = 90, cols = 3, rows = 2;
+  const out = document.createElement("canvas"); out.width = cols * cell + (cols + 1) * pad; out.height = head + rows * (cell + label + pad) + pad;
+  const g = out.getContext("2d");
+  g.fillStyle = "#eef1f4"; g.fillRect(0, 0, out.width, out.height);
+  g.fillStyle = "#151d29"; g.font = "800 38px 'Bricolage Grotesque', system-ui, sans-serif"; g.fillText("Mi gorra", pad, 58);
+  const imgsP = VIEWS.map(v => loadImg(shot(v, 900, 0xffffff)));
+  Promise.all(imgsP).then(list => {
+    list.forEach((im, i) => {
       const x = pad + (i % cols) * (cell + pad), y = head + Math.floor(i / cols) * (cell + label + pad);
-      g.fillStyle = "#ffffff"; g.fillRect(x, y, cell, cell);
-      const k = Math.min(cell / cv.width, cell / cv.height), w = cv.width * k, h = cv.height * k;
-      g.drawImage(cv, x + (cell - w) / 2, y + (cell - h) / 2, w, h);
-      g.fillStyle = "#151d29"; g.font = "600 22px Inter, system-ui, sans-serif"; g.fillText(v.n, x, y + cell + 30);
-    }
+      g.drawImage(im, x, y, cell, cell);
+      g.fillStyle = "#151d29"; g.font = "600 22px Inter, system-ui, sans-serif"; g.fillText(VIEWS[i].n, x, y + cell + 30);
+    });
+    // foto original en la última celda
+    return loadImg(imgs[state.photo.img]).then(ph => {
+      const x = pad + 2 * (cell + pad), y = head + (cell + label + pad);
+      g.fillStyle = "#fff"; g.fillRect(x, y, cell, cell);
+      const k = Math.min(cell / ph.width, cell / ph.height) * 0.9, w = ph.width * k, h = ph.height * k;
+      g.drawImage(ph, x + (cell - w) / 2, y + (cell - h) / 2, w, h);
+      g.fillStyle = "#151d29"; g.fillText("Foto original", x, y + cell + 30);
+    });
+  }).then(() => {
     const url = out.toDataURL("image/png");
-    openModal(`<h2>Tus vistas</h2><img src="${url}" alt="Vistas de la gorra con los parches">
+    openModal(`<h2>Vistas de tu gorra</h2><img class="out" src="${url}" alt="Las cinco vistas de la gorra creadas por la app">
       <div class="row" style="margin-top:12px"><a class="btn primary" href="${url}" download="mi-gorra.png">Descargar PNG</a><button class="btn" data-close>Cerrar</button></div>
       <p class="hint">Si el botón no descarga, mantén presionada la imagen (o clic derecho) y elige «Guardar imagen».</p>`);
-  } catch (e) { toast("No se pudo crear la imagen. Intenta de nuevo."); }
+  }).catch(() => toast("No se pudo crear la imagen. Intenta de nuevo."));
 };
+let editorOpen = false;
 function openModal(html) { $("#modalbox").innerHTML = html; $("#modal").hidden = false; }
-function closeModal() { $("#modal").hidden = true; $("#modalbox").innerHTML = ""; }
-$("#modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.closest("[data-close]")) closeModal(); });
+function closeModal() { $("#modal").hidden = true; $("#modalbox").innerHTML = ""; editorOpen = false; }
+$("#modal").addEventListener("click", e => { if (e.target.closest("[data-close]") || (e.target.id === "modal" && !editorOpen)) closeModal(); });
 
-let toastT;
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2800); }
+/* ================= Editor de imagen ================= */
+async function openEditor({ title, src, orig, onSave, isPatch }) {
+  editorOpen = true;
+  openModal(`<h2>${esc(title)}</h2>
+    <div class="ed-grid">
+      <div class="ed-tools" id="edTools">
+        <button class="btn tool" data-tool="heal">Borrar texto o parche<small>Pinta encima y se rellena con la tela de alrededor</small></button>
+        <button class="btn tool" data-tool="wand">Quitar zona de fondo<small>Toca un color de fondo para borrarlo</small></button>
+        <button class="btn tool" data-tool="erase">Borrador<small>Deja transparente lo que pintes</small></button>
+        <button class="btn tool" data-tool="restore">Recuperar<small>Devuelve la foto original donde pintes</small></button>
+        <label class="field" style="margin-top:8px"><span>Tamaño del pincel <output id="edBO">30</output></span><input type="range" id="edBrush" min="4" max="120" value="30"></label>
+        <h3 style="margin:4px 0 6px">Fondo completo</h3>
+        <label class="field"><span>Tolerancia <output id="edTO">40</output></span><input type="range" id="edTol" min="5" max="120" value="40"></label>
+        <button class="btn sm" id="edBg">Quitar fondo desde los bordes</button>
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="edUndo">↶ Deshacer</button><button class="btn sm" id="edReset">Volver al original</button></div>
+      </div>
+      <div class="ed-canvas"><div class="ed-stack checker" id="edStack"><canvas id="edC"></canvas><canvas class="ov" id="edO"></canvas></div></div>
+    </div>
+    <div class="ed-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="edSave">Guardar cambios</button></div>`);
+  const C = $("#edC"), O = $("#edO"), g = C.getContext("2d"), go = O.getContext("2d");
+  const work = await urlToImageData(src), base = await urlToImageData(orig);
+  // si el original tiene otro tamaño (p. ej. parche recortado), recuperar no aplica
+  const sameSize = base.width === work.width && base.height === work.height;
+  C.width = O.width = work.width; C.height = O.height = work.height;
+  g.putImageData(work, 0, 0);
+  let tool = "heal", undo = [];
+  const W = work.width, Hh = work.height, mask = new Uint8Array(W * Hh);
+  const pushUndo = () => { undo.push(new Uint8ClampedArray(work.data)); if (undo.length > 15) undo.shift(); };
+  const setTool = t => { tool = t; document.querySelectorAll("#edTools [data-tool]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tool === t))); C.style.cursor = t === "wand" ? "crosshair" : "none"; };
+  setTool("heal");
+  if (!sameSize) document.querySelector('[data-tool="restore"]').disabled = true;
+  $("#edTools").addEventListener("click", e => { const b = e.target.closest("[data-tool]"); if (b && !b.disabled) setTool(b.dataset.tool); });
+  $("#edBrush").addEventListener("input", e => { $("#edBO").textContent = e.target.value; });
+  $("#edTol").addEventListener("input", e => { $("#edTO").textContent = e.target.value; });
+  const scale = () => W / C.getBoundingClientRect().width;
+  const pos = e => { const r = C.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * Hh / r.height]; };
+  const busy = (on, msg) => { let b = $("#edStack .busy"); if (on) { if (!b) { b = document.createElement("div"); b.className = "busy"; $("#edStack").appendChild(b); } b.textContent = msg; } else if (b) b.remove(); };
+  const stamp = (x, y) => {
+    const R = (+$("#edBrush").value / 2) * scale(), p = work.data, bp = base.data;
+    const xa = Math.max(0, Math.floor(x - R)), xb = Math.min(W - 1, Math.ceil(x + R)), ya = Math.max(0, Math.floor(y - R)), yb = Math.min(Hh - 1, Math.ceil(y + R));
+    for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) {
+      const dd = Math.hypot(xx - x, yy - y); if (dd > R) continue;
+      const s = yy * W + xx, i = s * 4;
+      if (tool === "heal") mask[s] = 1;
+      else if (tool === "erase") { const k = clamp((R - dd) / (R * 0.25), 0, 1); p[i + 3] = Math.min(p[i + 3], Math.round(255 * (1 - k))); }
+      else if (tool === "restore" && sameSize) { const k = clamp((R - dd) / (R * 0.25), 0, 1); for (let ch = 0; ch < 4; ch++) p[i + ch] = p[i + ch] + (bp[i + ch] - p[i + ch]) * k; }
+    }
+    if (tool === "heal") { go.fillStyle = "rgba(230,40,60,.45)"; go.beginPath(); go.arc(x, y, R, 0, Math.PI * 2); go.fill(); }
+    else g.putImageData(work, 0, 0, xa, ya, xb - xa + 1, yb - ya + 1);
+  };
+  let st = null;
+  const cursor = (x, y) => { if (st && tool === "heal") return; go.clearRect(0, 0, W, Hh); if (tool === "wand") return; const R = (+$("#edBrush").value / 2) * scale(); go.strokeStyle = "#2f6bff"; go.lineWidth = 2 * scale(); go.beginPath(); go.arc(x, y, R, 0, Math.PI * 2); go.stroke(); };
+  C.addEventListener("pointerdown", e => {
+    e.preventDefault(); C.setPointerCapture(e.pointerId);
+    const [x, y] = pos(e);
+    if (tool === "wand") {
+      pushUndo();
+      const xi = clamp(Math.round(x), 0, W - 1), yi = clamp(Math.round(y), 0, Hh - 1);
+      const n = floodRemove(work, [yi * W + xi], +$("#edTol").value);
+      g.putImageData(work, 0, 0);
+      if (!n) { undo.pop(); toast("Ese punto ya es transparente."); }
+      return;
+    }
+    pushUndo(); go.clearRect(0, 0, W, Hh);
+    st = { x, y }; stamp(x, y);
+  });
+  C.addEventListener("pointermove", e => {
+    const [x, y] = pos(e);
+    if (!st) { cursor(x, y); return; }
+    const R = (+$("#edBrush").value / 2) * scale(), dd = Math.hypot(x - st.x, y - st.y), steps = Math.max(1, Math.ceil(dd / Math.max(1, R / 3)));
+    for (let k = 1; k <= steps; k++) stamp(st.x + (x - st.x) * k / steps, st.y + (y - st.y) * k / steps);
+    st = { x, y };
+  });
+  C.addEventListener("pointerleave", () => { if (!st) go.clearRect(0, 0, W, Hh); });
+  const end = () => {
+    if (!st) return; st = null;
+    if (tool === "heal") {
+      busy(true, "Rellenando…");
+      setTimeout(() => { inpaint(work, mask); mask.fill(0); go.clearRect(0, 0, W, Hh); g.putImageData(work, 0, 0); busy(false); }, 30);
+    }
+  };
+  C.addEventListener("pointerup", end); C.addEventListener("pointercancel", end);
+  $("#edBg").onclick = () => {
+    pushUndo(); busy(true, "Quitando fondo…");
+    setTimeout(() => { const n = floodRemove(work, borderSeeds(W, Hh), +$("#edTol").value); g.putImageData(work, 0, 0); busy(false); if (!n) { undo.pop(); toast("No encontré más fondo con esa tolerancia. Súbela un poco."); } }, 30);
+  };
+  $("#edUndo").onclick = () => { const u = undo.pop(); if (u) { work.data.set(u); g.putImageData(work, 0, 0); } };
+  $("#edReset").onclick = () => { if (!sameSize) { toast("Este parche ya está recortado; usa Deshacer."); return; } pushUndo(); work.data.set(base.data); g.putImageData(work, 0, 0); };
+  $("#edSave").onclick = async () => { const url = imageDataToURL(work); closeModal(); await onSave(url); toast("Cambios guardados."); };
+}
 
-/* ---------- Inicio ---------- */
+/* ================= Inicio ================= */
 (async () => {
-  renderAll(); updUndo();
+  buildModel(); applyColors(); renderTabs(); refreshAll(); updUndo();
   if (await DB.open()) {
     const s = await DB.get("state"), im = await DB.get("imgs");
-    if (s && im) {
-      try { const st = JSON.parse(s); if (st && st.views && Array.isArray(st.patches)) { state = st; imgs = im; } } catch (e) {}
-      const first = VIEWS.find(v => state.views[v.k]); if (first) cur = first.k;
-    }
+    if (s && im) { try { const st = JSON.parse(s); if (st && Array.isArray(st.decals)) { state = Object.assign(blank(), st); imgs = im; } } catch (e) {} }
   }
-  renderAll(); commit();
+  buildModel(); applyColors(); showStage(); updatePhotoRect(); refreshAll(); commit();
+  if (state.photo) goView("frente");
 })();
 })();
 </script>
