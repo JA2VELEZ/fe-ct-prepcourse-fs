@@ -108,7 +108,8 @@ h2 small { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
   width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--bg); color: var(--fg);
   font: inherit; font-size: 1.15rem; font-weight: 700; cursor: pointer; line-height: 1;
 }
-.stepper output { min-width: 18px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepper .cnt { width: 2.6em; min-width: 0; text-align: center; font: inherit; font-weight: 800; font-variant-numeric: tabular-nums; border: 0; background: transparent; color: inherit; padding: 4px 0; border-radius: 8px; }
+.stepper .cnt:focus { outline: 2px solid var(--accent); background: var(--bg); color: var(--fg); }
 
 .vehicles { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .veh { border: 2px solid transparent; background: var(--field); color: var(--fg); border-radius: 18px; padding: 12px 14px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
@@ -700,7 +701,7 @@ function stopLines(p) {
   ];
 }
 
-const ITEMS = ["Cama sencilla","Cama doble","Colchón","Nevera","Lavadora","Estufa","Sofá","Comedor","Escritorio","Closet / armario","Televisor","Cajas"];
+const ITEMS = ["Cama sencilla","Cama doble","Camas desarmables","Colchón","Nevera","Lavadora","Estufa","Sofá","Comedor","Escritorio","Closet / armario","Televisor","Cajas","Bolsas","Costales","Sillas Rimax","Mesas Rimax","Moto","Mercancía","Baldosa (m²)","Materiales de construcción"];
 const counts = {};
 const $ = (id) => document.getElementById(id);
 
@@ -713,16 +714,26 @@ ITEMS.forEach((name, i) => {
   el.innerHTML = `<span class="name">${name}</span>
     <div class="stepper">
       <button type="button" aria-label="Quitar ${name}" data-d="-1">−</button>
-      <output id="cnt${i}" aria-live="polite">0</output>
+      <input class="cnt" id="cnt${i}" inputmode="numeric" maxlength="4" value="0" aria-label="Cantidad de ${name}">
       <button type="button" aria-label="Agregar ${name}" data-d="1">+</button>
     </div>`;
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     counts[name] = Math.max(0, counts[name] + Number(b.dataset.d));
-    el.querySelector("output").textContent = counts[name];
+    el.querySelector(".cnt").value = counts[name];
     el.classList.toggle("on", counts[name] > 0);
     update();
   });
+  // También se puede escribir la cantidad (útil para metros de baldosa, bolsas, etc.)
+  const cnt = el.querySelector(".cnt");
+  cnt.addEventListener("focus", () => cnt.select());
+  cnt.addEventListener("input", () => {
+    cnt.value = cnt.value.replace(/\D/g, "").slice(0, 4);
+    counts[name] = Number(cnt.value || 0);
+    el.classList.toggle("on", counts[name] > 0);
+    update();
+  });
+  cnt.addEventListener("blur", () => { cnt.value = counts[name]; });
   itemsBox.appendChild(el);
 });
 
