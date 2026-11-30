@@ -190,6 +190,28 @@ dialog.policy::backdrop { background: rgba(0,0,0,.55); }
 .policy-commit { background: var(--field); border-radius: 14px; padding: 12px 14px; margin-top: 16px !important; }
 .policy-foot { padding: 12px 20px 18px; border-top: 1px solid var(--line); }
 .policy-foot .cta { font-size: 1.05rem; padding: 15px; }
+/* Galería del vehículo */
+.gallery { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.g-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.g-head b { font-size: 1.02rem; }
+.g-head span { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.g-track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+.g-track::-webkit-scrollbar { display: none; }
+.g-item { flex: 0 0 72%; max-width: 300px; aspect-ratio: 4 / 5; scroll-snap-align: start; border: 0; padding: 0; border-radius: 18px; overflow: hidden; background: var(--field); cursor: zoom-in; }
+.g-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.g-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.g-dots { display: flex; justify-content: center; gap: 6px; }
+.g-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background .2s, width .2s; }
+.g-dots i.on { background: var(--fg); width: 18px; border-radius: 4px; }
+dialog.lightbox { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100dvh; width: 100vw; height: 100dvh; display: none; align-items: center; justify-content: center; }
+dialog.lightbox[open] { display: flex; }
+dialog.lightbox::backdrop { background: rgba(0,0,0,.9); }
+dialog.lightbox img { max-width: calc(100vw - 24px); max-height: calc(100dvh - 90px); border-radius: 14px; object-fit: contain; }
+.lb-x, .lb-nav { position: fixed; border: 0; background: rgba(255,255,255,.16); color: #fff; border-radius: 50%; width: 46px; height: 46px; font-size: 1.8rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.lb-x { top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); }
+.lb-prev { left: calc(10px + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); }
+.lb-next { right: calc(10px + env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); }
+.lb-x:focus-visible, .lb-nav:focus-visible { outline: 3px solid var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -204,6 +226,19 @@ dialog.policy::backdrop { background: rgba(0,0,0,.55); }
     </div>
   </header>
   <p class="intro">Llena los datos de tu trasteo y envíalos por WhatsApp. Te respondemos con la cotización.</p>
+
+  <section class="gallery" aria-label="Fotos de nuestro vehículo">
+    <div class="g-head"><b>🚚 Nuestro vehículo</b><span>Desliza para ver más →</span></div>
+    <div class="g-track" id="gTrack">
+        <button type="button" class="g-item" data-i="0" aria-label="Ver foto 1 de 6"><img src="fotos/vehiculo-1.jpg" alt="Camión Foton de Transportes Don Ramón, vista de frente" loading="eager" width="400" height="500"></button>
+        <button type="button" class="g-item" data-i="1" aria-label="Ver foto 2 de 6"><img src="fotos/vehiculo-2.jpg" alt="Conductor de Transportes Don Ramón en el platón del camión" loading="eager" width="400" height="500"></button>
+        <button type="button" class="g-item" data-i="2" aria-label="Ver foto 3 de 6"><img src="fotos/vehiculo-3.jpg" alt="Camión por dentro: electrodomésticos cubiertos y amarrados, muebles y colchones protegidos" loading="lazy" width="400" height="500"></button>
+        <button type="button" class="g-item" data-i="3" aria-label="Ver foto 4 de 6"><img src="fotos/vehiculo-4.jpg" alt="Camión en servicio: cargue en bodega, cajas organizadas y entrega" loading="lazy" width="400" height="500"></button>
+        <button type="button" class="g-item" data-i="4" aria-label="Ver foto 5 de 6"><img src="fotos/vehiculo-5.jpg" alt="Trasteos cargados: muebles protegidos con cobijas y amarrados" loading="lazy" width="400" height="500"></button>
+        <button type="button" class="g-item" data-i="5" aria-label="Ver foto 6 de 6"><img src="fotos/vehiculo-6.jpg" alt="Camión Foton de Transportes Don Ramón, vista trasera" loading="lazy" width="400" height="500"></button>
+    </div>
+    <div class="g-dots" id="gDots" aria-hidden="true"></div>
+  </section>
 
   <form id="form" novalidate>
     <div style="display:flex;flex-direction:column;gap:14px">
@@ -308,6 +343,13 @@ dialog.policy::backdrop { background: rgba(0,0,0,.55); }
     </div>
   </form>
 </main>
+
+<dialog class="lightbox" id="lightbox" aria-label="Foto del vehículo">
+  <button type="button" class="lb-x" id="lbClose" aria-label="Cerrar">×</button>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Foto anterior">‹</button>
+  <img id="lbImg" alt="">
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Foto siguiente">›</button>
+</dialog>
 
 <dialog class="policy" id="policy" aria-labelledby="policyTitle">
   <div class="policy-head">
@@ -819,6 +861,38 @@ function guardarSolicitud() {
 }
 
 // ───────── Políticas y condiciones ─────────
+// ───────── Galería del vehículo ─────────
+(function () {
+  const track = $("gTrack"), dots = $("gDots"), items = [...track.querySelectorAll(".g-item")];
+  items.forEach(() => dots.appendChild(document.createElement("i")));
+  const marcar = () => {
+    const w = items[0].getBoundingClientRect().width + 10;
+    const i = Math.min(items.length - 1, Math.round(track.scrollLeft / w));
+    [...dots.children].forEach((d, k) => d.classList.toggle("on", k === i));
+  };
+  track.addEventListener("scroll", () => requestAnimationFrame(marcar), { passive: true });
+  marcar();
+  const lb = $("lightbox"), img = $("lbImg");
+  let actual = 0;
+  const mostrar = (i) => {
+    actual = (i + items.length) % items.length;
+    const src = items[actual].querySelector("img");
+    img.src = src.src; img.alt = src.alt;
+  };
+  items.forEach((b, i) => b.addEventListener("click", () => {
+    mostrar(i);
+    if (lb.showModal) { try { lb.showModal(); } catch (_) { lb.setAttribute("open", ""); } } else lb.setAttribute("open", "");
+  }));
+  const cerrar = () => { if (lb.close) lb.close(); else lb.removeAttribute("open"); };
+  $("lbClose").addEventListener("click", cerrar);
+  $("lbPrev").addEventListener("click", () => mostrar(actual - 1));
+  $("lbNext").addEventListener("click", () => mostrar(actual + 1));
+  lb.addEventListener("click", (e) => { if (e.target === lb) cerrar(); });
+  let x0 = null;
+  lb.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener("touchend", (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) mostrar(actual + (dx < 0 ? 1 : -1)); x0 = null; });
+})();
+
 function abrirPoliticas() {
   const d = $("policy");
   if (d.showModal) { try { d.showModal(); } catch (_) { d.setAttribute("open", ""); } } else d.setAttribute("open", "");
