@@ -82,6 +82,8 @@ h2 small { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
 .chip:hover { background: var(--field-hover); }
 .chip-now { font-weight: 800; }
 .pay-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#modo.pay-row { grid-template-columns: 1fr 1fr; }
+.modo-info { margin: 2px 0 0; font-size: 0.9rem; color: var(--muted); font-weight: 600; min-height: 1.1em; }
 .pay-row .chip { justify-content: center; text-align: center; padding: 11px 6px; font-size: 0.92rem; line-height: 1.2; border-radius: 16px; }
 .chip[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-fg); }
 .chip:focus-visible, .stepper button:focus-visible, .cta:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -293,8 +295,9 @@ dialog.lightbox img { max-width: calc(100vw - 24px); max-height: calc(100dvh - 9
       <span class="err-msg" id="vehErr" style="margin-top:-6px">Elige el vehículo.</span>
 
       <h2>👥 Modalidad del servicio</h2>
-      <div class="chips" id="modo" data-single>
+      <div class="chips pay-row" id="modo" data-single>
       </div>
+      <p class="modo-info" id="modoInfo"></p>
 
       <h2>Opciones</h2>
       <div class="chips" id="extras">
@@ -381,7 +384,10 @@ const CONFIG = {
   vehiculos: [
     { nombre: "Camión mediano", descripcion: "Para trasteos pequeños y grandes: muebles, electrodomésticos, apartamentos y casas" },
   ],
-  modalidades: ["👷 Transporte + 1 ayudante", "👷👷 Transporte + 2 ayudantes"],   // la primera viene marcada
+  modalidades: [   // la primera viene marcada
+    { texto: "👷 Transporte + 1 ayudante", descripcion: "Una persona ayuda, junto con el cliente, a cargar y descargar." },
+    { texto: "👷👷 Transporte + 2 ayudantes", descripcion: "Dos personas se encargan del cargue y el descargue." },
+  ],
   opciones: [                             // servicios adicionales (el cliente puede marcar varios)
     { valor: "Embalaje", texto: "📦 Necesito embalaje" },
     { valor: "Desarme y armado de muebles", texto: "🔧 Desarmar y armar" },
@@ -470,11 +476,21 @@ const CONFIG = {
     b.append(crear("b", { textContent: v.nombre }), crear("small", { textContent: v.descripcion || "" }));
     el("vehicles").appendChild(b);
   });
-  const chip = (cont, valor, texto, on) => {
+  const chip = (cont, valor, texto, on, desc) => {
     const b = crear("button", { type: "button", className: "chip", textContent: texto });
-    b.dataset.val = valor; b.setAttribute("aria-pressed", String(!!on)); el(cont).appendChild(b);
+    b.dataset.val = valor; b.setAttribute("aria-pressed", String(!!on));
+    if (desc) b.dataset.desc = desc;
+    el(cont).appendChild(b);
   };
-  C.modalidades.forEach((m, i) => chip("modo", m.replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/, "").trim(), m, i === 0));
+  C.modalidades.forEach((m, i) => {
+    const texto = typeof m === "string" ? m : m.texto;
+    const valor = texto.replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/, "").trim();
+    chip("modo", valor, texto, i === 0, typeof m === "string" ? "" : m.descripcion);
+  });
+  const modoInfo = el("modoInfo");
+  const mostrarModo = () => { const s = el("modo").querySelector('[aria-pressed="true"]'); if (modoInfo) modoInfo.textContent = (s && s.dataset.desc) || ""; };
+  el("modo").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c && modoInfo) modoInfo.textContent = c.dataset.desc || ""; });
+  mostrarModo();
   C.opciones.forEach((o) => chip("extras", o.valor, o.texto, false));
   C.pagos.forEach((p, i) => chip("pago", p, p, i === 0));
 })();
