@@ -65,6 +65,7 @@ h2 small { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
 .field textarea { resize: vertical; min-height: 64px; font-size: 1rem; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .row > .field { min-width: 0; }
+.row-datos .field label { margin-bottom: auto; }  /* alinea las casillas aunque un rótulo ocupe 2 líneas */
 @media (max-width: 360px) { .row { grid-template-columns: 1fr; } }
 .err-msg { color: var(--danger); font-size: 0.8rem; font-weight: 600; display: none; }
 .field.error .err-msg { display: block; }
@@ -244,15 +245,17 @@ dialog.lightbox img { max-width: calc(100vw - 24px); max-height: calc(100dvh - 9
     <div style="display:flex;flex-direction:column;gap:14px">
 
       <h2>Tus datos</h2>
-      <div class="field" data-req>
-        <label for="nombre">Nombres y apellidos</label>
-        <input id="nombre" autocomplete="name" autocapitalize="words" placeholder="Ej. Juan Carlos Pérez Gómez">
-        <span class="err-msg">Escribe tus nombres y apellidos.</span>
-      </div>
-      <div class="field" data-req>
-        <label for="telefono">Celular</label>
-        <input id="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="300 123 4567">
-        <span class="err-msg">Escribe un celular de contacto.</span>
+      <div class="row row-datos">
+        <div class="field" data-req>
+          <label for="nombre">Nombres y apellidos</label>
+          <input id="nombre" autocomplete="name" autocapitalize="words" placeholder="Ej. Juan Pérez">
+          <span class="err-msg">Escribe tus nombres y apellidos.</span>
+        </div>
+        <div class="field" data-req>
+          <label for="telefono">Celular</label>
+          <input id="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="300 123 4567">
+          <span class="err-msg">Escribe un celular.</span>
+        </div>
       </div>
 
       <h2>¿Cuándo?</h2>
