@@ -838,10 +838,10 @@ function stopData(p) {
   const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
   const barSel = $(p + "Bar");
   const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : barSel.value;
-  const acceso = `Piso ${v(p + "PisoNum")} · ${v(p + "Piso")}`;
   const mapa = enlaceMapa(p);
   return { [p + "_departamento"]: $(p + "Dep").value, [p + "_municipio"]: mun, [p + "_barrio"]: bar,
-           [p + "_direccion"]: v(p + "Dir"), [p + "_acceso"]: acceso, [p + "_mapa"]: mapa };
+           [p + "_direccion"]: v(p + "Dir"), [p + "_piso"]: Number(v(p + "PisoNum")) || v(p + "PisoNum"),
+           [p + "_tipo_acceso"]: v(p + "Piso"), [p + "_mapa"]: mapa };
 }
 let ultimoGuardado = "";
 function guardarSolicitud() {
@@ -849,14 +849,19 @@ function guardarSolicitud() {
   const lista = ITEMS.filter((n) => counts[n] > 0).map((n) => `${counts[n]} × ${n}`);
   if (v("otros")) lista.push(v("otros"));
   const datos = {
-    nombre: v("nombre"), celular: v("telefono"), fecha: v("fecha"), hora: (yaMismo ? "YA MISMO · " : "") + v("hora"),
+    nombre: v("nombre"), celular: v("telefono"), fecha: v("fecha"), hora: v("hora"), ya_mismo: yaMismo ? "Sí" : "No",
     ...stopData("o"), ...stopData("d"),
     parada: paradaActiva() ? "Sí" : "No",
     ...(paradaActiva() ? { ...stopData("p"), p_que: v("pElem") } : {}),
     elementos: lista.join(", "),
     total_elementos: ITEMS.reduce((t, n) => t + counts[n], 0),
+    otros: v("otros"),
+    // una columna por elemento (cantidad)
+    ...Object.fromEntries(ITEMS.map((n) => ["item:" + n, counts[n] || ""])),
     vehiculo: picked("vehicles")[0] || "", modalidad: picked("modo")[0] || "",
-    opciones: picked("extras").join(", "), pago: picked("pago")[0] || "",
+    embalaje: picked("extras").includes("Embalaje") ? "Sí" : "No",
+    desarme: picked("extras").includes("Desarme y armado de muebles") ? "Sí" : "No",
+    pago: picked("pago")[0] || "",
     politicas: $("acepto").checked ? "Aceptadas" : "No",
   };
   const firma = JSON.stringify(datos);

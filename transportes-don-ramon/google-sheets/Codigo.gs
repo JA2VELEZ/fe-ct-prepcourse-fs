@@ -6,6 +6,21 @@
  */
 const HOJA = 'Solicitudes';
 
+// Elementos del formulario: cada uno tiene su propia columna con la cantidad
+const ELEMENTOS = ['Cama sencilla','Cama doble','Camas desarmables','Colchón','Nevera','Lavadora','Estufa','Sofá','Comedor','Escritorio','Closet / armario','Televisor','Cajas','Bolsas','Costales','Sillas Rimax','Mesas Rimax','Moto','Mercancía','Baldosa (m²)','Materiales de construcción'];
+
+function lugarCols(p, nombre) {
+  return [
+    [p + '_departamento', nombre + ' - Departamento'],
+    [p + '_municipio', nombre + ' - Municipio'],
+    [p + '_barrio', nombre + ' - Barrio'],
+    [p + '_direccion', nombre + ' - Dirección'],
+    [p + '_piso', nombre + ' - Piso'],
+    [p + '_tipo_acceso', nombre + ' - Acceso (escaleras/ascensor)'],
+    [p + '_mapa', nombre + ' - Mapa'],
+  ];
+}
+
 // [clave, título de la columna]
 const COLUMNAS = [
   ['recibido', 'Fecha de solicitud'],
@@ -16,35 +31,24 @@ const COLUMNAS = [
   ['acepto', '¿Aceptó? (Sí/No)'],     // ← lo escribes tú
   ['fecha', 'Fecha del trasteo'],
   ['hora', 'Hora'],
+  ['ya_mismo', '¿Ya mismo?'],
   ['ruta', 'Ruta en el mapa'],
   ['km', 'Kilómetros'],
   ['minutos', 'Minutos aprox.'],
-  ['o_departamento', 'Recogida - Departamento'],
-  ['o_municipio', 'Recogida - Municipio'],
-  ['o_barrio', 'Recogida - Barrio'],
-  ['o_direccion', 'Recogida - Dirección'],
-  ['o_acceso', 'Recogida - Acceso'],
-  ['o_mapa', 'Recogida - Mapa'],
-  ['d_departamento', 'Entrega - Departamento'],
-  ['d_municipio', 'Entrega - Municipio'],
-  ['d_barrio', 'Entrega - Barrio'],
-  ['d_direccion', 'Entrega - Dirección'],
-  ['d_acceso', 'Entrega - Acceso'],
-  ['d_mapa', 'Entrega - Mapa'],
+  ...lugarCols('o', 'Recogida'),
+  ...lugarCols('d', 'Entrega'),
   ['parada', '¿Parada adicional?'],
-  ['p_departamento', 'Parada - Departamento'],
-  ['p_municipio', 'Parada - Municipio'],
-  ['p_barrio', 'Parada - Barrio'],
-  ['p_direccion', 'Parada - Dirección'],
-  ['p_acceso', 'Parada - Acceso'],
-  ['p_mapa', 'Parada - Mapa'],
+  ...lugarCols('p', 'Parada'),
   ['p_que', 'Parada - Qué se recoge o deja'],
-  ['elementos', 'Elementos'],
-  ['total_elementos', 'Total elementos'],
   ['vehiculo', 'Vehículo'],
   ['modalidad', 'Modalidad'],
-  ['opciones', 'Opciones'],
+  ['embalaje', '¿Embalaje?'],
+  ['desarme', '¿Desarme y armado?'],
   ['pago', 'Forma de pago'],
+  ['total_elementos', 'Total elementos'],
+  ...ELEMENTOS.map((n) => ['item:' + n, n]),
+  ['otros', 'Otros elementos o detalles'],
+  ['elementos', 'Resumen de elementos'],
   ['politicas', 'Políticas y condiciones'],
   ['id', 'ID solicitud'],
 ];
@@ -94,7 +98,9 @@ function probar() {
     nombre: 'PRUEBA (puedes borrar esta fila)', celular: '3000000000', fecha: '2026-12-05', hora: '08:00',
     o_departamento: 'Antioquia', o_municipio: 'Medellín', o_barrio: 'Laureles', o_direccion: 'Carrera 76 # 33-20',
     d_departamento: 'Antioquia', d_municipio: 'Envigado', d_barrio: 'Zúñiga', d_direccion: 'Calle 40 Sur # 27-15',
-    parada: 'No', elementos: '1 × Nevera', total_elementos: 1, vehiculo: 'Camión pequeño', modalidad: 'Transporte + 1 ayudante', pago: 'Efectivo',
+    o_piso: 3, o_tipo_acceso: 'Escaleras', d_piso: 1, d_tipo_acceso: 'Ascensor', ya_mismo: 'No',
+    parada: 'No', elementos: '1 × Nevera', total_elementos: 1, 'item:Nevera': 1, vehiculo: 'Camión mediano', modalidad: 'Transporte + 1 ayudante',
+    embalaje: 'No', desarme: 'Sí', pago: 'Efectivo', politicas: 'Aceptadas',
     id: 'prueba-' + Date.now(),
   });
 }
@@ -161,7 +167,7 @@ function formulaCotizacion(d, fila) {
     '',
     'Esta es la cotización de su trasteo:',
     '',
-    '📅 *Fecha:* ' + fecha + (d.hora ? ' · ' + d.hora : ''),
+    '📅 *Fecha:* ' + (d.ya_mismo === 'Sí' ? '⚡ Ya mismo (hoy ' + fecha + ')' : fecha + (d.hora ? ' · ' + d.hora : '')),
     '📍 *Recogida:* ' + lugar(d, 'o'),
   ];
   if (d.parada === 'Sí') antes.push('🛑 *Parada:* ' + lugar(d, 'p'));
