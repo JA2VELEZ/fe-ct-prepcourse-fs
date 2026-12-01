@@ -30,6 +30,7 @@ const COLUMNAS = [
   ['precio', 'Precio cotizado'],      // ← lo escribes tú
   ['enviar', 'Enviar cotización'],    // ← enlace a WhatsApp (se llena solo)
   ['acepto', '¿Aceptó? (Sí/No)'],     // ← lo escribes tú
+  ['agendar', '📅 Agendar'],           // ← marca la casilla para agendar en tu calendario
   ['fecha', 'Fecha del trasteo'],
   ['hora', 'Hora'],
   ['ya_mismo', '¿Ya mismo?'],
@@ -60,6 +61,8 @@ const columna = (clave) => COLUMNAS.findIndex(([c]) => c === clave) + 1;
 const COL_PRECIO = columna('precio');  // escribe aquí el valor
 const COL_ENVIAR = columna('enviar');  // enlace que abre WhatsApp con el mensaje para el cliente
 const COL_ACEPTO = columna('acepto');
+const COL_AGENDAR = columna('agendar');
+const COL_NOTAS = COLUMNAS.length + 1 + COLUMNAS_TUYAS.indexOf('Notas');  // 1ª columna tuya = Notas
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -85,6 +88,7 @@ function guardar(hoja, datos) {
   hoja.getRange(fila, COL_ENVIAR).setFormula(formulaCotizacion(datos, fila));
   hoja.getRange(fila, COL_PRECIO).setNumberFormat('$#,##0');
   hoja.getRange(fila, COL_ACEPTO).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Sí', 'No'], true).build());
+  hoja.getRange(fila, COL_AGENDAR).insertCheckboxes();
 }
 
 // Abre el enlace /exec en el navegador para comprobar que está activo
@@ -191,6 +195,77 @@ function hojaA1(fila, col) {
   return letras + fila;
 }
 
+// ───────── Agendar en Google Calendar ─────────
+// Instalar UNA vez: elige la función 'instalarAgendar' arriba y pulsa Ejecutar (acepta los permisos de Calendario).
+function instalarAgendar() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'alMarcarAgendar') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('alMarcarAgendar').forSpreadsheet(ss).onEdit().create();
+  CalendarApp.getDefaultCalendar().getName();   // fuerza el permiso de Calendario
+  SpreadsheetApp.getActive().toast('Listo. Marca la casilla "📅 Agendar" para agendar un servicio.', 'Agendado activado', 8);
+}
+
+// Se ejecuta cuando marcas una casilla de la columna "📅 Agendar"
+function alMarcarAgendar(e) {
+  if (!e || !e.range) return;
+  const hoja = e.range.getSheet();
+  if (hoja.getName() !== HOJA) return;
+  if (e.range.getColumn() !== COL_AGENDAR || e.range.getRow() < 2) return;
+  if (e.value !== 'TRUE') return;                       // solo al marcar
+  const fila = e.range.getRow();
+  const notaCell = hoja.getRange(fila, COL_NOTAS);
+  if (String(notaCell.getValue()).indexOf('✅ Agendado') === 0) return;   // ya estaba agendado
+  try {
+    const d = filaComoObjeto(hoja, fila);
+    const ev = crearEventoCalendario(d);
+    notaCell.setValue('✅ Agendado ' + Utilities.formatDate(ev.getStartTime(), 'America/Bogota', 'dd/MM/yyyy HH:mm'));
+  } catch (err) {
+    hoja.getRange(fila, COL_AGENDAR).setValue(false);
+    SpreadsheetApp.getActive().toast('No se pudo agendar: ' + err, 'Error', 8);
+  }
+}
+
+function filaComoObjeto(hoja, fila) {
+  const vals = hoja.getRange(fila, 1, 1, COLUMNAS.length).getValues()[0];
+  const d = {};
+  COLUMNAS.forEach(function (c, i) { d[c[0]] = vals[i]; });
+  return d;
+}
+
+function crearEventoCalendario(d) {
+  // Fecha y hora de inicio
+  var f = String(d.fecha || '');
+  var partes = f.split('-');
+  var hm = String(d.hora || '08:00').split(':');
+  var inicio;
+  if (d.ya_mismo === 'Sí' || partes.length !== 3) inicio = new Date();
+  else inicio = new Date(+partes[0], +partes[1] - 1, +partes[2], +(hm[0] || 8), +(hm[1] || 0), 0);
+  // Duración: minutos de ruta + 1 hora de cargue/descargue (mínimo 2 horas)
+  var dur = (Number(d.minutos) || 0) + 60;
+  if (dur < 120) dur = 120;
+  var fin = new Date(inicio.getTime() + dur * 60000);
+
+  var titulo = '🚚 Trasteo – ' + (d.nombre || 'Cliente');
+  var lugarRec = [d.o_direccion, d.o_barrio, d.o_municipio].filter(Boolean).join(', ');
+  var desc = [
+    'Cliente: ' + (d.nombre || ''),
+    'Celular: ' + (d.celular || ''),
+    d.precio ? 'Precio: $' + d.precio : '',
+    'Recogida: ' + lugar(d, 'o') + (d.o_direccion ? ' (' + d.o_direccion + ')' : ''),
+    (d.parada === 'Sí' ? 'Parada: ' + lugar(d, 'p') : ''),
+    'Entrega: ' + lugar(d, 'd') + (d.d_direccion ? ' (' + d.d_direccion + ')' : ''),
+    (d.vehiculo || d.modalidad ? 'Servicio: ' + [d.vehiculo, d.modalidad].filter(Boolean).join(' · ') : ''),
+    d.ruta ? 'Ruta: ' + d.ruta : ''
+  ].filter(Boolean).join('\n');
+
+  var cal = CalendarApp.getDefaultCalendar();
+  var ev = cal.createEvent(titulo, inicio, fin, { location: lugarRec, description: desc });
+  try { ev.addPopupReminder(120); ev.addPopupReminder(60); } catch (e2) {}
+  return ev;
+}
+
 // ───────── Hoja ─────────
 function obtenerHoja() {
   const libro = SpreadsheetApp.getActiveSpreadsheet();
@@ -201,7 +276,7 @@ function obtenerHoja() {
     hoja.getRange(1, 1, 1, titulos.length).setValues([titulos])
       .setFontWeight('bold').setBackground('#c3f21f');
     hoja.getRange(1, COLUMNAS.length + 1, 1, COLUMNAS_TUYAS.length).setBackground('#ffe08a');
-    [COL_PRECIO, COL_ENVIAR, COL_ACEPTO].forEach((c) => hoja.getRange(1, c).setBackground('#ffe08a'));
+    [COL_PRECIO, COL_ENVIAR, COL_ACEPTO, COL_AGENDAR].forEach((c) => hoja.getRange(1, c).setBackground('#ffe08a'));
     hoja.setFrozenRows(1);
   }
   return hoja;
