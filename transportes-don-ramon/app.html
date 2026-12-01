@@ -91,6 +91,15 @@ h2 small { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
 .chip:focus-visible, .stepper button:focus-visible, .cta:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .route { position: relative; display: flex; flex-direction: column; gap: 10px; }
+.stop-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; background: var(--field); border: 2px solid transparent; border-radius: 16px; padding: 13px 16px; font: inherit; cursor: pointer; }
+.stop-summary:hover { background: var(--field-hover); }
+.stop-summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.stop-sum-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 600; }
+.stop-sum-text.lleno { color: var(--fg); font-weight: 700; }
+.stop-sum-edit { flex: none; opacity: .6; }
+.stop-summary.error { border-color: var(--danger); }
+.stop-body { display: none; flex-direction: column; gap: 10px; padding-top: 2px; }
+.stop-body[data-open="true"] { display: flex; }
 .stop-tag { display: inline-flex; align-items: center; gap: 6px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .dot.a { background: var(--accent); box-shadow: 0 0 0 2px var(--fg); }
@@ -558,6 +567,8 @@ function fieldHTML(id, label, control, err, req = true) {
 function buildStop(p, nombre) {
   const box = $("stop-" + p);
   box.innerHTML =
+    `<button type="button" class="stop-summary" id="${p}Summary" aria-expanded="false"><span class="stop-sum-text" id="${p}SumText"></span><span class="stop-sum-edit">✏️</span></button>` +
+    `<div class="stop-body" id="${p}Body" data-open="false">` +
     (p === "o" || p === "d" ? `<button type="button" class="geo-big" id="${p}Aqui"><span>📍 Usar mi ubicación actual</span><small>Si estás en el lugar de ${p === "o" ? "recogida" : "entrega"}, toca aquí y listo</small></button>` : "") +
     fieldHTML(`${p}Dep`, "Departamento", `<select id="${p}Dep"></select>`, "Elige el departamento.") +
     fieldHTML(`${p}Mun`, "Municipio", `<select id="${p}Mun"></select>`, "Elige el municipio.") +
@@ -590,6 +601,7 @@ function buildStop(p, nombre) {
     `<div class="row">` +
       fieldHTML(`${p}PisoNum`, "🏢 Piso", `<input id="${p}PisoNum" inputmode="numeric" maxlength="3" placeholder="Ej. 1">`, "Escribe el número del piso.") +
       fieldHTML(`${p}Piso`, "Acceso", `<select id="${p}Piso"></select>`, "", false) +
+    `</div>` +
     `</div>`;
 
   const dep = $(p + "Dep"), mun = $(p + "Mun"), bar = $(p + "Bar");
@@ -653,6 +665,27 @@ function buildStop(p, nombre) {
       $(p + "MapStatus").scrollIntoView({ behavior: "smooth", block: "center" });
     });
   }
+
+  // Plegable: el resumen de una línea abre/cierra los campos
+  const nombres = { o: "recogida", d: "entrega", p: "la parada" };
+  function abrirStop(on) {
+    $(p + "Body").dataset.open = on ? "true" : "false";
+    $(p + "Summary").setAttribute("aria-expanded", on ? "true" : "false");
+  }
+  function resumenStop() {
+    const munSel = $(p + "Mun");
+    const munVal = munSel.value === OTRO ? v(p + "MunOtro") : munSel.value;
+    const barSel = $(p + "Bar");
+    const barVal = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : (barSel.value ? barSel.value.replace(/\s*\(.*\)\s*$/, "") : "");
+    const partes = [munVal, barVal, v(p + "Dir")].filter(Boolean);
+    const t = $(p + "SumText");
+    if (partes.length) { t.textContent = partes.join(" · "); t.classList.add("lleno"); }
+    else if (tienePunto(p)) { t.textContent = "📍 Ubicación marcada en el mapa"; t.classList.add("lleno"); }
+    else { t.textContent = "Toca para completar el lugar de " + nombres[p]; t.classList.remove("lleno"); }
+  }
+  $(p + "Summary").addEventListener("click", () => abrirStop($(p + "Body").dataset.open !== "true"));
+  const box2 = $("stop-" + p); box2._resumen = resumenStop; box2._abrir = abrirStop;
+  resumenStop();
 }
 
 // ───────── Mapa (Leaflet + OpenStreetMap) ─────────
@@ -1069,6 +1102,13 @@ function validate(show) {
   const sinVeh = !picked("vehicles").length;
   if (show || !sinVeh) $("vehErr").style.display = show && sinVeh ? "block" : "none";
   if (sinVeh) { ok = false; first = first || $("vehicles").querySelector(".veh"); }
+  ["o", "d", "p"].forEach((pp) => {
+    const box = $("stop-" + pp); if (!box) return;
+    const conError = !!box.querySelector(".field.error");
+    const sum = $(pp + "Summary");
+    if (sum) sum.classList.toggle("error", show && conError);
+    if (show && conError && box._abrir) box._abrir(true);   // abre el lugar incompleto
+  });
   return { ok, first };
 }
 
@@ -1083,6 +1123,7 @@ function refrescarDirecciones() {
       const extra = k === "Dir" ? " (opcional: ya marcaste el punto en el mapa)" : " (opcional)";
       lbl.textContent = tienePunto(p) ? lbl.dataset.base + extra : lbl.dataset.base;
     });
+    const box = $("stop-" + p); if (box && box._resumen) box._resumen();
   });
 }
 
