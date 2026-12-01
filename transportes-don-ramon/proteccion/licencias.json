@@ -1,0 +1,5 @@
+{
+  "juan":    { "activo": true,  "dominios": ["acarreosjuan.com"],  "vence": "2027-12-31", "nota": "Acarreos Juan" },
+  "pedro":   { "activo": true,  "dominios": ["trasteospedro.com"], "vence": "2027-06-30", "nota": "Trasteos Pedro" },
+  "ejemplo": { "activo": false, "dominios": [],                    "vence": "2026-01-01", "nota": "demo vencida" }
+}

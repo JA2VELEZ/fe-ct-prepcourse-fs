@@ -1,0 +1,1126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Mi Empresa de Acarreos</title>
+<link rel="icon" href="logo.jpg" id="favicon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+/* Layout: una sola columna tipo app móvil, campos en tarjetas grises redondeadas y botón fijo abajo */
+:root {
+  --bg: #ffffff;
+  --field: #f2f1ec;
+  --field-hover: #e9e8e1;
+  --fg: #141414;
+  --muted: #74736c;
+  --line: #e2e1da;
+  --accent: #c3f21f;
+  --accent-fg: #141414;
+  --chip-on: #141414;
+  --chip-on-fg: #ffffff;
+  --danger: #c4372b;
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111210; --field: #1e1f1c; --field-hover: #282925; --fg: #f3f3ee; --muted: #a2a299;
+    --line: #2f302b; --accent: #c3f21f; --accent-fg: #141414; --chip-on: #f3f3ee; --chip-on-fg: #111210;
+    --danger: #ff7a6e; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111210; --field: #1e1f1c; --field-hover: #282925; --fg: #f3f3ee; --muted: #a2a299;
+  --line: #2f302b; --accent: #c3f21f; --accent-fg: #141414; --chip-on: #f3f3ee; --chip-on-fg: #111210;
+  --danger: #ff7a6e; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.4; }
+.wrap {
+  max-width: 560px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px 140px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+header.brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding-block: 8px 4px; }
+.logo { width: 140px; height: 140px; border-radius: 50%; background: #000; object-fit: cover; flex: none; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.brand h1 { font-size: 1.25rem; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+.brand p { margin: 0; color: var(--muted); font-size: 0.875rem; }
+.intro { margin: 0 0 4px; color: var(--muted); font-size: 0.95rem; text-align: center; }
+
+h2 { font-size: 1.05rem; font-weight: 700; margin: 14px 0 0; display: flex; align-items: center; gap: 8px; }
+h2 small { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
+
+.field {
+  background: var(--field); border-radius: 18px; padding: 12px 18px; display: flex; flex-direction: column;
+  gap: 2px; border: 2px solid transparent; transition: border-color .15s, background .15s;
+}
+.field[hidden] { display: none; }
+.field:focus-within { border-color: var(--fg); }
+.field.error { border-color: var(--danger); }
+.field label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+.field input, .field textarea, .field select {
+  border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 1.1rem; font-weight: 600;
+  padding: 2px 0; outline: none; width: 100%; min-width: 0;
+}
+.field input::placeholder, .field textarea::placeholder { color: var(--muted); opacity: .7; font-weight: 500; }
+.field textarea { resize: vertical; min-height: 64px; font-size: 1rem; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.row > .field { min-width: 0; }
+@media (max-width: 360px) { .row { grid-template-columns: 1fr; } }
+.err-msg { color: var(--danger); font-size: 0.8rem; font-weight: 600; display: none; }
+.field.error .err-msg { display: block; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.add-stop { border: 2px dashed var(--line); background: transparent; color: var(--fg); font: inherit; font-weight: 700; font-size: 1rem; padding: 14px; border-radius: 18px; cursor: pointer; }
+.add-stop:hover { background: var(--field); }
+.remove-stop { border: 0; background: transparent; color: var(--danger); font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; padding: 4px 0; }
+.add-stop:focus-visible, .remove-stop:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip {
+  border: 0; background: var(--field); color: var(--fg); font: inherit; font-weight: 600; font-size: 0.98rem;
+  padding: 11px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  transition: background .15s, color .15s;
+}
+.chip:hover { background: var(--field-hover); }
+.chip-now { font-weight: 800; }
+.pay-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pay-row .chip { justify-content: center; text-align: center; padding: 11px 6px; font-size: 0.92rem; line-height: 1.2; border-radius: 16px; }
+.chip[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-fg); }
+.chip:focus-visible, .stepper button:focus-visible, .cta:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.route { position: relative; display: flex; flex-direction: column; gap: 10px; }
+.stop-tag { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.a { background: var(--accent); box-shadow: 0 0 0 2px var(--fg); }
+.dot.b { background: var(--fg); }
+
+.items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 440px) { .items { grid-template-columns: 1fr; } }
+.item { background: var(--field); border-radius: 16px; padding: 8px 8px 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.item.on { background: var(--chip-on); color: var(--chip-on-fg); }
+.item span.name { font-weight: 600; font-size: 0.95rem; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.stepper { display: flex; align-items: center; gap: 4px; flex: none; }
+.stepper button {
+  width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--bg); color: var(--fg);
+  font: inherit; font-size: 1.15rem; font-weight: 700; cursor: pointer; line-height: 1;
+}
+.stepper .cnt { width: 2.6em; min-width: 0; text-align: center; font: inherit; font-weight: 800; font-variant-numeric: tabular-nums; border: 0; background: transparent; color: inherit; padding: 4px 0; border-radius: 8px; }
+.stepper .cnt:focus { outline: 2px solid var(--accent); background: var(--bg); color: var(--fg); }
+
+.vehicles { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.veh { border: 2px solid transparent; background: var(--field); color: var(--fg); border-radius: 18px; padding: 12px 14px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.veh b { font-size: 0.98rem; }
+.veh small { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+.veh[aria-pressed="true"] { border-color: var(--fg); background: var(--field-hover); }
+.veh:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.money { display: flex; align-items: center; gap: 6px; }
+.money span { font-size: 1.1rem; font-weight: 700; color: var(--muted); }
+
+details.preview { background: var(--field); border-radius: 18px; padding: 14px 18px; }
+details.preview summary { cursor: pointer; font-weight: 700; }
+details.preview pre { white-space: pre-wrap; word-break: break-word; font-family: var(--font); font-size: 0.9rem; margin: 10px 0 0; color: var(--fg); }
+.note { color: var(--muted); font-size: 0.85rem; margin: 0; }
+
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line);
+  padding-top: 12px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.bar-inner { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.cta {
+  display: block; width: 100%; border: 0; border-radius: 20px; background: var(--accent); color: var(--accent-fg);
+  font: inherit; font-size: 1.2rem; font-weight: 800; padding: 18px; cursor: pointer; text-align: center; text-decoration: none;
+}
+.cta:active { transform: scale(.99); }
+.bar-msg { text-align: center; font-size: 0.85rem; font-weight: 600; color: var(--danger); min-height: 1em; margin: 0; }
+.bar-msg.ok { color: var(--muted); }
+/* Leaflet 1.9.4 */
+.leaflet-pane, .leaflet-tile, .leaflet-marker-icon, .leaflet-marker-shadow, .leaflet-tile-container, .leaflet-pane > svg, .leaflet-pane > canvas, .leaflet-zoom-box, .leaflet-image-layer, .leaflet-layer { position: absolute; left: 0; top: 0; } .leaflet-container { overflow: hidden; } .leaflet-tile, .leaflet-marker-icon, .leaflet-marker-shadow { -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-user-drag: none; } .leaflet-tile::selection { background: transparent; } .leaflet-safari .leaflet-tile { image-rendering: -webkit-optimize-contrast; } .leaflet-safari .leaflet-tile-container { width: 1600px; height: 1600px; -webkit-transform-origin: 0 0; } .leaflet-marker-icon, .leaflet-marker-shadow { display: block; } .leaflet-container .leaflet-overlay-pane svg { max-width: none !important; max-height: none !important; } .leaflet-container .leaflet-marker-pane img, .leaflet-container .leaflet-shadow-pane img, .leaflet-container .leaflet-tile-pane img, .leaflet-container img.leaflet-image-layer, .leaflet-container .leaflet-tile { max-width: none !important; max-height: none !important; width: auto; padding: 0; } .leaflet-container img.leaflet-tile { mix-blend-mode: plus-lighter; } .leaflet-container.leaflet-touch-zoom { -ms-touch-action: pan-x pan-y; touch-action: pan-x pan-y; } .leaflet-container.leaflet-touch-drag { -ms-touch-action: pinch-zoom; touch-action: none; touch-action: pinch-zoom; } .leaflet-container.leaflet-touch-drag.leaflet-touch-zoom { -ms-touch-action: none; touch-action: none; } .leaflet-container { -webkit-tap-highlight-color: transparent; } .leaflet-container a { -webkit-tap-highlight-color: rgba(51, 181, 229, 0.4); } .leaflet-tile { filter: inherit; visibility: hidden; } .leaflet-tile-loaded { visibility: inherit; } .leaflet-zoom-box { width: 0; height: 0; -moz-box-sizing: border-box; box-sizing: border-box; z-index: 800; } .leaflet-overlay-pane svg { -moz-user-select: none; } .leaflet-pane { z-index: 400; } .leaflet-tile-pane { z-index: 200; } .leaflet-overlay-pane { z-index: 400; } .leaflet-shadow-pane { z-index: 500; } .leaflet-marker-pane { z-index: 600; } .leaflet-tooltip-pane { z-index: 650; } .leaflet-popup-pane { z-index: 700; } .leaflet-map-pane canvas { z-index: 100; } .leaflet-map-pane svg { z-index: 200; } .leaflet-vml-shape { width: 1px; height: 1px; } .leaflet-control { position: relative; z-index: 800; pointer-events: visiblePainted; pointer-events: auto; } .leaflet-top, .leaflet-bottom { position: absolute; z-index: 1000; pointer-events: none; } .leaflet-top { top: 0; } .leaflet-right { right: 0; } .leaflet-bottom { bottom: 0; } .leaflet-left { left: 0; } .leaflet-control { float: left; clear: both; } .leaflet-right .leaflet-control { float: right; } .leaflet-top .leaflet-control { margin-top: 10px; } .leaflet-bottom .leaflet-control { margin-bottom: 10px; } .leaflet-left .leaflet-control { margin-left: 10px; } .leaflet-right .leaflet-control { margin-right: 10px; } .leaflet-fade-anim .leaflet-popup { opacity: 0; -webkit-transition: opacity 0.2s linear; -moz-transition: opacity 0.2s linear; transition: opacity 0.2s linear; } .leaflet-fade-anim .leaflet-map-pane .leaflet-popup { opacity: 1; } .leaflet-zoom-animated { -webkit-transform-origin: 0 0; -ms-transform-origin: 0 0; transform-origin: 0 0; } svg.leaflet-zoom-animated { will-change: transform; } .leaflet-zoom-anim .leaflet-zoom-animated { -webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1); -moz-transition: -moz-transform 0.25s cubic-bezier(0,0,0.25,1); transition: transform 0.25s cubic-bezier(0,0,0.25,1); } .leaflet-zoom-anim .leaflet-tile, .leaflet-pan-anim .leaflet-tile { -webkit-transition: none; -moz-transition: none; transition: none; } .leaflet-zoom-anim .leaflet-zoom-hide { visibility: hidden; } .leaflet-interactive { cursor: pointer; } .leaflet-grab { cursor: -webkit-grab; cursor: -moz-grab; cursor: grab; } .leaflet-crosshair, .leaflet-crosshair .leaflet-interactive { cursor: crosshair; } .leaflet-popup-pane, .leaflet-control { cursor: auto; } .leaflet-dragging .leaflet-grab, .leaflet-dragging .leaflet-grab .leaflet-interactive, .leaflet-dragging .leaflet-marker-draggable { cursor: move; cursor: -webkit-grabbing; cursor: -moz-grabbing; cursor: grabbing; } .leaflet-marker-icon, .leaflet-marker-shadow, .leaflet-image-layer, .leaflet-pane > svg path, .leaflet-tile-container { pointer-events: none; } .leaflet-marker-icon.leaflet-interactive, .leaflet-image-layer.leaflet-interactive, .leaflet-pane > svg path.leaflet-interactive, svg.leaflet-image-layer.leaflet-interactive path { pointer-events: visiblePainted; pointer-events: auto; } .leaflet-container { background: #ddd; outline-offset: 1px; } .leaflet-container a { color: #0078A8; } .leaflet-zoom-box { border: 2px dotted #38f; background: rgba(255,255,255,0.5); } .leaflet-container { font-family: "Helvetica Neue", Arial, Helvetica, sans-serif; font-size: 12px; font-size: 0.75rem; line-height: 1.5; } .leaflet-bar { box-shadow: 0 1px 5px rgba(0,0,0,0.65); border-radius: 4px; } .leaflet-bar a { background-color: #fff; border-bottom: 1px solid #ccc; width: 26px; height: 26px; line-height: 26px; display: block; text-align: center; text-decoration: none; color: black; } .leaflet-bar a, .leaflet-control-layers-toggle { background-position: 50% 50%; background-repeat: no-repeat; display: block; } .leaflet-bar a:hover, .leaflet-bar a:focus { background-color: #f4f4f4; } .leaflet-bar a:first-child { border-top-left-radius: 4px; border-top-right-radius: 4px; } .leaflet-bar a:last-child { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; border-bottom: none; } .leaflet-bar a.leaflet-disabled { cursor: default; background-color: #f4f4f4; color: #bbb; } .leaflet-touch .leaflet-bar a { width: 30px; height: 30px; line-height: 30px; } .leaflet-touch .leaflet-bar a:first-child { border-top-left-radius: 2px; border-top-right-radius: 2px; } .leaflet-touch .leaflet-bar a:last-child { border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; } .leaflet-control-zoom-in, .leaflet-control-zoom-out { font: bold 18px 'Lucida Console', Monaco, monospace; text-indent: 1px; } .leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out { font-size: 22px; } .leaflet-control-layers { box-shadow: 0 1px 5px rgba(0,0,0,0.4); background: #fff; border-radius: 5px; } .leaflet-touch .leaflet-control-layers-toggle { width: 44px; height: 44px; } .leaflet-control-layers .leaflet-control-layers-list, .leaflet-control-layers-expanded .leaflet-control-layers-toggle { display: none; } .leaflet-control-layers-expanded .leaflet-control-layers-list { display: block; position: relative; } .leaflet-control-layers-expanded { padding: 6px 10px 6px 6px; color: #333; background: #fff; } .leaflet-control-layers-scrollbar { overflow-y: scroll; overflow-x: hidden; padding-right: 5px; } .leaflet-control-layers-selector { margin-top: 2px; position: relative; top: 1px; } .leaflet-control-layers label { display: block; font-size: 13px; font-size: 1.08333em; } .leaflet-control-layers-separator { height: 0; border-top: 1px solid #ddd; margin: 5px -10px 5px -6px; } .leaflet-container .leaflet-control-attribution { background: #fff; background: rgba(255, 255, 255, 0.8); margin: 0; } .leaflet-control-attribution, .leaflet-control-scale-line { padding: 0 5px; color: #333; line-height: 1.4; } .leaflet-control-attribution a { text-decoration: none; } .leaflet-control-attribution a:hover, .leaflet-control-attribution a:focus { text-decoration: underline; } .leaflet-attribution-flag { display: inline !important; vertical-align: baseline !important; width: 1em; height: 0.6669em; } .leaflet-left .leaflet-control-scale { margin-left: 5px; } .leaflet-bottom .leaflet-control-scale { margin-bottom: 5px; } .leaflet-control-scale-line { border: 2px solid #777; border-top: none; line-height: 1.1; padding: 2px 5px 1px; white-space: nowrap; -moz-box-sizing: border-box; box-sizing: border-box; background: rgba(255, 255, 255, 0.8); text-shadow: 1px 1px #fff; } .leaflet-control-scale-line:not(:first-child) { border-top: 2px solid #777; border-bottom: none; margin-top: -2px; } .leaflet-control-scale-line:not(:first-child):not(:last-child) { border-bottom: 2px solid #777; } .leaflet-touch .leaflet-control-attribution, .leaflet-touch .leaflet-control-layers, .leaflet-touch .leaflet-bar { box-shadow: none; } .leaflet-touch .leaflet-control-layers, .leaflet-touch .leaflet-bar { border: 2px solid rgba(0,0,0,0.2); background-clip: padding-box; } .leaflet-popup { position: absolute; text-align: center; margin-bottom: 20px; } .leaflet-popup-content-wrapper { padding: 1px; text-align: left; border-radius: 12px; } .leaflet-popup-content { margin: 13px 24px 13px 20px; line-height: 1.3; font-size: 13px; font-size: 1.08333em; min-height: 1px; } .leaflet-popup-content p { margin: 17px 0; margin: 1.3em 0; } .leaflet-popup-tip-container { width: 40px; height: 20px; position: absolute; left: 50%; margin-top: -1px; margin-left: -20px; overflow: hidden; pointer-events: none; } .leaflet-popup-tip { width: 17px; height: 17px; padding: 1px; margin: -10px auto 0; pointer-events: auto; -webkit-transform: rotate(45deg); -moz-transform: rotate(45deg); -ms-transform: rotate(45deg); transform: rotate(45deg); } .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: white; color: #333; box-shadow: 0 3px 14px rgba(0,0,0,0.4); } .leaflet-container a.leaflet-popup-close-button { position: absolute; top: 0; right: 0; border: none; text-align: center; width: 24px; height: 24px; font: 16px/24px Tahoma, Verdana, sans-serif; color: #757575; text-decoration: none; background: transparent; } .leaflet-container a.leaflet-popup-close-button:hover, .leaflet-container a.leaflet-popup-close-button:focus { color: #585858; } .leaflet-popup-scrolled { overflow: auto; } .leaflet-oldie .leaflet-popup-content-wrapper { -ms-zoom: 1; } .leaflet-oldie .leaflet-popup-tip { width: 24px; margin: 0 auto; -ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)"; filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678); } .leaflet-oldie .leaflet-control-zoom, .leaflet-oldie .leaflet-control-layers, .leaflet-oldie .leaflet-popup-content-wrapper, .leaflet-oldie .leaflet-popup-tip { border: 1px solid #999; } .leaflet-div-icon { background: #fff; border: 1px solid #666; } .leaflet-tooltip { position: absolute; padding: 6px; background-color: #fff; border: 1px solid #fff; border-radius: 3px; color: #222; white-space: nowrap; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.4); } .leaflet-tooltip.leaflet-interactive { cursor: pointer; pointer-events: auto; } .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before, .leaflet-tooltip-left:before, .leaflet-tooltip-right:before { position: absolute; pointer-events: none; border: 6px solid transparent; background: transparent; content: ""; } .leaflet-tooltip-bottom { margin-top: 6px; } .leaflet-tooltip-top { margin-top: -6px; } .leaflet-tooltip-bottom:before, .leaflet-tooltip-top:before { left: 50%; margin-left: -6px; } .leaflet-tooltip-top:before { bottom: 0; margin-bottom: -12px; border-top-color: #fff; } .leaflet-tooltip-bottom:before { top: 0; margin-top: -12px; margin-left: -6px; border-bottom-color: #fff; } .leaflet-tooltip-left { margin-left: -6px; } .leaflet-tooltip-right { margin-left: 6px; } .leaflet-tooltip-left:before, .leaflet-tooltip-right:before { top: 50%; margin-top: -6px; } .leaflet-tooltip-left:before { right: 0; margin-right: -12px; border-left-color: #fff; } .leaflet-tooltip-right:before { left: 0; margin-left: -12px; border-right-color: #fff; } @media print { .leaflet-control { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Botón grande de ubicación actual (recogida) */
+.geo-big { border: 0; border-radius: 18px; background: var(--fg); color: var(--bg); font: inherit; cursor: pointer; padding: 14px 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.geo-big span { font-size: 1.08rem; font-weight: 800; }
+.geo-big small { font-size: 0.85rem; opacity: .8; font-weight: 500; }
+.geo-big:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Mapa */
+.mapbox { display: flex; flex-direction: column; gap: 8px; }
+.mapbox[hidden] { display: none; }
+.map-open { align-self: flex-start; }
+.map { height: 290px; border-radius: 18px; overflow: hidden; background: var(--field); z-index: 0; }
+.map-hint, .map-status { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.map-status.ok { color: var(--fg); font-weight: 700; }
+.map-status.warn { color: var(--danger); font-weight: 600; }
+.map-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.map-actions .chip { font-size: 0.9rem; padding: 9px 14px; }
+.pin-wrap { background: none; border: 0; }
+.map[hidden] { display: none; }
+.pin { position: relative; width: 30px; height: 30px; background: #e0302b; border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0,0,0,.4); margin: 2px 0 0; }
+.pin::after { content: ""; position: absolute; width: 10px; height: 10px; background: #fff; border-radius: 50%; top: 7px; left: 7px; }
+details.gm { background: var(--field); border-radius: 18px; padding: 12px 18px; }
+details.gm summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+details.gm ol { margin: 8px 0; padding-left: 20px; font-size: 0.88rem; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+details.gm input { width: 100%; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; padding: 10px 12px; }
+details.gm a { color: var(--fg); font-weight: 700; }
+.leaflet-container { font: inherit; }
+/* Políticas */
+.terms { background: var(--field); border-radius: 18px; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; border: 2px solid transparent; }
+.terms.error { border-color: var(--danger); }
+.terms.error .err-msg { display: block; }
+.terms-open { align-self: flex-start; border: 0; background: var(--bg); color: var(--fg); font: inherit; font-weight: 700; font-size: 0.95rem; padding: 10px 14px; border-radius: 12px; cursor: pointer; text-align: left; }
+.terms-check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.terms-check input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--fg); }
+.terms-open:focus-visible, .policy-x:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+dialog.policy { border: 0; padding: 0; border-radius: 22px; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); background: var(--bg); color: var(--fg); display: none; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+dialog.policy[open] { display: flex; }
+dialog.policy::backdrop { background: rgba(0,0,0,.55); }
+.policy-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; border-bottom: 1px solid var(--line); }
+.policy-head h2 { margin: 0; font-size: 1.1rem; }
+.policy-x { border: 0; background: var(--field); color: var(--fg); width: 36px; height: 36px; border-radius: 50%; font-size: 1.4rem; line-height: 1; cursor: pointer; flex: none; }
+.policy-body { overflow-y: auto; padding: 6px 20px 10px; font-size: 0.95rem; line-height: 1.55; }
+.policy-body h3 { font-size: 1rem; margin: 18px 0 6px; }
+.policy-body ol, .policy-body ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.policy-body p { margin: 8px 0; }
+.policy-note { border-left: 4px solid var(--danger); padding: 8px 12px !important; background: var(--field); border-radius: 0 12px 12px 0; font-weight: 600; }
+.policy-commit { background: var(--field); border-radius: 14px; padding: 12px 14px; margin-top: 16px !important; }
+.policy-foot { padding: 12px 20px 18px; border-top: 1px solid var(--line); }
+.policy-foot .cta { font-size: 1.05rem; padding: 15px; }
+/* Galería del vehículo */
+.gallery { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.g-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.g-head b { font-size: 1.02rem; }
+.g-head span { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.g-track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+.g-track::-webkit-scrollbar { display: none; }
+.g-item { flex: 0 0 72%; max-width: 300px; aspect-ratio: 4 / 5; scroll-snap-align: start; border: 0; padding: 0; border-radius: 18px; overflow: hidden; background: var(--field); cursor: zoom-in; }
+.g-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.g-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.g-dots { display: flex; justify-content: center; gap: 6px; }
+.g-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background .2s, width .2s; }
+.g-dots i.on { background: var(--fg); width: 18px; border-radius: 4px; }
+dialog.lightbox { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100dvh; width: 100vw; height: 100dvh; display: none; align-items: center; justify-content: center; }
+dialog.lightbox[open] { display: flex; }
+dialog.lightbox::backdrop { background: rgba(0,0,0,.9); }
+dialog.lightbox img { max-width: calc(100vw - 24px); max-height: calc(100dvh - 90px); border-radius: 14px; object-fit: contain; }
+.lb-x, .lb-nav { position: fixed; border: 0; background: rgba(255,255,255,.16); color: #fff; border-radius: 50%; width: 46px; height: 46px; font-size: 1.8rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.lb-x { top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); }
+.lb-prev { left: calc(10px + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); }
+.lb-next { right: calc(10px + env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); }
+.lb-x:focus-visible, .lb-nav:focus-visible { outline: 3px solid var(--accent); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<style>
+/* Candado: la app queda oculta hasta validar la licencia */
+.wrap, .bar { visibility: hidden; }
+html[data-lic="ok"] .wrap, html[data-lic="ok"] .bar { visibility: visible; }
+#licCargando { position: fixed; inset: 0; display: grid; place-items: center; background: #fff; z-index: 50; font: 600 16px system-ui; color: #74736c; }
+html[data-lic="ok"] #licCargando { display: none; }
+@media (prefers-color-scheme: dark) { #licCargando { background: #111210; color: #a2a299; } }
+</style>
+</head>
+<body>
+<div id="licCargando">Cargando…</div>
+<script src="motor-licencia.js" data-cliente="juan" data-licencias="licencias.json"></script>
+
+<main class="wrap">
+  <header class="brand">
+    <img class="logo" id="cfgLogo" src="logo.jpg" alt="" width="140" height="140">
+    <div>
+      <h1 id="cfgNombre"></h1>
+      <p id="cfgEslogan"></p>
+    </div>
+  </header>
+  <p class="intro" id="cfgIntro"></p>
+
+  <section class="gallery" id="cfgGaleria" aria-label="Fotos de nuestro vehículo">
+    <div class="g-head"><b id="cfgGaleriaTitulo">🚚 Nuestro vehículo</b><span>Desliza para ver más →</span></div>
+    <div class="g-track" id="gTrack">
+    </div>
+    <div class="g-dots" id="gDots" aria-hidden="true"></div>
+  </section>
+
+  <form id="form" novalidate>
+    <div style="display:flex;flex-direction:column;gap:14px">
+
+      <h2>Tus datos</h2>
+      <div class="field" data-req>
+        <label for="nombre">Nombres y apellidos</label>
+        <input id="nombre" autocomplete="name" autocapitalize="words" placeholder="Ej. Juan Carlos Pérez Gómez">
+        <span class="err-msg">Escribe tus nombres y apellidos.</span>
+      </div>
+      <div class="field" data-req>
+        <label for="telefono">Celular</label>
+        <input id="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="300 123 4567">
+        <span class="err-msg">Escribe un celular de contacto.</span>
+      </div>
+
+      <h2>¿Cuándo?</h2>
+      <div class="chips" id="dayChips">
+        <button type="button" class="chip chip-now" data-day="now" aria-pressed="false">⚡ Ya mismo</button>
+        <button type="button" class="chip" data-day="0" aria-pressed="false">Hoy</button>
+      </div>
+      <div class="row">
+        <div class="field" data-req>
+          <label for="fecha">📅 Fecha</label>
+          <input id="fecha" type="date">
+          <span class="err-msg">Elige la fecha.</span>
+        </div>
+        <div class="field" data-req>
+          <label for="hora">🕒 Hora</label>
+          <input id="hora" type="time" step="900">
+          <span class="err-msg">Elige la hora.</span>
+        </div>
+      </div>
+
+      <h2><i class="dot a"></i>Lugar de recogida</h2>
+      <div class="route" id="stop-o"></div>
+
+      <h2><i class="dot b"></i>Lugar de entrega</h2>
+      <div class="route" id="stop-d"></div>
+
+      <button type="button" class="add-stop" id="addStop" aria-expanded="false">➕ Agregar parada adicional</button>
+      <div id="paradaBox" hidden>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <h2 style="justify-content:space-between"><span>🛑 Parada adicional</span><button type="button" class="remove-stop" id="removeStop">Quitar parada</button></h2>
+          <div class="route" id="stop-p"></div>
+          <div class="field" data-req>
+            <label for="pElem">¿Qué se recoge o se deja en esta parada?</label>
+            <textarea id="pElem" placeholder="Ej. Recoger una lavadora y 3 cajas donde mi mamá"></textarea>
+            <span class="err-msg">Cuéntanos qué se recoge o se deja en la parada.</span>
+          </div>
+        </div>
+      </div>
+
+      <h2>📦 ¿Qué vas a trastear? <small>toca + para agregar</small></h2>
+      <div class="items" id="items"></div>
+      <div class="field">
+        <label for="otros">Otros elementos o detalles</label>
+        <textarea id="otros" placeholder="Ej. 2 bicicletas, matas, espejo grande…"></textarea>
+      </div>
+      <span class="err-msg" id="itemsErr" style="margin-top:-6px">Agrega al menos un elemento o escríbelo arriba.</span>
+
+      <h2>🚚 Vehículo</h2>
+      <div class="vehicles" id="vehicles">
+      </div>
+      <span class="err-msg" id="vehErr" style="margin-top:-6px">Elige el vehículo.</span>
+
+      <h2>👥 Modalidad del servicio</h2>
+      <div class="chips" id="modo" data-single>
+      </div>
+
+      <h2>Opciones</h2>
+      <div class="chips" id="extras">
+      </div>
+
+      <h2>💳 Forma de pago</h2>
+      <div class="chips pay-row" id="pago" data-single>
+      </div>
+
+      <h2>📋 Políticas y condiciones</h2>
+      <div class="terms" id="termsBox">
+        <button type="button" class="terms-open" id="termsOpen">📖 Leer políticas y condiciones del servicio</button>
+        <label class="terms-check" for="acepto">
+          <input type="checkbox" id="acepto">
+          <span id="cfgAcepto"></span>
+        </label>
+        <span class="err-msg" id="aceptoErr">Lee y acepta las políticas y condiciones para continuar.</span>
+      </div>
+
+      <details class="preview" id="previewBox" open>
+        <summary>Ver cómo llegará tu mensaje</summary>
+        <pre id="preview"></pre>
+      </details>
+    </div>
+  </form>
+</main>
+
+<dialog class="lightbox" id="lightbox" aria-label="Foto del vehículo">
+  <button type="button" class="lb-x" id="lbClose" aria-label="Cerrar">×</button>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Foto anterior">‹</button>
+  <img id="lbImg" alt="">
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Foto siguiente">›</button>
+</dialog>
+
+<dialog class="policy" id="policy" aria-labelledby="policyTitle">
+  <div class="policy-head">
+    <h2 id="policyTitle">Políticas y condiciones del servicio</h2>
+    <button type="button" class="policy-x" id="policyClose" aria-label="Cerrar">×</button>
+  </div>
+  <div class="policy-body" id="cfgPoliticas">
+  </div>
+  <div class="policy-foot">
+    <button type="button" class="cta" id="policyAccept">Entendido, acepto</button>
+  </div>
+</dialog>
+
+<div class="bar">
+  <div class="bar-inner">
+    <p class="bar-msg" id="barMsg" role="status"></p>
+    <a class="cta" id="send" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/*CONFIG-INICIO*/
+// ══════════════════════════════════════════════════════════════════
+//  CONFIGURACIÓN DE LA EMPRESA — cambia solo esta sección para cada cliente
+// ══════════════════════════════════════════════════════════════════
+const CONFIG = {
+  empresa: {
+    nombre: "Mi Empresa de Acarreos",
+    eslogan: "Trasteos y acarreos · Medellín y Valle de Aburrá",
+    intro: "Llena los datos de tu trasteo y envíalos por WhatsApp. Te respondemos con la cotización.",
+    logo: "logo.jpg",                     // archivo del logo (cuadrado)
+  },
+  whatsapp: "57XXXXXXXXXX",                      // indicativo + número, sin + ni espacios
+  googleSheets: "",                  // enlace /exec de Apps Script ("" = no guardar)
+  colores: { acento: "#c3f21f", textoAcento: "#141414" },  // color del botón principal
+
+  galeria: {
+    titulo: "🚚 Nuestro vehículo",
+    fotos: [                              // ejemplo: { src: "fotos/vehiculo-1.jpg", alt: "Camión de frente" }
+    ],
+  },
+
+  // Vehículos: si hay uno solo, viene marcado y el cliente no tiene que elegir
+  vehiculos: [
+    { nombre: "Camión mediano", descripcion: "Para trasteos pequeños y grandes: muebles, electrodomésticos, apartamentos y casas" },
+  ],
+  modalidades: ["👷 Transporte + 1 ayudante", "👷👷 Transporte + 2 ayudantes"],   // la primera viene marcada
+  opciones: [                             // servicios adicionales (el cliente puede marcar varios)
+    { valor: "Embalaje", texto: "📦 Necesito embalaje" },
+    { valor: "Desarme y armado de muebles", texto: "🔧 Desarmar y armar" },
+  ],
+  pagos: ["Efectivo", "Transferencia", "Tarjeta de crédito"],   // el primero viene marcado
+  elementos: ["Cama sencilla","Cama doble","Camas desarmables","Colchón","Nevera","Lavadora","Estufa","Sofá","Comedor","Escritorio","Closet / armario","Televisor","Cajas","Bolsas","Costales","Sillas Rimax","Mesas Rimax","Moto","Mercancía","Baldosa (m²)","Materiales de construcción"],
+
+  ubicacion: {
+    departamento: "Antioquia",            // departamento que aparece primero y marcado
+    zonaPrincipal: "Medellín y Valle de Aburrá",
+    municipiosPrincipales: ["Medellín","Bello","Itagüí","Envigado","Sabaneta","La Estrella","Caldas","Copacabana","Girardota","Barbosa"],   // salen primero en la lista
+  },
+
+  // Texto de políticas y condiciones (HTML sencillo: <h3>, <p>, <ul><li>, <b>)
+  politicas: `
+    <p>En <b>nuestra empresa</b> nos importa la seguridad de sus pertenencias. Para que su trasteo sea <b>organizado, rápido y seguro</b>, le pedimos tener en cuenta lo siguiente:</p>
+
+    <h3>1. Preparación de sus pertenencias</h3>
+    <ol>
+      <li><b>📦 Empaque resistente.</b> Use cajas de cartón grueso o bolsas de alta densidad. Refuerce el fondo de las cajas con cinta en forma de “H” para que no se abran con el peso.</li>
+      <li><b>🛋️ Protección de muebles.</b> Cubra los muebles con plástico burbuja, cobijas o vinipel para evitar rayones y golpes. Proteja especialmente esquinas y vidrios.</li>
+      <li><b>🚫 Sin elementos sueltos.</b> Todos los artículos deben ir empacados. Los objetos sueltos retrasan el cargue, dificultan el acomodo en el vehículo y pueden dañarse o perderse.</li>
+      <li><b>🏷️ Identificación.</b> Marque cada caja con el espacio al que pertenece (por ejemplo: Cocina) y escriba <b>“FRÁGIL”</b> en letra grande si el contenido es delicado.</li>
+      <li><b>🔩 Tornillería.</b> Al desarmar camas o mesas, guarde los tornillos en una bolsa y péguela con cinta al mismo mueble para facilitar el armado.</li>
+    </ol>
+
+    <h3>2. Electrodomésticos y artículos delicados</h3>
+    <p>Estos elementos deben estar <b>bien empacados y protegidos</b> antes de la llegada de nuestro personal:</p>
+    <ul>
+      <li><b>🧊 Nevera:</b> vacía, desconectada y descongelada desde el día anterior, limpia y seca. Asegure las puertas y bandejas con cinta y cúbrala con cobija, plástico burbuja o vinipel.</li>
+      <li><b>🧺 Lavadora:</b> sin agua, desconectada, con las mangueras y el cable sujetos con cinta. Cúbrala con cobija o vinipel para evitar rayones.</li>
+      <li><b>📺 Televisores:</b> en su caja original o envueltos con cobija gruesa o plástico burbuja, con protección especial en la pantalla. Se transportan siempre en posición vertical.</li>
+      <li><b>🍽️ Artículos delicados</b> (vajilla, vidrios, espejos, cuadros, lámparas y adornos): envueltos uno por uno en papel o plástico burbuja, dentro de cajas firmes y marcadas como <b>“FRÁGIL”</b>.</li>
+    </ul>
+    <p class="policy-note">⚠️ La empresa no se hace responsable por daños en electrodomésticos o artículos delicados que no estén debidamente empacados y protegidos por el cliente.</p>
+
+    <h3>3. Objetos de alto valor</h3>
+    <p>💰 Dinero, joyas, documentos importantes y equipos pequeños (celulares, tablets, portátiles) deben ser transportados <b>personalmente por el cliente</b>.</p>
+
+    <h3>4. Acceso y permisos</h3>
+    <ul>
+      <li>🏢 Los pasillos, escaleras y zonas de cargue deben estar despejados el día del servicio.</li>
+      <li>🛗 Si vive en edificio o conjunto, gestione con anticipación los permisos de la administración y reserve el ascensor de carga.</li>
+    </ul>
+
+    <h3>5. Entrega y revisión</h3>
+    <p>⌚ Al finalizar el servicio, el cliente debe <b>revisar de inmediato</b> sus pertenencias junto con el personal. <b>Una vez el personal logístico se retire, la empresa no se hace responsable por daños, faltantes o reclamaciones posteriores.</b></p>
+
+    <p class="policy-commit">🚛 <b>Nuestro compromiso:</b> cuidar su patrimonio y brindarle un servicio ágil, seguro y eficiente.</p>
+  `,
+};
+/*CONFIG-FIN*/
+
+// Aplica la configuración a la página
+(function aplicarConfig() {
+  const C = CONFIG, el = (id) => document.getElementById(id);
+  const crear = (tag, attrs, html) => { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (html != null) e.innerHTML = html; return e; };
+  document.title = C.empresa.nombre;
+  el("cfgNombre").textContent = C.empresa.nombre;
+  el("cfgEslogan").textContent = C.empresa.eslogan;
+  el("cfgIntro").textContent = C.empresa.intro;
+  el("cfgLogo").src = C.empresa.logo; el("cfgLogo").alt = "Logo de " + C.empresa.nombre;
+  el("favicon").href = C.empresa.logo;
+  el("cfgAcepto").textContent = "He leído y acepto las políticas y condiciones de " + C.empresa.nombre + ".";
+  el("cfgPoliticas").innerHTML = C.politicas;
+  if (C.colores) {
+    document.documentElement.style.setProperty("--accent", C.colores.acento);
+    document.documentElement.style.setProperty("--accent-fg", C.colores.textoAcento);
+  }
+  // Galería
+  const fotos = (C.galeria && C.galeria.fotos) || [];
+  if (!fotos.length) el("cfgGaleria").hidden = true;
+  else {
+    el("cfgGaleriaTitulo").textContent = C.galeria.titulo;
+    fotos.forEach((f, i) => {
+      const b = crear("button", { type: "button", className: "g-item" });
+      b.dataset.i = i; b.setAttribute("aria-label", `Ver foto ${i + 1} de ${fotos.length}`);
+      const img = crear("img", { src: f.src, alt: f.alt || "", loading: i < 2 ? "eager" : "lazy", width: 400, height: 500 });
+      b.appendChild(img); el("gTrack").appendChild(b);
+    });
+  }
+  // Vehículos
+  C.vehiculos.forEach((v) => {
+    const b = crear("button", { type: "button", className: "veh" });
+    b.dataset.v = v.nombre; b.setAttribute("aria-pressed", String(C.vehiculos.length === 1));
+    b.append(crear("b", { textContent: v.nombre }), crear("small", { textContent: v.descripcion || "" }));
+    el("vehicles").appendChild(b);
+  });
+  const chip = (cont, valor, texto, on) => {
+    const b = crear("button", { type: "button", className: "chip", textContent: texto });
+    b.dataset.val = valor; b.setAttribute("aria-pressed", String(!!on)); el(cont).appendChild(b);
+  };
+  C.modalidades.forEach((m, i) => chip("modo", m.replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/, "").trim(), m, i === 0));
+  C.opciones.forEach((o) => chip("extras", o.valor, o.texto, false));
+  C.pagos.forEach((p, i) => chip("pago", p, p, i === 0));
+})();
+
+// ⚙️ CONFIGURA AQUÍ tu número de WhatsApp con indicativo de país, sin + ni espacios. Ej: "573001234567"
+const NUMERO_WHATSAPP = CONFIG.whatsapp; // 324 677 9520
+// ⚙️ Enlace de la aplicación web de Google Apps Script (termina en /exec). Vacío = no se guarda nada.
+const URL_GOOGLE_SHEETS = CONFIG.googleSheets;
+
+// ───────── Ubicaciones: departamento → municipio → barrio ─────────
+const OTRO = "__otro__";
+const MEDELLIN = {
+  "Comuna 1 · Popular": ["Santo Domingo Savio","Popular","Granizal","Moscú","Villa Guadalupe","San Pablo","La Esperanza","El Compromiso","La Avanzada","Carpinelo"],
+  "Comuna 2 · Santa Cruz": ["Santa Cruz","La Isla","El Playón de los Comuneros","Pablo VI","La Frontera","La Francia","Andalucía","Villa del Socorro","Villa Niza","La Rosa"],
+  "Comuna 3 · Manrique": ["Manrique Central","Manrique Oriental","La Salle","Las Granjas","Campo Valdés","El Raizal","Versalles","La Cruz","Santa Inés","El Pomar","San José La Cima","Balcones del Jardín"],
+  "Comuna 4 · Aranjuez": ["Aranjuez","Berlín","San Isidro","Palermo","Bermejal - Los Álamos","Moravia","Sevilla","San Pedro","Las Esmeraldas","La Piñuela","Brasilia","Miranda"],
+  "Comuna 5 · Castilla": ["Castilla","Toscana","Héctor Abad Gómez","Florencia","Tejelo","Boyacá","Belalcázar","Girardot","Tricentenario","Francisco Antonio Zea","Alfonso López","Caribe","Las Brisas","Plaza de Ferias"],
+  "Comuna 6 · Doce de Octubre": ["Doce de Octubre","Santander","Pedregal","San Martín de Porres","Kennedy","Picacho","Picachito","Mirador del Doce","El Triunfo"],
+  "Comuna 7 · Robledo": ["Robledo","Bello Horizonte","Villa Flora","Palenque","Cucaracho","Fuente Clara","Santa Margarita","Olaya Herrera","Pajarito","Monteclaro","López de Mesa","El Diamante","Aures","Altamira","Córdoba","La Pilarica","Facultad de Minas"],
+  "Comuna 8 · Villa Hermosa": ["Villa Hermosa","La Mansión","San Miguel","La Ladera","Llanaditas","Los Mangos","Enciso","Sucre","El Pinal","Trece de Noviembre","La Libertad","Villatina","San Antonio","Las Estancias","Villa Turbay","La Sierra"],
+  "Comuna 9 · Buenos Aires": ["Buenos Aires","Juan Pablo II","Barrios de Jesús","Bomboná","Los Cerros - El Vergel","Alejandro Echavarría","Caicedo","Miraflores","Cataluña","La Milagrosa","Gerona","El Salvador","Loreto","Asomadera","Ocho de Marzo"],
+  "Comuna 10 · La Candelaria (Centro)": ["Centro","La Candelaria","Prado","Jesús Nazareno","El Chagualo","Estación Villa","San Benito","Guayaquil","Corazón de Jesús (Barrio Triste)","Calle Nueva","Perpetuo Socorro","Colón","Las Palmas","Boston","Los Ángeles","Villa Nueva","San Diego"],
+  "Comuna 11 · Laureles - Estadio": ["Laureles","Estadio","Carlos E. Restrepo","Suramericana","Naranjal","San Joaquín","Los Conquistadores","Bolivariana","Las Acacias","La Castellana","Lorena","El Velódromo","Florida Nueva","Los Colores","Cuarta Brigada"],
+  "Comuna 12 · La América": ["La América","Santa Mónica","Calasanz","Ferrini","La Floresta","Santa Lucía","Simón Bolívar","Santa Teresita","Los Pinos","El Danubio","Campo Alegre"],
+  "Comuna 13 · San Javier": ["San Javier","Veinte de Julio","El Salado","Nuevos Conquistadores","Las Independencias","Eduardo Santos","Betania","El Corazón","Belencito","Antonio Nariño","Juan XXIII","La Pradera","Los Alcázares","Metropolitano"],
+  "Comuna 14 · El Poblado": ["El Poblado","Manila","Astorga","Patio Bonito","Lalinde","Las Lomas","Altos del Poblado","El Tesoro","Los Naranjos","Los Balsos","San Lucas","El Castillo","Alejandría","La Florida","Villa Carlota","Castropol","Provenza","Ciudad del Río","La Aguacatala","Santa María de los Ángeles"],
+  "Comuna 15 · Guayabal": ["Guayabal","Trinidad","Santa Fe","Campo Amor","Cristo Rey","La Colina","Tenche","Noel","Shellmar"],
+  "Comuna 16 · Belén": ["Belén","Belén Rosales","Fátima","Los Alpes","La Gloria","Las Playas","Diego Echavarría","La Mota","Rodeo Alto","Loma de los Bernal","Las Violetas","Granada","San Bernardo","Nueva Villa de Aburrá","Zafra","Miravalle","El Rincón","La Hondonada"],
+  "Corregimientos": ["San Antonio de Prado","San Cristóbal","Altavista","Santa Elena","San Sebastián de Palmitas"],
+};
+// Departamentos y municipios de Colombia
+const DEPTOS = {"Amazonas":["Leticia","Puerto Nariño"],"Antioquia":["Abejorral","Abriaquí","Alejandría","Amagá","Amalfi","Andes","Angelópolis","Angostura","Anorí","Anzá","Apartadó","Arboletes","Argelia","Armenia","Barbosa","Bello","Belmira","Betania","Betulia","Briceño","Buriticá","Cáceres","Caicedo","Caldas","Campamento","Cañasgordas","Caracolí","Caramanta","Carepa","Carolina del Príncipe","Caucasia","Chigorodó","Cisneros","Ciudad Bolívar","Cocorná","Concepción","Concordia","Copacabana","Dabeiba","Donmatías","Ebéjico","El Bagre","El Carmen de Viboral","El Peñol","El Retiro","El Santuario","Entrerríos","Envigado","Fredonia","Frontino","Giraldo","Girardota","Gómez Plata","Granada","Guadalupe","Guarne","Guatapé","Heliconia","Hispania","Itagüí","Ituango","Jardín","Jericó","La Ceja","La Estrella","La Pintada","La Unión","Liborina","Maceo","Marinilla","Medellín","Montebello","Murindó","Mutatá","Nariño","Nechí","Necoclí","Olaya","Peque","Pueblorrico","Puerto Berrío","Puerto Nare","Puerto Triunfo","Remedios","Rionegro","Sabanalarga","Sabaneta","Salgar","San Andrés de Cuerquia","San Carlos","San Francisco","San Jerónimo","San José de la Montaña","San Juan de Urabá","San Luis","San Pedro de Urabá","San Pedro de los Milagros","San Rafael","San Roque","San Vicente","Santa Bárbara","Santa Fe de Antioquia","Santa Rosa de Osos","Santo Domingo","Segovia","Sonsón","Sopetrán","Támesis","Tarazá","Tarso","Titiribí","Toledo","Turbo","Uramita","Urrao","Valdivia","Valparaíso","Vegachí","Venecia","Vigía del Fuerte","Yalí","Yarumal","Yolombó","Yondó","Zaragoza"],"Arauca":["Arauca","Arauquita","Cravo Norte","Fortul","Puerto Rondón","Saravena","Tame"],"Atlántico":["Baranoa","Barranquilla","Campo de la Cruz","Candelaria","Galapa","Juan de Acosta","Luruaco","Malambo","Manatí","Palmar de Varela","Piojó","Polonuevo","Ponedera","Puerto Colombia","Repelón","Sabanagrande","Sabanalarga","Santa Lucía","Santo Tomás","Soledad","Suán","Tubará","Usiacurí"],"Bogotá D.C.":["Bogotá"],"Bolívar":["Achí","Altos del Rosario","Arenal","Arjona","Arroyohondo","Barranco de Loba","Brazuelo de Papayal","Calamar","Cantagallo","Cartagena de Indias","Cicuco","Clemencia","Córdoba","El Carmen de Bolívar","El Guamo","El Peñón","Hatillo de Loba","Magangué","Mahates","Margarita","María la Baja","Mompós","Montecristo","Morales","Norosí","Pinillos","Regidor","Río Viejo","San Cristóbal","San Estanislao","San Fernando","San Jacinto del Cauca","San Jacinto","San Juan Nepomuceno","San Martín de Loba","San Pablo","Santa Catalina","Santa Rosa","Santa Rosa del Sur","Simití","Soplaviento","Talaigua Nuevo","Tiquisio","Turbaco","Turbaná","Villanueva","Zambrano"],"Boyacá":["Almeida","Aquitania","Arcabuco","Belén","Berbeo","Betéitiva","Boavita","Boyacá","Briceño","Buenavista","Busbanzá","Caldas","Campohermoso","Cerinza","Chinavita","Chiquinquirá","Chíquiza","Chiscas","Chita","Chitaraque","Chivatá","Chivor","Ciénega","Cómbita","Coper","Corrales","Covarachía","Cubará","Cucaita","Cuítiva","Duitama","El Cocuy","El Espino","Firavitoba","Floresta","Gachantivá","Gámeza","Garagoa","Guacamayas","Guateque","Guayatá","Güicán","Iza","Jenesano","Jericó","La Capilla","La Uvita","La Victoria","Labranzagrande","Macanal","Maripí","Miraflores","Mongua","Monguí","Moniquirá","Motavita","Muzo","Nobsa","Nuevo Colón","Oicatá","Otanche","Pachavita","Páez","Paipa","Pajarito","Panqueba","Pauna","Paya","Paz del Río","Pesca","Pisba","Puerto Boyacá","Quípama","Ramiriquí","Ráquira","Rondón","Saboyá","Sáchica","Samacá","San Eduardo","San José de Pare","San Luis de Gaceno","San Mateo","San Miguel de Sema","San Pablo de Borbur","Santa María","Santa Rosa de Viterbo","Santa Sofía","Santana","Sativanorte","Sativasur","Siachoque","Soatá","Socha","Socotá","Sogamoso","Somondoco","Sora","Soracá","Sotaquirá","Susacón","Sutamarchán","Sutatenza","Tasco","Tenza","Tibaná","Tibasosa","Tinjacá","Tipacoque","Toca","Togüí","Tópaga","Tota","Tunja","Tununguá","Turmequé","Tuta","Tutazá","Úmbita","Ventaquemada","Villa de Leyva","Viracachá","Zetaquira"],"Caldas":["Aguadas","Anserma","Aranzazu","Belalcázar","Chinchiná","Filadelfia","La Dorada","La Merced","Manizales","Manzanares","Marmato","Marquetalia","Marulanda","Neira","Norcasia","Pácora","Palestina","Pensilvania","Riosucio","Risaralda","Salamina","Samaná","San José","Supía","Victoria","Villamaría","Viterbo"],"Caquetá":["Albania","Belén de los Andaquíes","Cartagena del Chairá","Curillo","El Doncello","El Paujil","Florencia","La Montañita","Milán","Morelia","Puerto Rico","San José del Fragua","San Vicente del Caguán","Solano","Solita","Valparaíso"],"Casanare":["Aguazul","Chámeza","Hato Corozal","La Salina","Maní","Monterrey","Nunchía","Orocué","Paz de Ariporo","Pore","Recetor","Sabanalarga","Sácama","San Luis de Palenque","Támara","Tauramena","Trinidad","Villanueva","Yopal"],"Cauca":["Almaguer","Argelia","Balboa","Bolívar","Buenos Aires","Cajibío","Caldono","Caloto","Corinto","El Tambo","Florencia","Guachené","Guapí","Inzá","Jambaló","La Sierra","La Vega","López de Micay","Mercaderes","Miranda","Morales","Padilla","Páez","Patía","Piamonte","Piendamó","Popayán","Puerto Tejada","Puracé","Rosas","San Sebastián","Santa Rosa","Santander de Quilichao","Silvia","Sotará","Suárez","Sucre","Timbío","Timbiquí","Toribío","Totoró","Villa Rica"],"Cesar":["Aguachica","Agustín Codazzi","Astrea","Becerril","Bosconia","Chimichagua","Chiriguaná","Curumaní","El Copey","El Paso","Gamarra","González","La Gloria (Cesar)","La Jagua de Ibirico","La Paz","Manaure Balcón del Cesar","Pailitas","Pelaya","Pueblo Bello","Río de Oro","San Alberto","San Diego","San Martín","Tamalameque","Valledupar"],"Chocó":["Acandí","Alto Baudó","Bagadó","Bahía Solano","Bajo Baudó","Bojayá","Cantón de San Pablo","Cértegui","Condoto","El Atrato","El Carmen de Atrato","El Carmen del Darién","Istmina","Juradó","Litoral de San Juan","Lloró","Medio Atrato","Medio Baudó","Medio San Juan","Nóvita","Nuquí","Quibdó","Río Iró","Río Quito","Riosucio","San José del Palmar","Sipí","Tadó","Unión Panamericana","Unguía"],"Córdoba":["Ayapel","Buenavista","Canalete","Cereté","Chimá","Chinú","Ciénaga de Oro","Cotorra","La Apartada","Lorica","Los Córdobas","Momil","Montelíbano","Montería","Moñitos","Planeta Rica","Pueblo Nuevo","Puerto Escondido","Puerto Libertador","Purísima","Sahagún","San Andrés de Sotavento","San Antero","San Bernardo del Viento","San Carlos","San José de Uré","San Pelayo","Tierralta","Tuchín","Valencia"],"Cundinamarca":["Agua de Dios","Albán","Anapoima","Anolaima","Apulo","Arbeláez","Beltrán","Bituima","Bojacá","Cabrera","Cachipay","Cajicá","Caparrapí","Cáqueza","Carmen de Carupa","Chaguaní","Chía","Chipaque","Choachí","Chocontá","Cogua","Cota","Cucunubá","El Colegio","El Peñón","El Rosal","Facatativá","Fómeque","Fosca","Funza","Fúquene","Fusagasugá","Gachalá","Gachancipá","Gachetá","Gama","Girardot","Granada","Guachetá","Guaduas","Guasca","Guataquí","Guatavita","Guayabal de Síquima","Guayabetal","Gutiérrez","Jerusalén","Junín","La Calera","La Mesa","La Palma","La Peña","La Vega","Lenguazaque","Machetá","Madrid","Manta","Medina","Mosquera","Nariño","Nemocón","Nilo","Nimaima","Nocaima","Pacho","Paime","Pandi","Paratebueno","Pasca","Puerto Salgar","Pulí","Quebradanegra","Quetame","Quipile","Ricaurte","San Antonio del Tequendama","San Bernardo","San Cayetano","San Francisco","San Juan de Rioseco","Sasaima","Sesquilé","Sibaté","Silvania","Simijaca","Soacha","Sopó","Subachoque","Suesca","Supatá","Susa","Sutatausa","Tabio","Tausa","Tena","Tenjo","Tibacuy","Tibirita","Tocaima","Tocancipá","Topaipí","Ubalá","Ubaque","Ubaté","Une","Útica","Venecia","Vergara","Vianí","Villagómez","Villapinzón","Villeta","Viotá","Yacopí","Zipacón","Zipaquirá"],"Guainía":["Inírida"],"Guaviare":["Calamar","El Retorno","Miraflores","San José del Guaviare"],"Huila":["Acevedo","Agrado","Aipe","Algeciras","Altamira","Baraya","Campoalegre","Colombia","El Pital","Elías","Garzón","Gigante","Guadalupe","Hobo","Íquira","Isnos","La Argentina","La Plata","Nátaga","Neiva","Oporapa","Paicol","Palermo","Palestina","Pitalito","Rivera","Saladoblanco","San Agustín","Santa María","Suaza","Tarqui","Tello","Teruel","Tesalia","Timaná","Villavieja","Yaguará"],"La Guajira":["Albania","Barrancas","Dibulla","Distracción","El Molino","Fonseca","Hatonuevo","La Jagua del Pilar","Maicao","Manaure","Riohacha","San Juan del Cesar","Uribia","Urumita","Villanueva"],"Magdalena":["Algarrobo","Aracataca","Ariguaní","Cerro de San Antonio","Chibolo","Chibolo","Ciénaga","Concordia","El Banco","El Piñón","El Retén","Fundación","Guamal","Nueva Granada","Pedraza","Pijiño del Carmen","Pivijay","Plato","Pueblo Viejo","Remolino","Sabanas de San Ángel","Salamina","San Sebastián de Buenavista","San Zenón","Santa Ana","Santa Bárbara de Pinto","Santa Marta","Sitionuevo","Tenerife","Zapayán","Zona Bananera"],"Meta":["Acacías","Barranca de Upía","Cabuyaro","Castilla la Nueva","Cubarral","Cumaral","El Calvario","El Castillo","El Dorado","Fuente de Oro","Granada","Guamal","La Macarena","La Uribe","Lejanías","Mapiripán","Mesetas","Puerto Concordia","Puerto Gaitán","Puerto Lleras","Puerto López","Puerto Rico","Restrepo","San Carlos de Guaroa","San Juan de Arama","San Juanito","San Martín","Villavicencio","Vista Hermosa"],"Nariño":["Aldana","Ancuyá","Arboleda","Barbacoas","Belén","Buesaco","Chachagüí","Colón","Consacá","Contadero","Córdoba","Cuaspud","Cumbal","Cumbitara","El Charco","El Peñol","El Rosario","El Tablón","El Tambo","Francisco Pizarro","Funes","Guachucal","Guaitarilla","Gualmatán","Iles","Imués","Ipiales","La Cruz","La Florida","La Llanada","La Tola","La Unión","Leiva","Linares","Los Andes","Magüí Payán","Mallama","Mosquera","Nariño","Olaya Herrera","Ospina","Pasto","Policarpa","Potosí","Providencia","Puerres","Pupiales","Ricaurte","Roberto Payán","Samaniego","San Bernardo","San José de Albán","San Lorenzo","San Pablo","San Pedro de Cartago","Sandoná","Santa Bárbara","Santacruz","Sapuyes","Taminango","Tangua","Tumaco","Túquerres","Yacuanquer"],"Norte de Santander":["Ábrego","Arboledas","Bochalema","Bucarasica","Cáchira","Cácota","Chinácota","Chitagá","Convención","Cúcuta","Cucutilla","Duranía","El Carmen","El Tarra","El Zulia","Gramalote","Hacarí","Herrán","La Esperanza","La Playa de Belén","Labateca","Los Patios","Lourdes","Mutiscua","Ocaña","Pamplona","Pamplonita","Puerto Santander","Ragonvalia","Salazar de Las Palmas","San Calixto","San Cayetano","Santiago","Santo Domingo de Silos","Sardinata","Teorama","Tibú","Toledo","Villa Caro","Villa del Rosario"],"Putumayo":["Colón","Mocoa","Orito","Puerto Asís","Puerto Caicedo","Puerto Guzmán","Puerto Leguízamo","San Francisco","San Miguel","Santiago","Sibundoy","Valle del Guamuez","Villagarzón"],"Quindío":["Armenia","Buenavista","Calarcá","Circasia","Córdoba","Filandia","Génova","La Tebaida","Montenegro","Pijao","Quimbaya","Salento"],"Risaralda":["Apía","Balboa","Belén de Umbría","Dosquebradas","Guática","La Celia","La Virginia","Marsella","Mistrató","Pereira","Pueblo Rico","Quinchía","Santa Rosa de Cabal","Santuario"],"San Andrés y Providencia":["Providencia y Santa Catalina Islas","San Andrés"],"Santander":["Aguada","Albania","Aratoca","Barbosa","Barichara","Barrancabermeja","Betulia","Bolívar","Bucaramanga","Cabrera","California","Capitanejo","Carcasí","Cepitá","Cerrito","Charalá","Charta","Chima","Chipatá","Cimitarra","Concepción","Confines","Contratación","Coromoro","Curití","El Carmen de Chucurí","El Guacamayo","El Peñón","El Playón","El Socorro","Encino","Enciso","Florián","Floridablanca","Galán","Gámbita","Girón","Guaca","Guadalupe","Guapotá","Guavatá","Güepsa","Hato","Jesús María","Jordán","La Belleza","La Paz","Landázuri","Lebrija","Los Santos","Macaravita","Málaga","Matanza","Mogotes","Molagavita","Ocamonte","Oiba","Onzaga","Palmar","Palmas del Socorro","Páramo","Piedecuesta","Pinchote","Puente Nacional","Puerto Parra","Puerto Wilches","Rionegro","Sabana de Torres","San Andrés","San Benito","San Gil","San Joaquín","San José de Miranda","San Miguel","San Vicente de Chucurí","Santa Bárbara","Santa Helena del Opón","Simacota","Suaita","Sucre","Suratá","Tona","Valle de San José","Vélez","Vetas","Villanueva","Zapatoca"],"Sucre":["Buenavista","Caimito","Chalán","Colosó","Corozal","Coveñas","El Roble","Galeras","Guaranda","La Unión","Los Palmitos","Majagual","Morroa","Ovejas","Sampués","San Antonio de Palmito","San Benito Abad","San Juan de Betulia","San Marcos","San Onofre","San Pedro","Sincé","Sincelejo","Sucre","Tolú","Tolú Viejo"],"Tolima":["Alpujarra","Alvarado","Ambalema","Anzoátegui","Armero","Ataco","Cajamarca","Carmen de Apicalá","Casabianca","Chaparral","Coello","Coyaima","Cunday","Dolores","El Espinal","Falán","Flandes","Fresno","Guamo","Herveo","Honda","Ibagué","Icononzo","Lérida","Líbano","Mariquita","Melgar","Murillo","Natagaima","Ortega","Palocabildo","Piedras","Planadas","Prado","Purificación","Rioblanco","Roncesvalles","Rovira","Saldaña","San Antonio","San Luis","Santa Isabel","Suárez","Valle de San Juan","Venadillo","Villahermosa","Villarrica"],"Valle del Cauca":["Alcalá","Andalucía","Ansermanuevo","Argelia","Bolívar","Buenaventura","Buga","Bugalagrande","Caicedonia","Cali","Calima","Candelaria","Cartago","Dagua","El Águila","El Cairo","El Cerrito","El Dovio","Florida","Ginebra","Guacarí","Jamundí","La Cumbre","La Unión","La Victoria","Obando","Palmira","Pradera","Restrepo","Riofrío","Roldanillo","San Pedro","Sevilla","Toro","Trujillo","Tuluá","Ulloa","Versalles","Vijes","Yotoco","Yumbo","Zarzal"],"Vaupés":["Carurú","Mitú","Taraira"],"Vichada":["Cumaribo","La Primavera","Puerto Carreño","Santa Rosalía"]};
+// Barrios conocidos por municipio (clave "Departamento|Municipio"). Donde no hay lista, el cliente lo escribe.
+const BARRIOS = {
+  "Antioquia|Medellín": MEDELLIN,
+  "Antioquia|Bello": ["Centro","Niquía","Cabañas","Cabañitas","París","Zamora","La Madera","Santa Ana","Suárez","Pérez","Fontidueño","Manchester","Guasimalito","Navarra","La Gabriela","Hato Viejo","Trapiche","Bellavista"],
+  "Antioquia|Itagüí": ["Centro","Santa María","Ditaires","San Pío X","Simón Bolívar","Suramérica","La Gloria","San Gabriel","Calatrava","Los Naranjos","Las Mercedes","Yarumito","El Rosario","Ferrara","San Francisco","Pilsen"],
+  "Antioquia|Envigado": ["Zona Centro","El Portal","Alcalá","La Magnolia","Las Vegas","Zúñiga","Bosques de Zúñiga","El Esmeraldal","Loma del Atravesado","Las Antillas","San Marcos","La Paz","Obrero","Mesa","Las Flores","Uribe Ángel","Otraparte","La Sebastiana","El Chingüí","Villagrande","Pontevedra"],
+  "Antioquia|Sabaneta": ["Centro","Aliadas del Sur","Calle Larga","Entreamigos","Holanda","Las Casitas","Mayorca","Prados de Sabaneta","Restrepo Naranjo","San Joaquín","Virgen del Carmen","Vegas de La Doctora","María Auxiliadora","Loma de San José","Cañaveralejo","Las Lomitas"],
+  "Antioquia|La Estrella": ["Centro","La Tablaza","Pueblo Viejo","Ancón Sur","Bellavista","Chile","Juan XXIII","La Ferrería","Monterrey","Suramérica","San Agustín","Sierra Morena","Toledo"],
+  "Antioquia|Caldas": ["Centro","La Inmaculada","Andalucía","Bellavista","Fundadores","La Planta","Mandalay","Olaya Herrera","La Valeria","La Raya"],
+  "Antioquia|Copacabana": ["Centro","Machado","Las Vegas","Yarumito","Fátima","Pedregal","Simón Bolívar","El Tablazo","Villanueva","Portachuelo"],
+  "Antioquia|Girardota": ["Centro","El Paraíso","Guayacanes","San José","Aurelio Mejía","El Llano","Juan XXIII"],
+  "Antioquia|Rionegro": ["Centro","San Antonio de Pereira","El Porvenir","Alto del Medio","Llanogrande","Cuatro Esquinas","Gualanday","Barro Blanco","Fontibón","Belchite","Abreo","Juan Antonio Murillo","Galicia","Sector aeropuerto JMC"],
+};
+const DEP_DEFECTO = CONFIG.ubicacion.departamento;
+const VALLE_ABURRA = CONFIG.ubicacion.municipiosPrincipales;
+const ACCESO = ["Escaleras","Ascensor"];
+
+const opt = (value, text = value) => { const o = document.createElement("option"); o.value = value; o.textContent = text; return o; };
+const otroOpt = (txt) => opt(OTRO, txt);
+
+function fieldHTML(id, label, control, err, req = true) {
+  return `<div class="field" ${req ? "data-req" : ""} id="f-${id}"><label for="${id}">${label}</label>${control}${err ? `<span class="err-msg">${err}</span>` : ""}</div>`;
+}
+
+function buildStop(p, nombre) {
+  const box = $("stop-" + p);
+  box.innerHTML =
+    (p === "o" || p === "d" ? `<button type="button" class="geo-big" id="${p}Aqui"><span>📍 Usar mi ubicación actual</span><small>Si estás en el lugar de ${p === "o" ? "recogida" : "entrega"}, toca aquí y listo</small></button>` : "") +
+    fieldHTML(`${p}Dep`, "Departamento", `<select id="${p}Dep"></select>`, "Elige el departamento.") +
+    fieldHTML(`${p}Mun`, "Municipio", `<select id="${p}Mun"></select>`, "Elige el municipio.") +
+    fieldHTML(`${p}MunOtro`, "¿Cuál municipio?", `<input id="${p}MunOtro" placeholder="Escribe el municipio">`, "Escribe el municipio.") +
+    fieldHTML(`${p}Bar`, "Barrio o sector", `<select id="${p}Bar"></select>`, "Elige el barrio o sector.") +
+    fieldHTML(`${p}BarOtro`, "Barrio, sector o vereda", `<input id="${p}BarOtro" placeholder="Escribe el barrio, sector o vereda">`, "Escribe el barrio, sector o vereda.") +
+    fieldHTML(`${p}Dir`, `Dirección de ${nombre}`, `<input id="${p}Dir" placeholder="${p === "o" ? "Ej. Cra 70 # 30-45, apto 302" : "Ej. Cl 10 Sur # 43-20, casa 5"}">`, `Escribe la dirección de ${nombre}. Si no la sabes, escribe un punto de referencia.`) +
+    `<div class="mapbox">
+      <button type="button" class="chip map-open" id="${p}MapBtn" aria-expanded="false">🗺️ Marcar en el mapa <small style="font-weight:500;opacity:.7">(opcional)</small></button>
+      <div class="mapbox" id="${p}MapWrap" hidden>
+        <div class="map" id="${p}Map" role="application" aria-label="Mapa para marcar la ubicación"></div>
+        <p class="map-hint" id="${p}MapHint">Toca el mapa o arrastra el pin hasta el lugar exacto.</p>
+        <div class="map-actions">
+          <button type="button" class="chip" id="${p}Geo">📍 Usar mi ubicación</button>
+          <button type="button" class="chip" id="${p}Find">🔎 Buscar mi dirección</button>
+          <button type="button" class="chip" id="${p}Clear">Quitar punto</button>
+        </div>
+        <details class="gm" id="${p}Gm">
+          <summary>¿Prefieres Google Maps?</summary>
+          <ol>
+            <li>Toca <a href="https://www.google.com/maps" target="_blank" rel="noopener">Abrir Google Maps ↗</a> y busca el lugar.</li>
+            <li>Mantén presionado el punto exacto y toca <b>Compartir</b> → <b>Copiar</b>.</li>
+            <li>Vuelve aquí y pega el enlace abajo.</li>
+          </ol>
+          <input id="${p}Link" inputmode="url" autocomplete="off" placeholder="Pega aquí el enlace de Google Maps">
+        </details>
+      </div>
+      <p class="map-status" id="${p}MapStatus" role="status"></p>
+    </div>` +
+    `<div class="row">` +
+      fieldHTML(`${p}PisoNum`, "🏢 Piso", `<input id="${p}PisoNum" inputmode="numeric" maxlength="3" placeholder="Ej. 1">`, "Escribe el número del piso.") +
+      fieldHTML(`${p}Piso`, "Acceso", `<select id="${p}Piso"></select>`, "", false) +
+    `</div>`;
+
+  const dep = $(p + "Dep"), mun = $(p + "Mun"), bar = $(p + "Bar");
+  dep.append(opt("", "Elige el departamento"));
+  dep.append(opt(DEP_DEFECTO));
+  const gDep = document.createElement("optgroup"); gDep.label = "Otros departamentos";
+  Object.keys(DEPTOS).filter((d) => d !== DEP_DEFECTO).forEach((d) => gDep.append(opt(d)));
+  dep.append(gDep);
+  dep.value = DEP_DEFECTO;
+  ACCESO.forEach((a) => $(p + "Piso").append(opt(a)));
+
+  const show = (id, on) => { const f = $("f-" + id); f.hidden = !on; if (!on) f.classList.remove("error"); };
+
+  function fillMun() {
+    mun.innerHTML = "";
+    mun.append(opt("", dep.value ? "Elige el municipio" : "Primero elige el departamento"));
+    const todos = DEPTOS[dep.value] || [];
+    if (dep.value === DEP_DEFECTO) {
+      // Primero Medellín y el Valle de Aburrá, luego el resto de Antioquia
+      const gV = document.createElement("optgroup"); gV.label = CONFIG.ubicacion.zonaPrincipal;
+      VALLE_ABURRA.forEach((m) => gV.append(opt(m)));
+      const gR = document.createElement("optgroup"); gR.label = "Resto de Antioquia";
+      todos.filter((m) => !VALLE_ABURRA.includes(m)).forEach((m) => gR.append(opt(m)));
+      mun.append(gV, gR);
+    } else {
+      todos.forEach((m) => mun.append(opt(m)));
+    }
+    if (dep.value) mun.append(otroOpt("✏️ No lo encuentro (escribirlo)"));
+  }
+  function fillBar() {
+    bar.innerHTML = "";
+    const list = BARRIOS[dep.value + "|" + mun.value];
+    bar.append(opt("", "Elige el barrio o sector"));
+    bar.append(otroOpt("✏️ Otro / no lo encuentro (escribirlo)"));
+    if (Array.isArray(list)) list.forEach((b) => bar.append(opt(b)));
+    else if (list) for (const [comuna, barrios] of Object.entries(list)) {
+      const g = document.createElement("optgroup"); g.label = comuna;
+      barrios.forEach((b) => { const o = opt(b); o.dataset.comuna = comuna; g.append(o); });
+      bar.append(g);
+    }
+  }
+  function sync() {
+    show(`${p}MunOtro`, mun.value === OTRO);
+    const hasList = !!BARRIOS[dep.value + "|" + mun.value];
+    show(`${p}Bar`, hasList);
+    show(`${p}BarOtro`, !hasList || bar.value === OTRO);
+  }
+  dep.addEventListener("change", () => { fillMun(); fillBar(); sync(); });
+  mun.addEventListener("change", () => { fillBar(); sync(); });
+  bar.addEventListener("change", sync);
+  $(p + "Piso").addEventListener("change", sync);
+  $(p + "PisoNum").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, ""); });
+  fillMun(); fillBar(); sync();
+  wireMap(p);
+  if (p === "o" || p === "d") {
+    $(p + "Geo").hidden = true; // ya está el botón grande "Usar mi ubicación actual"
+    $(p + "Aqui").addEventListener("click", () => {
+      // Abre el mapa (si estaba cerrado) y pide la ubicación del celular
+      if ($(p + "MapWrap").hidden) { $(p + "MapWrap").hidden = false; $(p + "MapBtn").setAttribute("aria-expanded", "true"); initMap(p); }
+      $(p + "Geo").click();
+      $(p + "MapStatus").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+}
+
+// ───────── Mapa (Leaflet + OpenStreetMap) ─────────
+const MAP_CENTER = [6.2442, -75.5812]; // Medellín
+const coords = {}, maps = {};
+function mapStatus(p, text, cls = "") { const el = $(p + "MapStatus"); el.textContent = text; el.className = "map-status " + cls; }
+function mapFail(p) {
+  $(p + "Map").hidden = true; $(p + "MapHint").hidden = true;
+  $(p + "Geo").hidden = true; $(p + "Find").hidden = true; $(p + "Clear").hidden = true;
+  $(p + "Gm").open = true;
+  mapStatus(p, "El mapa no carga en esta página. Usa Google Maps y pega el enlace.", "warn");
+}
+function initMap(p) {
+  if (maps[p]) { maps[p].map.invalidateSize(); return; }
+  if (!window.L) { mapFail(p); return; }
+  const map = L.map(p + "Map", { zoomControl: true, attributionControl: true }).setView(MAP_CENTER, 13);
+  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+  let loaded = 0, errors = 0;
+  tiles.on("tileload", () => loaded++);
+  tiles.on("tileerror", () => { if (++errors >= 4 && loaded === 0) mapFail(p); });
+  const icon = L.divIcon({ className: "pin-wrap", html: '<div class="pin"></div>', iconSize: [30, 42], iconAnchor: [15, 40] });
+  const marker = L.marker(MAP_CENTER, { draggable: true, icon });
+  map.on("click", (e) => setPoint(p, e.latlng));
+  marker.on("dragend", () => setPoint(p, marker.getLatLng()));
+  maps[p] = { map, marker };
+}
+const revTimers = {};
+function setPoint(p, ll, zoom) {
+  const m = maps[p];
+  coords[p] = { lat: ll.lat, lng: ll.lng };
+  if (m) { m.marker.setLatLng(ll).addTo(m.map); if (zoom) m.map.setView(ll, zoom); }
+  mapStatus(p, `✅ Punto marcado (${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)})`, "ok");
+  update();
+  clearTimeout(revTimers[p]);
+  revTimers[p] = setTimeout(() => autollenar(p, ll), 900);
+}
+// Con el punto del mapa, intenta llenar solo los campos vacíos (departamento, municipio, barrio, dirección)
+const sinTildes = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+async function autollenar(p, ll) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat=${ll.lat}&lon=${ll.lng}`, { headers: { "Accept-Language": "es" } });
+    const a = (await r.json()).address || {};
+    if (!coords[p] || coords[p].lat !== ll.lat) return; // el punto cambió mientras tanto
+    const dep = $(p + "Dep"), mun = $(p + "Mun"), bar = $(p + "Bar");
+    const estado = sinTildes(a.state);
+    const depKey = Object.keys(DEPTOS).find((d) => estado && (sinTildes(d) === estado || estado.includes(sinTildes(d)) || (d.startsWith("Bogot") && estado.includes("bogota"))));
+    if (depKey && dep.value !== depKey && !mun.value) { dep.value = depKey; dep.dispatchEvent(new Event("change")); }
+    const nombreMun = a.city || a.town || a.village || a.municipality || "";
+    if (!mun.value && nombreMun) {
+      const opt = [...mun.options].find((o) => o.value && o.value !== OTRO && sinTildes(o.value) === sinTildes(nombreMun));
+      if (opt) { mun.value = opt.value; mun.dispatchEvent(new Event("change")); }
+    }
+    const nombreBar = a.neighbourhood || a.suburb || a.quarter || a.hamlet || "";
+    if (nombreBar && !$("f-" + p + "Bar").hidden && !bar.value) {
+      const opt = [...bar.options].find((o) => o.value && o.value !== OTRO && sinTildes(o.value) === sinTildes(nombreBar));
+      if (opt) bar.value = opt.value;
+      else { bar.value = OTRO; $(p + "BarOtro").value = nombreBar; }
+      bar.dispatchEvent(new Event("change"));
+    }
+    if (nombreBar && $("f-" + p + "Bar").hidden && !v(p + "BarOtro")) $(p + "BarOtro").value = nombreBar;
+    if (!v(p + "Dir") && a.road) $(p + "Dir").value = a.road + (a.house_number ? " # " + a.house_number : "") + " (aprox. según el mapa)";
+    update();
+  } catch (_) { /* sin servicio: los campos quedan opcionales */ }
+}
+function clearPoint(p) {
+  delete coords[p];
+  if (maps[p]) maps[p].marker.remove();
+  mapStatus(p, "");
+  update();
+}
+function wireMap(p) {
+  $(p + "MapBtn").addEventListener("click", () => {
+    const wrap = $(p + "MapWrap"), open = wrap.hidden;
+    wrap.hidden = !open;
+    $(p + "MapBtn").setAttribute("aria-expanded", String(open));
+    if (open) setTimeout(() => initMap(p), 30);
+  });
+  $(p + "Clear").addEventListener("click", () => clearPoint(p));
+  $(p + "Geo").addEventListener("click", () => {
+    if (!navigator.geolocation) { mapStatus(p, "Tu celular no permite compartir la ubicación aquí. Toca el mapa para marcar el punto.", "warn"); return; }
+    mapStatus(p, "Buscando tu ubicación…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setPoint(p, { lat: pos.coords.latitude, lng: pos.coords.longitude }, 17),
+      () => mapStatus(p, "No pudimos obtener tu ubicación. Activa el GPS y da permiso, o toca el mapa para marcar el punto.", "warn"),
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  });
+  $(p + "Find").addEventListener("click", async () => {
+    const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
+    const q = [v(p + "Dir"), mun, $(p + "Dep").value, "Colombia"].filter(Boolean).join(", ");
+    if (!v(p + "Dir") && !mun) { mapStatus(p, "Primero escribe la dirección y elige el municipio.", "warn"); return; }
+    mapStatus(p, "Buscando la dirección…");
+    try {
+      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=co&q=" + encodeURIComponent(q), { headers: { "Accept-Language": "es" } });
+      const data = await r.json();
+      if (data[0]) setPoint(p, { lat: +data[0].lat, lng: +data[0].lon }, 17);
+      else mapStatus(p, "No encontramos esa dirección. Mueve el mapa y toca el lugar exacto.", "warn");
+    } catch (_) {
+      mapStatus(p, "La búsqueda no está disponible. Mueve el mapa y toca el lugar exacto.", "warn");
+    }
+  });
+  $(p + "Link").addEventListener("input", update);
+}
+// Enlace de Google Maps para un punto: el pin del mapa, el enlace pegado o, si solo escribió la dirección,
+// una búsqueda de Google Maps con dirección + barrio + municipio + departamento.
+function enlaceMapa(p) {
+  if (coords[p]) return `https://www.google.com/maps?q=${coords[p].lat.toFixed(6)},${coords[p].lng.toFixed(6)}`;
+  if (v(p + "Link")) return v(p + "Link");
+  if (!v(p + "Dir")) return "";
+  const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
+  const barSel = $(p + "Bar");
+  const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : barSel.value;
+  const q = [v(p + "Dir"), bar, mun, $(p + "Dep").value, "Colombia"].filter(Boolean).join(", ");
+  return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+}
+// Punto para la ruta completa: el pin del mapa si existe; si no, la dirección escrita
+function puntoRuta(p) {
+  if (coords[p]) return `${coords[p].lat.toFixed(6)},${coords[p].lng.toFixed(6)}`;
+  const link = v(p + "Link"), c = link.match(/[?&@](?:q=)?(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if (c) return `${c[1]},${c[2]}`;
+  const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
+  if (!v(p + "Dir") && !mun) return "";
+  const barSel = $(p + "Bar");
+  const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : barSel.value;
+  return [v(p + "Dir"), bar, mun, $(p + "Dep").value, "Colombia"].filter(Boolean).join(", ");
+}
+function rutaCompleta() {
+  const a = puntoRuta("o"), b = puntoRuta("d");
+  if (!a || !b) return "";
+  const u = new URL("https://www.google.com/maps/dir/");
+  u.searchParams.set("api", "1");
+  u.searchParams.set("origin", a);
+  u.searchParams.set("destination", b);
+  const w = paradaActiva() ? puntoRuta("p") : "";
+  if (w) u.searchParams.set("waypoints", w);
+  u.searchParams.set("travelmode", "driving");
+  return u.toString();
+}
+
+function mapLine(p) {
+  const url = enlaceMapa(p);
+  if (!url) return [];
+  return [tienePunto(p) ? `📌 Ubicación en el mapa: ${url}` : `📌 Ver en Google Maps: ${url}`];
+}
+
+function paradaActiva() { return !$("paradaBox").hidden; }
+
+function stopLines(p) {
+  const dep = $(p + "Dep").value;
+  const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
+  const barSel = $(p + "Bar");
+  let bar;
+  if ($("f-" + p + "Bar").hidden || barSel.value === OTRO) bar = v(p + "BarOtro");
+  else {
+    const o = barSel.selectedOptions[0];
+    bar = barSel.value + (o && o.dataset.comuna ? ` (${o.dataset.comuna})` : "");
+  }
+  const acceso = `Piso ${v(p + "PisoNum")} · ${v(p + "Piso")}`;
+  return [
+    `🌎 Departamento: ${dep}`,
+    `🌆 Municipio: ${mun || (tienePunto(p) ? "ver mapa 📌" : "")}`,
+    `🏡 Barrio / sector: ${bar || (tienePunto(p) ? "ver mapa 📌" : "")}`,
+    `🏠 Dirección: ${v(p + "Dir") || (tienePunto(p) ? "marcada en el mapa 📌" : "")}`,
+    `🏢 Piso: ${v(p + "PisoNum")}`,
+    `🚪 Acceso: ${v(p + "Piso")}`,
+    ...mapLine(p),
+  ];
+}
+
+const ITEMS = CONFIG.elementos;
+const counts = {};
+const $ = (id) => document.getElementById(id);
+
+// Elementos con contador
+const itemsBox = $("items");
+ITEMS.forEach((name, i) => {
+  counts[name] = 0;
+  const el = document.createElement("div");
+  el.className = "item";
+  el.innerHTML = `<span class="name">${name}</span>
+    <div class="stepper">
+      <button type="button" aria-label="Quitar ${name}" data-d="-1">−</button>
+      <input class="cnt" id="cnt${i}" inputmode="numeric" maxlength="4" value="0" aria-label="Cantidad de ${name}">
+      <button type="button" aria-label="Agregar ${name}" data-d="1">+</button>
+    </div>`;
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    counts[name] = Math.max(0, counts[name] + Number(b.dataset.d));
+    el.querySelector(".cnt").value = counts[name];
+    el.classList.toggle("on", counts[name] > 0);
+    update();
+  });
+  // También se puede escribir la cantidad (útil para metros de baldosa, bolsas, etc.)
+  const cnt = el.querySelector(".cnt");
+  cnt.addEventListener("focus", () => cnt.select());
+  cnt.addEventListener("input", () => {
+    cnt.value = cnt.value.replace(/\D/g, "").slice(0, 4);
+    counts[name] = Number(cnt.value || 0);
+    el.classList.toggle("on", counts[name] > 0);
+    update();
+  });
+  cnt.addEventListener("blur", () => { cnt.value = counts[name]; });
+  itemsBox.appendChild(el);
+});
+
+// Chips: selección única o múltiple
+document.querySelectorAll(".chips:not(#dayChips)").forEach((group) => {
+  group.addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    if (group.hasAttribute("data-single")) {
+      group.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === c ? "true" : "false"));
+    } else {
+      c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") === "true" ? "false" : "true");
+    }
+    update();
+  });
+});
+$("vehicles").addEventListener("click", (e) => {
+  const v = e.target.closest(".veh"); if (!v) return;
+  $("vehicles").querySelectorAll(".veh").forEach((x) => x.setAttribute("aria-pressed", x === v ? "true" : "false"));
+  update();
+});
+
+// Fecha rápida
+const pad = (n) => String(n).padStart(2, "0");
+const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+$("fecha").min = isoDate(new Date());
+// "Ya mismo" pone la fecha y la hora actuales; "Hoy" solo la fecha.
+let yaMismo = false;
+const chipDia = (k) => $("dayChips").querySelector(`[data-day="${k}"]`);
+function marcarChips() {
+  chipDia("now").setAttribute("aria-pressed", String(yaMismo));
+  chipDia("0").setAttribute("aria-pressed", String(!yaMismo && $("fecha").value === isoDate(new Date())));
+}
+// Si el cliente cambia la fecha o la hora a mano, deja de ser "ya mismo"
+$("fecha").addEventListener("change", () => { yaMismo = false; marcarChips(); });
+$("hora").addEventListener("change", () => { yaMismo = false; marcarChips(); });
+$("dayChips").addEventListener("click", (e) => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  const ahora = new Date();
+  $("fecha").value = isoDate(ahora);
+  if (c.dataset.day === "now") {
+    yaMismo = true;
+    $("hora").value = `${pad(ahora.getHours())}:${pad(ahora.getMinutes())}`;
+  } else {
+    yaMismo = false;
+  }
+  marcarChips();
+  update();
+});
+
+
+const picked = (id) => [...$(id).querySelectorAll('[aria-pressed="true"]')].map((x) => x.dataset.val || x.dataset.v);
+const v = (id) => $(id).value.trim();
+
+function fechaBonita(iso) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+function horaBonita(t) {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? "a. m." : "p. m."}`;
+}
+
+function buildMessage() {
+  const lista = ITEMS.filter((n) => counts[n] > 0).map((n) => `🔹 ${counts[n]} × ${n}`);
+  if (v("otros")) lista.push(`🔹 ${v("otros")}`);
+  const extras = picked("extras");
+  const lines = [
+    `¡Hola! Quiero cotizar un trasteo con ${CONFIG.empresa.nombre} 🚚💨`,
+    "",
+    "✅ *SOLICITUD DE TRASTEO*",
+    "",
+    `👤 *Nombres y apellidos:* ${v("nombre")}`,
+    `📞 *Celular:* ${v("telefono")}`,
+    "",
+    `📅 *Fecha:* ${fechaBonita(v("fecha"))}`,
+    `🕒 *Hora:* ${yaMismo ? `⚡ YA MISMO (solicitado a las ${horaBonita(v("hora"))})` : horaBonita(v("hora"))}`,
+    "",
+    "📍 *Dirección de recogida:*",
+    ...stopLines("o"),
+    "",
+    "🏁 *Dirección de entrega:*",
+    ...stopLines("d"),
+    ...(paradaActiva() ? ["", "🛑 *Parada adicional:*", ...stopLines("p"), `📦 Se recoge / se deja: ${v("pElem")}`] : []),
+    "",
+    "📦 *Elementos a transportar:*",
+    ...(lista.length ? lista : ["🔹 (sin especificar)"]),
+    "",
+    `🚚 *Vehículo:* ${picked("vehicles")[0] || ""}`,
+    "",
+    `👥 *Modalidad:* ${picked("modo")[0] || ""}`,
+  ];
+  if (extras.length) lines.push("", `🔧 *Opciones:* ${extras.join(", ")}`);
+  lines.push("", `💳 *Forma de pago:* ${picked("pago")[0] || ""}`);
+  const ruta = rutaCompleta();
+  if (ruta) lines.push("", `🧭 *Ruta completa${paradaActiva() ? " (recogida → parada → entrega)" : " (recogida → entrega)"}:*`, ruta);
+  if ($("acepto").checked) lines.push("", "✅ *Leí y acepto las políticas y condiciones del servicio.*");
+  return lines.join("\n");
+}
+
+// ───────── Guardar la solicitud en Google Sheets ─────────
+function stopData(p) {
+  const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
+  const barSel = $(p + "Bar");
+  const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : barSel.value;
+  const mapa = enlaceMapa(p);
+  return { [p + "_departamento"]: $(p + "Dep").value, [p + "_municipio"]: mun, [p + "_barrio"]: bar,
+           [p + "_direccion"]: v(p + "Dir"), [p + "_piso"]: Number(v(p + "PisoNum")) || v(p + "PisoNum"),
+           [p + "_tipo_acceso"]: v(p + "Piso"), [p + "_mapa"]: mapa };
+}
+let ultimoGuardado = "";
+function guardarSolicitud() {
+  if (!URL_GOOGLE_SHEETS) return;
+  const lista = ITEMS.filter((n) => counts[n] > 0).map((n) => `${counts[n]} × ${n}`);
+  if (v("otros")) lista.push(v("otros"));
+  const datos = {
+    nombre: v("nombre"), celular: v("telefono"), fecha: v("fecha"), hora: v("hora"), ya_mismo: yaMismo ? "Sí" : "No",
+    ...stopData("o"), ...stopData("d"),
+    parada: paradaActiva() ? "Sí" : "No",
+    ...(paradaActiva() ? { ...stopData("p"), p_que: v("pElem") } : {}),
+    elementos: lista.join(", "),
+    total_elementos: ITEMS.reduce((t, n) => t + counts[n], 0),
+    otros: v("otros"),
+    // una columna por elemento (cantidad)
+    ...Object.fromEntries(ITEMS.map((n) => ["item:" + n, counts[n] || ""])),
+    vehiculo: picked("vehicles")[0] || "", modalidad: picked("modo")[0] || "",
+    embalaje: picked("extras").includes("Embalaje") ? "Sí" : "No",
+    desarme: picked("extras").includes("Desarme y armado de muebles") ? "Sí" : "No",
+    pago: picked("pago")[0] || "",
+    politicas: $("acepto").checked ? "Aceptadas" : "No",
+  };
+  const firma = JSON.stringify(datos);
+  if (firma === ultimoGuardado) return; // no repetir si toca el botón dos veces
+  ultimoGuardado = firma;
+  datos.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const body = JSON.stringify(datos);
+  try {
+    if (navigator.sendBeacon && navigator.sendBeacon(URL_GOOGLE_SHEETS, new Blob([body], { type: "text/plain;charset=utf-8" }))) return;
+  } catch (_) {}
+  fetch(URL_GOOGLE_SHEETS, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body }).catch(() => {});
+}
+
+// ───────── Políticas y condiciones ─────────
+// ───────── Galería del vehículo ─────────
+(function () {
+  const track = $("gTrack"), dots = $("gDots"), items = [...track.querySelectorAll(".g-item")];
+  if (!items.length) return; // sin fotos configuradas
+  items.forEach(() => dots.appendChild(document.createElement("i")));
+  const marcar = () => {
+    const w = items[0].getBoundingClientRect().width + 10;
+    const i = Math.min(items.length - 1, Math.round(track.scrollLeft / w));
+    [...dots.children].forEach((d, k) => d.classList.toggle("on", k === i));
+  };
+  track.addEventListener("scroll", () => requestAnimationFrame(marcar), { passive: true });
+  marcar();
+  const lb = $("lightbox"), img = $("lbImg");
+  let actual = 0;
+  const mostrar = (i) => {
+    actual = (i + items.length) % items.length;
+    const src = items[actual].querySelector("img");
+    img.src = src.src; img.alt = src.alt;
+  };
+  items.forEach((b, i) => b.addEventListener("click", () => {
+    mostrar(i);
+    if (lb.showModal) { try { lb.showModal(); } catch (_) { lb.setAttribute("open", ""); } } else lb.setAttribute("open", "");
+  }));
+  const cerrar = () => { if (lb.close) lb.close(); else lb.removeAttribute("open"); };
+  $("lbClose").addEventListener("click", cerrar);
+  $("lbPrev").addEventListener("click", () => mostrar(actual - 1));
+  $("lbNext").addEventListener("click", () => mostrar(actual + 1));
+  lb.addEventListener("click", (e) => { if (e.target === lb) cerrar(); });
+  let x0 = null;
+  lb.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener("touchend", (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) mostrar(actual + (dx < 0 ? 1 : -1)); x0 = null; });
+})();
+
+function abrirPoliticas() {
+  const d = $("policy");
+  if (d.showModal) { try { d.showModal(); } catch (_) { d.setAttribute("open", ""); } } else d.setAttribute("open", "");
+  d.querySelector(".policy-body").scrollTop = 0;
+}
+function cerrarPoliticas() { const d = $("policy"); if (d.close) d.close(); else d.removeAttribute("open"); }
+$("termsOpen").addEventListener("click", abrirPoliticas);
+$("policyClose").addEventListener("click", cerrarPoliticas);
+$("policyAccept").addEventListener("click", () => { $("acepto").checked = true; cerrarPoliticas(); update(); $("acepto").focus(); });
+$("policy").addEventListener("click", (e) => { if (e.target === $("policy")) cerrarPoliticas(); });
+$("acepto").addEventListener("change", update);
+
+function waLink(text) {
+  // api.whatsapp.com conserva los emojis; el enlace corto wa.me a veces los daña al redirigir.
+  const phone = NUMERO_WHATSAPP ? `phone=${NUMERO_WHATSAPP}&` : "";
+  return `https://api.whatsapp.com/send?${phone}text=${encodeURIComponent(text)}`;
+}
+
+function validate(show) {
+  let ok = true, first = null;
+  document.querySelectorAll(".field[data-req]").forEach((f) => {
+    if (f.hidden || f.closest("[hidden]") || dirOpcional(f.id)) { f.classList.remove("error"); return; }
+    const input = f.querySelector("input, select, textarea");
+    const bad = !input.value.trim();
+    if (show) f.classList.toggle("error", bad);
+    else if (!bad) f.classList.remove("error");
+    if (bad) { ok = false; first = first || input; }
+  });
+  const noItems = !ITEMS.some((n) => counts[n] > 0) && !v("otros");
+  if (show || !noItems) $("itemsErr").style.display = show && noItems ? "block" : "none";
+  if (noItems) { ok = false; first = first || $("otros"); }
+  const sinTerms = !$("acepto").checked;
+  if (show || !sinTerms) $("termsBox").classList.toggle("error", show && sinTerms);
+  if (sinTerms) { ok = false; first = first || $("acepto"); }
+  const sinVeh = !picked("vehicles").length;
+  if (show || !sinVeh) $("vehErr").style.display = show && sinVeh ? "block" : "none";
+  if (sinVeh) { ok = false; first = first || $("vehicles").querySelector(".veh"); }
+  return { ok, first };
+}
+
+// Si el cliente marcó el punto en el mapa (o pegó un enlace de Google Maps), la dirección escrita es opcional
+function tienePunto(p) { return !!coords[p] || !!v(p + "Link"); }
+function dirOpcional(fieldId) { const m = /^f-([odp])(Mun|MunOtro|Bar|BarOtro|Dir)$/.exec(fieldId); return !!m && tienePunto(m[1]); }
+function refrescarDirecciones() {
+  ["o", "d", "p"].forEach((p) => {
+    ["Mun", "MunOtro", "Bar", "BarOtro", "Dir"].forEach((k) => {
+      const lbl = document.querySelector(`#f-${p}${k} label`); if (!lbl) return;
+      if (!lbl.dataset.base) lbl.dataset.base = lbl.textContent;
+      const extra = k === "Dir" ? " (opcional: ya marcaste el punto en el mapa)" : " (opcional)";
+      lbl.textContent = tienePunto(p) ? lbl.dataset.base + extra : lbl.dataset.base;
+    });
+  });
+}
+
+function update() {
+  refrescarDirecciones();
+  const msg = buildMessage();
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  $("preview").innerHTML = esc(msg).replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
+  $("send").href = waLink(msg);
+  validate(false);
+  try { localStorage.setItem("donramon-contacto", JSON.stringify({ n: v("nombre"), t: v("telefono") })); } catch (_) {}
+}
+
+$("send").addEventListener("click", (e) => {
+  const { ok, first } = validate(true);
+  if (!ok) {
+    e.preventDefault();
+    $("barMsg").className = "bar-msg";
+    $("barMsg").textContent = "Faltan algunos datos. Revisa los campos en rojo.";
+    first.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => first.focus({ preventScroll: true }), 300);
+    return;
+  }
+  $("send").href = waLink(buildMessage());
+  guardarSolicitud();
+  $("barMsg").className = "bar-msg ok";
+  $("barMsg").textContent = "Se abrirá WhatsApp con tu solicitud. Solo toca enviar.";
+});
+
+$("form").addEventListener("input", update);
+$("form").addEventListener("change", update);
+$("form").addEventListener("submit", (e) => e.preventDefault());
+
+try {
+  const saved = JSON.parse(localStorage.getItem("donramon-contacto") || "null");
+  if (saved) { $("nombre").value = saved.n || ""; $("telefono").value = saved.t || ""; }
+} catch (_) {}
+buildStop("o", "recogida");
+buildStop("d", "entrega");
+buildStop("p", "la parada");
+function setParada(on) {
+  $("paradaBox").hidden = !on;
+  $("addStop").hidden = on;
+  $("addStop").setAttribute("aria-expanded", String(on));
+  if (on) $("pMun").focus();
+  update();
+}
+$("addStop").addEventListener("click", () => setParada(true));
+$("removeStop").addEventListener("click", () => { setParada(false); $("addStop").focus(); });
+update();
+</script>
+
+</body>
+</html>
