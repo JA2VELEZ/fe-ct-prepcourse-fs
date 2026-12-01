@@ -663,6 +663,30 @@ function enlaceMapa(p) {
   const q = [v(p + "Dir"), bar, mun, $(p + "Dep").value, "Colombia"].filter(Boolean).join(", ");
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 }
+// Punto para la ruta completa: el pin del mapa si existe; si no, la dirección escrita
+function puntoRuta(p) {
+  if (coords[p]) return `${coords[p].lat.toFixed(6)},${coords[p].lng.toFixed(6)}`;
+  const link = v(p + "Link"), c = link.match(/[?&@](?:q=)?(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if (c) return `${c[1]},${c[2]}`;
+  const mun = $(p + "Mun").value === OTRO ? v(p + "MunOtro") : $(p + "Mun").value;
+  if (!v(p + "Dir") && !mun) return "";
+  const barSel = $(p + "Bar");
+  const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : barSel.value;
+  return [v(p + "Dir"), bar, mun, $(p + "Dep").value, "Colombia"].filter(Boolean).join(", ");
+}
+function rutaCompleta() {
+  const a = puntoRuta("o"), b = puntoRuta("d");
+  if (!a || !b) return "";
+  const u = new URL("https://www.google.com/maps/dir/");
+  u.searchParams.set("api", "1");
+  u.searchParams.set("origin", a);
+  u.searchParams.set("destination", b);
+  const w = paradaActiva() ? puntoRuta("p") : "";
+  if (w) u.searchParams.set("waypoints", w);
+  u.searchParams.set("travelmode", "driving");
+  return u.toString();
+}
+
 function mapLine(p) {
   const url = enlaceMapa(p);
   if (!url) return [];
@@ -821,6 +845,8 @@ function buildMessage() {
   ];
   if (extras.length) lines.push("", `🔧 *Opciones:* ${extras.join(", ")}`);
   lines.push("", `💳 *Forma de pago:* ${picked("pago")[0] || ""}`);
+  const ruta = rutaCompleta();
+  if (ruta) lines.push("", `🧭 *Ruta completa${paradaActiva() ? " (recogida → parada → entrega)" : " (recogida → entrega)"}:*`, ruta);
   if ($("acepto").checked) lines.push("", "✅ *Leí y acepto las políticas y condiciones del servicio.*");
   return lines.join("\n");
 }
