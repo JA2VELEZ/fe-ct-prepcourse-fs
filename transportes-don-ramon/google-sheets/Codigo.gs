@@ -1,9 +1,10 @@
 /**
- * Transportes Don Ramón — recibe las solicitudes de la app y las guarda en esta hoja.
+ * Recibe las solicitudes de la app y las guarda en esta hoja.
  * Además calcula la ruta (recogida → parada → entrega), los kilómetros y los minutos.
  * Esa información queda solo en esta hoja: el cliente no la ve.
  * Pegar en: Google Sheets → Extensiones → Apps Script (reemplaza todo lo que haya).
  */
+const EMPRESA = 'Transportes Don Ramón';   // ← nombre de la empresa (sale en el mensaje de cotización)
 const HOJA = 'Solicitudes';
 
 // Elementos del formulario: cada uno tiene su propia columna con la cantidad
@@ -89,7 +90,7 @@ function guardar(hoja, datos) {
 // Abre el enlace /exec en el navegador para comprobar que está activo
 function doGet() {
   obtenerHoja();
-  return respuesta('Transportes Don Ramón: conexión activa ✅');
+  return respuesta(EMPRESA + ': conexión activa ✅');
 }
 
 // Para probar desde el editor: elige "probar" arriba y toca ▶ Ejecutar. Debe aparecer una fila de prueba.
@@ -163,7 +164,7 @@ function formulaCotizacion(d, fila) {
   const fecha = d.fecha ? Utilities.formatDate(new Date(d.fecha + 'T12:00:00'), 'America/Bogota', 'dd/MM/yyyy') : '';
   const antes = [
     '¡Hola' + (nombre ? ' ' + nombre : '') + '! 👋',
-    'Gracias por escribir a *Transportes Don Ramón* 🚚💨',
+    'Gracias por escribir a *' + EMPRESA + '* 🚚💨',
     '',
     'Esta es la cotización de su trasteo:',
     '',
