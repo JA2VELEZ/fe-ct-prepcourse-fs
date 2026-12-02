@@ -974,7 +974,7 @@ function codigoServicio() {
   const fecha = v("fecha"), hora = v("hora");
   const fParts = fecha ? fecha.split("-") : [];
   const ddMM = fParts.length === 3 ? fParts[2] + fParts[1] : "----";
-  const HHmm = hora ? hora.replace(":", "") : "----";
+  const HHmm = hora || "--:--";   // la hora conserva los dos puntos (ej. 14:30)
   const modo = (picked("modo")[0] || "").toLowerCase();
   const nMod = /2|dos/.test(modo) ? "2" : (/1|un ayudante|\+ *1/.test(modo) ? "1" : "3");
   return `${ddMM}${HHmm}${inicialLugar("o")}${inicialLugar("d")}${nMod}`;
@@ -985,7 +985,7 @@ function buildMessage() {
   if (v("otros")) lista.push(`🔹 ${v("otros")}`);
   const extras = picked("extras");
   const lines = [
-    `🔖 *CÓDIGO:* ${codigoServicio()}`,
+    `🔖 *CÓDIGO: ${codigoServicio()}*`,
     "",
     `¡Hola! Quiero cotizar un trasteo con ${CONFIG.empresa.nombre} 🚚💨`,
     "",
