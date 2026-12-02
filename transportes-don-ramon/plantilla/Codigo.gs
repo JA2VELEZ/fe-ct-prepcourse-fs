@@ -327,7 +327,7 @@ function crearEventoCalendario(d) {
 
   var cal = CalendarApp.getDefaultCalendar();
   var ev = cal.createEvent(titulo, inicio, fin, { location: lugarRec, description: desc });
-  try { ev.addPopupReminder(120); ev.addPopupReminder(60); } catch (e2) {}
+  try { ev.addPopupReminder(2 * 24 * 60); ev.addPopupReminder(1 * 24 * 60); } catch (e2) {}  // avisa 2 días y 1 día antes
   return ev;
 }
 
