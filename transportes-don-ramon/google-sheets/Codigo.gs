@@ -5,6 +5,7 @@
  * Pegar en: Google Sheets → Extensiones → Apps Script (reemplaza todo lo que haya).
  */
 const EMPRESA = 'Transportes Don Ramón';   // ← nombre de la empresa (sale en el mensaje de cotización)
+const CLAVE_PANEL = 'CAMBIA-ESTA-CLAVE';         // ← contraseña para abrir el Panel (cámbiala por una tuya)
 const HOJA = 'Solicitudes';
 
 // Elementos del formulario: cada uno tiene su propia columna con la cantidad
@@ -92,10 +93,73 @@ function guardar(hoja, datos) {
   hoja.getRange(fila, COL_AGENDAR).insertCheckboxes();
 }
 
-// Abre el enlace /exec en el navegador para comprobar que está activo
-function doGet() {
-  obtenerHoja();
-  return respuesta(EMPRESA + ': conexión activa ✅');
+// Atiende el navegador y el Panel de control (lectura y acciones vía JSONP)
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const cb = p.callback;
+  if (!p.api && !p.action) { obtenerHoja(); return respuesta(EMPRESA + ': conexión activa ✅'); }
+  if (p.clave !== CLAVE_PANEL) return jsonp(cb, { error: 'clave' });
+  try {
+    if (p.api === 'listar') return jsonp(cb, { ok: true, empresa: EMPRESA, filas: listarSolicitudes() });
+    if (p.action === 'agendar') return jsonp(cb, agendarPorId(p.id));
+    if (p.action === 'precio') return jsonp(cb, fijarValor(p.id, COL_PRECIO, Number(p.valor) || ''));
+    if (p.action === 'acepto') return jsonp(cb, fijarValor(p.id, COL_ACEPTO, p.valor));
+    return jsonp(cb, { error: 'accion' });
+  } catch (err) { return jsonp(cb, { error: String(err) }); }
+}
+
+function jsonp(cb, obj) {
+  const json = JSON.stringify(obj);
+  if (!cb) return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(cb + '(' + json + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
+
+// Lista las solicitudes (más recientes primero) para el Panel
+function listarSolicitudes() {
+  const hoja = obtenerHoja();
+  const ultima = hoja.getLastRow();
+  if (ultima < 2) return [];
+  const ancho = COLUMNAS.length + COLUMNAS_TUYAS.length;
+  const datos = hoja.getRange(2, 1, ultima - 1, ancho).getValues();
+  const out = [];
+  datos.forEach(function (fila, i) {
+    const d = { _fila: i + 2 };
+    COLUMNAS.forEach(function (c, k) { d[c[0]] = fila[k]; });
+    d.notas = fila[COL_NOTAS - 1] || '';
+    d.recibido = d.recibido ? Utilities.formatDate(new Date(d.recibido), 'America/Bogota', 'yyyy-MM-dd HH:mm') : '';
+    delete d.enviar;
+    out.push(d);
+  });
+  return out.reverse();
+}
+
+function filaPorId(id) {
+  const hoja = obtenerHoja();
+  const ultima = hoja.getLastRow();
+  if (ultima < 2) return null;
+  const col = COLUMNAS.findIndex(function (c) { return c[0] === 'id'; }) + 1;
+  const celda = hoja.getRange(2, col, ultima - 1, 1).createTextFinder(String(id)).matchEntireCell(true).findNext();
+  return celda ? { hoja: hoja, fila: celda.getRow() } : null;
+}
+
+function fijarValor(id, columna, valor) {
+  const r = filaPorId(id);
+  if (!r) return { error: 'no encontrado' };
+  r.hoja.getRange(r.fila, columna).setValue(valor);
+  return { ok: true };
+}
+
+function agendarPorId(id) {
+  const r = filaPorId(id);
+  if (!r) return { error: 'no encontrado' };
+  const notaCell = r.hoja.getRange(r.fila, COL_NOTAS);
+  if (String(notaCell.getValue()).indexOf('✅ Agendado') === 0) return { ok: true, ya: true };
+  const d = filaComoObjeto(r.hoja, r.fila);
+  const ev = crearEventoCalendario(d);
+  r.hoja.getRange(r.fila, COL_AGENDAR).setValue(true);
+  const txt = '✅ Agendado ' + Utilities.formatDate(ev.getStartTime(), 'America/Bogota', 'dd/MM/yyyy HH:mm');
+  notaCell.setValue(txt);
+  return { ok: true, nota: txt };
 }
 
 // Para probar desde el editor: elige "probar" arriba y toca ▶ Ejecutar. Debe aparecer una fila de prueba.
