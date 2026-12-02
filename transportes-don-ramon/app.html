@@ -295,13 +295,16 @@ dialog.lightbox img { max-width: calc(100vw - 24px); max-height: calc(100dvh - 9
         </div>
       </div>
 
-      <h2>📦 ¿Qué vas a trastear? <small>toca + para agregar</small></h2>
-      <div class="items" id="items"></div>
-      <div class="field">
-        <label for="otros">Otros elementos o detalles</label>
-        <textarea id="otros" placeholder="Ej. 2 bicicletas, matas, espejo grande…"></textarea>
+      <h2>📦 ¿Qué vas a transportar?</h2>
+      <button type="button" class="stop-summary" id="itemsSummary" aria-expanded="false"><span class="stop-sum-text" id="itemsSumText"></span><span class="stop-sum-edit">✏️</span></button>
+      <div class="stop-body" id="itemsBody" data-open="false">
+        <div class="items" id="items"></div>
+        <div class="field">
+          <label for="otros">Otros elementos o detalles</label>
+          <textarea id="otros" placeholder="Ej. 2 bicicletas, matas, espejo grande…"></textarea>
+        </div>
       </div>
-      <span class="err-msg" id="itemsErr" style="margin-top:-6px">Agrega al menos un elemento o escríbelo arriba.</span>
+      <span class="err-msg" id="itemsErr" style="margin-top:-6px">Agrega al menos un elemento o escríbelo.</span>
 
       <h2>🚚 Vehículo</h2>
       <div class="vehicles" id="vehicles">
@@ -1122,6 +1125,9 @@ function validate(show) {
   });
   const noItems = !ITEMS.some((n) => counts[n] > 0) && !v("otros");
   if (show || !noItems) $("itemsErr").style.display = show && noItems ? "block" : "none";
+  const sumI = $("itemsSummary");
+  if (sumI) sumI.classList.toggle("error", show && noItems);
+  if (show && noItems) { const bd = $("itemsBody"); if (bd) { bd.dataset.open = "true"; sumI.setAttribute("aria-expanded", "true"); } }
   if (noItems) { ok = false; first = first || $("otros"); }
   const sinTerms = !$("acepto").checked;
   if (show || !sinTerms) $("termsBox").classList.toggle("error", show && sinTerms);
@@ -1154,8 +1160,28 @@ function refrescarDirecciones() {
   });
 }
 
+function resumenItems() {
+  const sel = ITEMS.filter((n) => counts[n] > 0);
+  const total = sel.reduce((t, n) => t + counts[n], 0) + (v("otros") ? 1 : 0);
+  const nombres = sel.map((n) => `${counts[n]} ${n}`).concat(v("otros") ? [v("otros")] : []);
+  const t = $("itemsSumText");
+  if (!t) return;
+  if (total) { t.textContent = nombres.join(" · "); t.classList.add("lleno"); }
+  else { t.textContent = "Toca para elegir lo que vas a transportar"; t.classList.remove("lleno"); }
+}
+(function () {
+  const sum = $("itemsSummary");
+  if (sum) sum.addEventListener("click", () => {
+    const body = $("itemsBody");
+    const open = body.dataset.open !== "true";
+    body.dataset.open = open ? "true" : "false";
+    sum.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+})();
+
 function update() {
   refrescarDirecciones();
+  resumenItems();
   const msg = buildMessage();
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   $("preview").innerHTML = esc(msg).replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
