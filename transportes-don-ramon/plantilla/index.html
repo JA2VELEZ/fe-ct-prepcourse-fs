@@ -956,11 +956,34 @@ function horaBonita(t) {
   return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? "a. m." : "p. m."}`;
 }
 
+// Código corto del servicio: ddMM-HHmm-InicialRecogida-InicialEntrega-Modalidad
+// Modalidad: 1 = un ayudante · 2 = dos ayudantes · 3 = solo transporte
+function inicialLugar(p) {
+  const munSel = $(p + "Mun");
+  const mun = munSel.value === OTRO ? v(p + "MunOtro") : munSel.value;
+  const barSel = $(p + "Bar");
+  const bar = ($("f-" + p + "Bar").hidden || barSel.value === OTRO) ? v(p + "BarOtro") : (barSel.value ? barSel.value.replace(/\s*\(.*\)\s*$/, "") : "");
+  const base = (bar || mun || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const m = base.match(/[A-Za-z0-9]/);
+  return m ? m[0].toUpperCase() : "X";
+}
+function codigoServicio() {
+  const fecha = v("fecha"), hora = v("hora");
+  const fParts = fecha ? fecha.split("-") : [];
+  const ddMM = fParts.length === 3 ? fParts[2] + fParts[1] : "----";
+  const HHmm = hora ? hora.replace(":", "") : "----";
+  const modo = (picked("modo")[0] || "").toLowerCase();
+  const nMod = /2|dos/.test(modo) ? "2" : (/1|un ayudante|\+ *1/.test(modo) ? "1" : "3");
+  return `${ddMM}-${HHmm}-${inicialLugar("o")}-${inicialLugar("d")}-${nMod}`;
+}
+
 function buildMessage() {
   const lista = ITEMS.filter((n) => counts[n] > 0).map((n) => `🔹 ${counts[n]} × ${n}`);
   if (v("otros")) lista.push(`🔹 ${v("otros")}`);
   const extras = picked("extras");
   const lines = [
+    `🔖 *CÓDIGO:* ${codigoServicio()}`,
+    "",
     `¡Hola! Quiero cotizar un trasteo con ${CONFIG.empresa.nombre} 🚚💨`,
     "",
     "✅ *SOLICITUD DE TRASTEO*",
@@ -1009,6 +1032,7 @@ function guardarSolicitud() {
   const lista = ITEMS.filter((n) => counts[n] > 0).map((n) => `${counts[n]} × ${n}`);
   if (v("otros")) lista.push(v("otros"));
   const datos = {
+    codigo: codigoServicio(),
     nombre: v("nombre"), celular: v("telefono"), fecha: v("fecha"), hora: v("hora"), ya_mismo: yaMismo ? "Sí" : "No",
     ...stopData("o"), ...stopData("d"),
     parada: paradaActiva() ? "Sí" : "No",

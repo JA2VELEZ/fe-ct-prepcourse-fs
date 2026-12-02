@@ -27,6 +27,7 @@ const COLUMNAS = [
   ['recibido', 'Fecha de solicitud'],
   ['nombre', 'Nombres y apellidos'],
   ['celular', 'Celular'],
+  ['codigo', 'Código'],
   ['precio', 'Precio cotizado'],      // ← lo escribes tú
   ['enviar', 'Enviar cotización'],    // ← enlace a WhatsApp (se llena solo)
   ['acepto', '¿Aceptó? (Sí/No)'],     // ← lo escribes tú
