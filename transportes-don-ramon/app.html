@@ -973,7 +973,7 @@ function codigoServicio() {
   const HHmm = hora ? hora.replace(":", "") : "----";
   const modo = (picked("modo")[0] || "").toLowerCase();
   const nMod = /2|dos/.test(modo) ? "2" : (/1|un ayudante|\+ *1/.test(modo) ? "1" : "3");
-  return `${ddMM}-${HHmm}-${inicialLugar("o")}-${inicialLugar("d")}-${nMod}`;
+  return `${ddMM}${HHmm}${inicialLugar("o")}${inicialLugar("d")}${nMod}`;
 }
 
 function buildMessage() {
