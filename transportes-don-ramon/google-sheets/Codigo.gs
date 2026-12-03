@@ -57,6 +57,9 @@ const COLUMNAS = [
   ['politicas', 'Políticas y condiciones'],
   ['id', 'ID solicitud'],
   ['archivado', '🗄️ Archivado'],   // ← Sí = solicitud archivada (no perdemos los datos)
+  ['externo', '📨 Enviado a otro conductor'],
+  ['externo_tel', 'Otro conductor - WhatsApp'],
+  ['externo_precio', 'Otro conductor - cobra'],
 ];
 
 // Columnas que llenas tú después de cotizar
@@ -117,6 +120,7 @@ function doGet(e) {
     if (p.action === 'eliminar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, eliminarPorId(p.id)); }
     if (p.action === 'editar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, editarPorId(p.id, p.datos)); }
     if (p.action === 'archivar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, fijarValor(p.id, COL_ARCHIVADO, (p.valor === 'No' || p.valor === '') ? '' : 'Sí')); }
+    if (p.action === 'externo') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); fijarValor(p.id, columna('externo'), (p.quitar === '1') ? '' : 'Sí'); fijarValor(p.id, columna('externo_tel'), String(p.tel || '')); return jsonp(cb, fijarValor(p.id, columna('externo_precio'), Number(p.precio) || '')); }
     if (p.action === 'fin-guardar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, finGuardar(JSON.parse(p.datos || '{}'))); }
     if (p.action === 'fin-eliminar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, finEliminar(p.fecha, p.libro)); }
     return jsonp(cb, { error: 'accion' });
