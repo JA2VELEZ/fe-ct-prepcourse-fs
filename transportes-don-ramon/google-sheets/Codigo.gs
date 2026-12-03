@@ -56,6 +56,7 @@ const COLUMNAS = [
   ['elementos', 'Resumen de elementos'],
   ['politicas', 'Políticas y condiciones'],
   ['id', 'ID solicitud'],
+  ['archivado', '🗄️ Archivado'],   // ← Sí = solicitud archivada (no perdemos los datos)
 ];
 
 // Columnas que llenas tú después de cotizar
@@ -65,6 +66,7 @@ const COL_PRECIO = columna('precio');  // escribe aquí el valor
 const COL_ENVIAR = columna('enviar');  // enlace que abre WhatsApp con el mensaje para el cliente
 const COL_ACEPTO = columna('acepto');
 const COL_AGENDAR = columna('agendar');
+const COL_ARCHIVADO = columna('archivado');
 const COL_NOTAS = COLUMNAS.length + 1 + COLUMNAS_TUYAS.indexOf('Notas');  // 1ª columna tuya = Notas
 
 function doPost(e) {
@@ -109,6 +111,7 @@ function doGet(e) {
     if (p.action === 'acepto') return jsonp(cb, fijarValor(p.id, COL_ACEPTO, p.valor));
     if (p.action === 'eliminar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, eliminarPorId(p.id)); }
     if (p.action === 'editar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, editarPorId(p.id, p.datos)); }
+    if (p.action === 'archivar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, fijarValor(p.id, COL_ARCHIVADO, (p.valor === 'No' || p.valor === '') ? '' : 'Sí')); }
     return jsonp(cb, { error: 'accion' });
   } catch (err) { return jsonp(cb, { error: String(err) }); }
 }
