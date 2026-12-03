@@ -105,6 +105,7 @@ function doGet(e) {
     if (p.action === 'precio') return jsonp(cb, fijarValor(p.id, COL_PRECIO, Number(p.valor) || ''));
     if (p.action === 'acepto') return jsonp(cb, fijarValor(p.id, COL_ACEPTO, p.valor));
     if (p.action === 'eliminar') return jsonp(cb, eliminarPorId(p.id));
+    if (p.action === 'editar') return jsonp(cb, editarPorId(p.id, p.datos));
     return jsonp(cb, { error: 'accion' });
   } catch (err) { return jsonp(cb, { error: String(err) }); }
 }
@@ -157,6 +158,46 @@ function eliminarPorId(id) {
   if (!r) return { error: 'no encontrado' };
   r.hoja.deleteRow(r.fila);
   return { ok: true };
+}
+
+// Código del servicio: ddMM-HH:MM-InicRecInicEnt+Modalidad+emoji
+function inicialLugarGS(d, p) {
+  var base = String(d[p + '_barrio'] || d[p + '_municipio'] || '');
+  if (base.normalize) base = base.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  var m = base.match(/[A-Za-z0-9]/);
+  return m ? m[0].toUpperCase() : 'X';
+}
+function codigoGS(d) {
+  var f = d.fecha instanceof Date ? Utilities.formatDate(d.fecha, 'America/Bogota', 'yyyy-MM-dd') : String(d.fecha || '');
+  var fm = f.match(/(\d{4})-(\d{2})-(\d{2})/);
+  var ddMM = fm ? fm[3] + fm[2] : '----';
+  var hora = d.hora instanceof Date ? Utilities.formatDate(d.hora, 'America/Bogota', 'HH:mm') : String(d.hora || '');
+  var HHmm = /^\d{1,2}:\d{2}/.test(hora) ? hora : '--:--';
+  var modo = String(d.modalidad || '').toLowerCase();
+  var n = /2|dos/.test(modo) ? '2' : '1';
+  var emoji = n === '2' ? '👷👷' : '👷';
+  return ddMM + '-' + HHmm + '-' + inicialLugarGS(d, 'o') + inicialLugarGS(d, 'd') + n + emoji;
+}
+
+function editarPorId(id, datosStr) {
+  var r = filaPorId(id);
+  if (!r) return { error: 'no encontrado' };
+  var cambios = JSON.parse(datosStr || '{}');
+  var actual = filaComoObjeto(r.hoja, r.fila);
+  var merged = {};
+  for (var k in actual) merged[k] = actual[k];
+  for (var c in cambios) merged[c] = cambios[c];
+  // recalcular ruta y código con los datos nuevos
+  var ruta = calcularRuta(merged);
+  if (ruta.ruta !== undefined) cambios.ruta = ruta.ruta;
+  if (ruta.km !== undefined) cambios.km = ruta.km;
+  if (ruta.minutos !== undefined) cambios.minutos = ruta.minutos;
+  cambios.codigo = codigoGS(merged);
+  for (var clave in cambios) {
+    var col = COLUMNAS.findIndex(function (x) { return x[0] === clave; }) + 1;
+    if (col > 0) r.hoja.getRange(r.fila, col).setValue(cambios[clave]);
+  }
+  return { ok: true, codigo: cambios.codigo };
 }
 
 function agendarPorId(id) {
