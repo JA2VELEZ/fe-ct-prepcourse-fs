@@ -127,6 +127,8 @@ function listarSolicitudes() {
     COLUMNAS.forEach(function (c, k) { d[c[0]] = fila[k]; });
     d.notas = fila[COL_NOTAS - 1] || '';
     d.recibido = d.recibido ? Utilities.formatDate(new Date(d.recibido), 'America/Bogota', 'yyyy-MM-dd HH:mm') : '';
+    if (d.fecha instanceof Date) d.fecha = Utilities.formatDate(d.fecha, 'America/Bogota', 'yyyy-MM-dd');
+    if (d.hora instanceof Date) d.hora = Utilities.formatDate(d.hora, 'America/Bogota', 'HH:mm');
     delete d.enviar;
     out.push(d);
   });
@@ -301,12 +303,21 @@ function filaComoObjeto(hoja, fila) {
 
 function crearEventoCalendario(d) {
   // Fecha y hora de inicio
-  var f = String(d.fecha || '');
-  var partes = f.split('-');
-  var hm = String(d.hora || '08:00').split(':');
   var inicio;
-  if (d.ya_mismo === 'Sí' || partes.length !== 3) inicio = new Date();
-  else inicio = new Date(+partes[0], +partes[1] - 1, +partes[2], +(hm[0] || 8), +(hm[1] || 0), 0);
+  if (d.ya_mismo === 'Sí') {
+    inicio = new Date();
+  } else if (d.fecha instanceof Date) {
+    inicio = new Date(d.fecha.getTime());
+    var hh = 8, mm = 0;
+    if (d.hora instanceof Date) { hh = d.hora.getHours(); mm = d.hora.getMinutes(); }
+    else if (typeof d.hora === 'string' && d.hora.indexOf(':') >= 0) { var q = d.hora.split(':'); hh = +q[0]; mm = +q[1]; }
+    inicio.setHours(hh, mm, 0, 0);
+  } else {
+    var partes = String(d.fecha || '').split('-');
+    var hm = String(d.hora || '08:00').split(':');
+    if (partes.length !== 3) inicio = new Date();
+    else inicio = new Date(+partes[0], +partes[1] - 1, +partes[2], +(hm[0] || 8), +(hm[1] || 0), 0);
+  }
   // Duración: minutos de ruta + 1 hora de cargue/descargue (mínimo 2 horas)
   var dur = (Number(d.minutos) || 0) + 60;
   if (dur < 120) dur = 120;
