@@ -5,7 +5,8 @@
  * Pegar en: Google Sheets → Extensiones → Apps Script (reemplaza todo lo que haya).
  */
 const EMPRESA = 'Mi Empresa de Acarreos';   // ← nombre de la empresa (sale en el mensaje de cotización)
-const CLAVE_PANEL = 'CAMBIA-ESTA-CLAVE';         // ← contraseña para abrir el Panel (cámbiala por una tuya)
+const CLAVE_PANEL = 'CAMBIA-ESTA-CLAVE';         // ← clave del ADMINISTRADOR (tú): acceso total, puede editar y eliminar
+const CLAVE_VISOR = 'CLAVE-AYUDANTE';            // ← clave de AYUDANTE/CONDUCTOR: solo ver y operar, NO edita ni elimina
 const HOJA = 'Solicitudes';
 
 // Elementos del formulario: cada uno tiene su propia columna con la cantidad
@@ -98,14 +99,16 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   const cb = p.callback;
   if (!p.api && !p.action) { obtenerHoja(); return respuesta(EMPRESA + ': conexión activa ✅'); }
-  if (p.clave !== CLAVE_PANEL) return jsonp(cb, { error: 'clave' });
+  const esAdmin = (p.clave === CLAVE_PANEL);
+  const esValido = esAdmin || (p.clave === CLAVE_VISOR);
+  if (!esValido) return jsonp(cb, { error: 'clave' });
   try {
-    if (p.api === 'listar') return jsonp(cb, { ok: true, empresa: EMPRESA, filas: listarSolicitudes() });
+    if (p.api === 'listar') return jsonp(cb, { ok: true, empresa: EMPRESA, admin: esAdmin, filas: listarSolicitudes() });
     if (p.action === 'agendar') return jsonp(cb, agendarPorId(p.id));
     if (p.action === 'precio') return jsonp(cb, fijarValor(p.id, COL_PRECIO, Number(p.valor) || ''));
     if (p.action === 'acepto') return jsonp(cb, fijarValor(p.id, COL_ACEPTO, p.valor));
-    if (p.action === 'eliminar') return jsonp(cb, eliminarPorId(p.id));
-    if (p.action === 'editar') return jsonp(cb, editarPorId(p.id, p.datos));
+    if (p.action === 'eliminar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, eliminarPorId(p.id)); }
+    if (p.action === 'editar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, editarPorId(p.id, p.datos)); }
     return jsonp(cb, { error: 'accion' });
   } catch (err) { return jsonp(cb, { error: String(err) }); }
 }
