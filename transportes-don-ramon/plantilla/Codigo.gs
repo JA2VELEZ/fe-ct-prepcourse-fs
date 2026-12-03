@@ -104,6 +104,7 @@ function doGet(e) {
     if (p.action === 'agendar') return jsonp(cb, agendarPorId(p.id));
     if (p.action === 'precio') return jsonp(cb, fijarValor(p.id, COL_PRECIO, Number(p.valor) || ''));
     if (p.action === 'acepto') return jsonp(cb, fijarValor(p.id, COL_ACEPTO, p.valor));
+    if (p.action === 'eliminar') return jsonp(cb, eliminarPorId(p.id));
     return jsonp(cb, { error: 'accion' });
   } catch (err) { return jsonp(cb, { error: String(err) }); }
 }
@@ -148,6 +149,13 @@ function fijarValor(id, columna, valor) {
   const r = filaPorId(id);
   if (!r) return { error: 'no encontrado' };
   r.hoja.getRange(r.fila, columna).setValue(valor);
+  return { ok: true };
+}
+
+function eliminarPorId(id) {
+  const r = filaPorId(id);
+  if (!r) return { error: 'no encontrado' };
+  r.hoja.deleteRow(r.fila);
   return { ok: true };
 }
 
