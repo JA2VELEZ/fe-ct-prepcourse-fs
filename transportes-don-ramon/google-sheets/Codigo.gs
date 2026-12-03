@@ -67,6 +67,10 @@ const COL_ENVIAR = columna('enviar');  // enlace que abre WhatsApp con el mensaj
 const COL_ACEPTO = columna('acepto');
 const COL_AGENDAR = columna('agendar');
 const COL_ARCHIVADO = columna('archivado');
+
+// Pestaña de Finanzas: un cierre guardado por día (solo administrador)
+const HOJA_FIN = 'Finanzas';
+const FIN_COLS = ['Fecha', 'Día', 'Servicios', 'Gastos', 'Conceptos de gastos', 'Queda (neto)', 'Conductor (30%)', 'Propietario (70%)', 'Guardado'];
 const COL_NOTAS = COLUMNAS.length + 1 + COLUMNAS_TUYAS.indexOf('Notas');  // 1ª columna tuya = Notas
 
 function doPost(e) {
@@ -106,12 +110,15 @@ function doGet(e) {
   if (!esValido) return jsonp(cb, { error: 'clave' });
   try {
     if (p.api === 'listar') return jsonp(cb, { ok: true, empresa: EMPRESA, admin: esAdmin, filas: listarSolicitudes() });
+    if (p.api === 'finanzas') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, { ok: true, filas: finListar() }); }
     if (p.action === 'agendar') return jsonp(cb, agendarPorId(p.id));
     if (p.action === 'precio') return jsonp(cb, fijarValor(p.id, COL_PRECIO, Number(p.valor) || ''));
     if (p.action === 'acepto') return jsonp(cb, fijarValor(p.id, COL_ACEPTO, p.valor));
     if (p.action === 'eliminar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, eliminarPorId(p.id)); }
     if (p.action === 'editar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, editarPorId(p.id, p.datos)); }
     if (p.action === 'archivar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, fijarValor(p.id, COL_ARCHIVADO, (p.valor === 'No' || p.valor === '') ? '' : 'Sí')); }
+    if (p.action === 'fin-guardar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, finGuardar(JSON.parse(p.datos || '{}'))); }
+    if (p.action === 'fin-eliminar') { if (!esAdmin) return jsonp(cb, { error: 'solo-admin' }); return jsonp(cb, finEliminar(p.fecha)); }
     return jsonp(cb, { error: 'accion' });
   } catch (err) { return jsonp(cb, { error: String(err) }); }
 }
@@ -430,4 +437,57 @@ function limpiar(valor) {
 
 function respuesta(texto) {
   return ContentService.createTextOutput(texto).setMimeType(ContentService.MimeType.TEXT);
+}
+
+// ───────── Finanzas (un cierre por día) ─────────
+function obtenerHojaFin() {
+  const libro = SpreadsheetApp.getActiveSpreadsheet();
+  const hoja = libro.getSheetByName(HOJA_FIN) || libro.insertSheet(HOJA_FIN);
+  const actuales = hoja.getLastRow() ? hoja.getRange(1, 1, 1, FIN_COLS.length).getValues()[0] : [];
+  if (actuales.join('|') !== FIN_COLS.join('|')) {
+    hoja.getRange(1, 1, 1, FIN_COLS.length).setValues([FIN_COLS]).setFontWeight('bold').setBackground('#c3f21f');
+    hoja.setFrozenRows(1);
+  }
+  return hoja;
+}
+function finFila(hoja, fechaStr) {
+  const ultima = hoja.getLastRow();
+  if (ultima < 2) return 0;
+  const col = hoja.getRange(2, 1, ultima - 1, 1).getValues();
+  for (var i = 0; i < col.length; i++) {
+    var v = col[i][0];
+    var sfe = v instanceof Date ? Utilities.formatDate(v, 'America/Bogota', 'yyyy-MM-dd') : String(v).slice(0, 10);
+    if (sfe === fechaStr) return i + 2;
+  }
+  return 0;
+}
+function finGuardar(datos) {
+  const fechaStr = String(datos.fecha || '').slice(0, 10);
+  if (!fechaStr) return { error: 'fecha' };
+  const hoja = obtenerHojaFin();
+  const fila = finFila(hoja, fechaStr) || (hoja.getLastRow() + 1);
+  const valores = [fechaStr, datos.dia || '', Number(datos.servicios) || 0, Number(datos.gastos) || 0,
+    String(datos.detalle || ''), Number(datos.neto) || 0, Number(datos.conductor) || 0, Number(datos.propietario) || 0, new Date()];
+  hoja.getRange(fila, 1, 1, FIN_COLS.length).setValues([valores]);
+  [3, 4, 6, 7, 8].forEach(function (c) { hoja.getRange(fila, c).setNumberFormat('$#,##0'); });
+  hoja.getRange(fila, 9).setNumberFormat('yyyy-MM-dd HH:mm');
+  return { ok: true, guardado: fechaStr };
+}
+function finListar() {
+  const hoja = obtenerHojaFin();
+  const ultima = hoja.getLastRow();
+  if (ultima < 2) return [];
+  const vals = hoja.getRange(2, 1, ultima - 1, FIN_COLS.length).getValues();
+  return vals.map(function (f) {
+    var fecha = f[0] instanceof Date ? Utilities.formatDate(f[0], 'America/Bogota', 'yyyy-MM-dd') : String(f[0]).slice(0, 10);
+    return { fecha: fecha, dia: f[1], servicios: Number(f[2]) || 0, gastos: Number(f[3]) || 0,
+      detalle: f[4], neto: Number(f[5]) || 0, conductor: Number(f[6]) || 0, propietario: Number(f[7]) || 0 };
+  }).filter(function (x) { return x.fecha; }).sort(function (a, b) { return b.fecha.localeCompare(a.fecha); });
+}
+function finEliminar(fecha) {
+  const hoja = obtenerHojaFin();
+  const fila = finFila(hoja, String(fecha || '').slice(0, 10));
+  if (!fila) return { error: 'no-existe' };
+  hoja.deleteRow(fila);
+  return { ok: true };
 }
