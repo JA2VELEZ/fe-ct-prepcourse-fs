@@ -179,6 +179,16 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .del:hover,.del:focus-visible{background:light-dark(#fde8eb,#3a1830);color:var(--red)}
 .gal figure.emp{aspect-ratio:auto;padding:22px 16px;text-align:center;background:var(--bg)}
 .emp b{font-family:"Barlow Condensed";font-size:24px;display:block}.emp p{color:var(--mute);font-size:15px;margin:8px auto 14px;max-width:46ch}
+.route{border:2px solid var(--navy);border-radius:18px;padding:16px;margin:4px 0 8px;background:var(--panel)}
+.rh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.rh h3{font-size:26px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.rc{background:var(--bg);border:1px solid var(--line);border-top:5px solid var(--net);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.rt{display:flex;gap:10px;align-items:center}.rt>b{flex:none;width:34px;height:34px;border-radius:99px;background:var(--net);color:#fff;display:grid;place-items:center;font-family:"Barlow Condensed";font-size:20px}
+.rt h4{margin:0;font-family:"Barlow Condensed";font-size:21px;line-height:1.1}
+.rc .acts2 .btn{padding:10px 12px;font-size:15px}
+.done{border:2px dashed var(--line);background:transparent;border-radius:10px;min-height:44px;font-weight:600;color:var(--mute)}
+.done.on{border:2px solid #1f9d55;background:#1f9d55;color:#fff}
+.t-pub{background:var(--navy);color:#fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -307,6 +317,27 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         </div>
       </div>
       <p class="note" style="margin:0 0 16px">En el iPhone, <b>Guardar</b> abre el menú Compartir del teléfono: desde ahí lo envías directo a WhatsApp, Instagram, Facebook o TikTok. En Android y en el computador queda en Descargas o en la Galería.</p>
+      <section class="route">
+        <div class="rh"><h3>Publicar en mis 4 canales</h3><span id="pubCount" class="note"></span></div>
+        <p class="note" style="margin:2px 0 12px">Sigue cada tarjeta en orden: guarda, copia, abre y pega. Al terminar marca "Ya lo publiqué" para llevar el control.</p>
+        <div class="rgrid">
+          <article class="rc net-fb"><div class="rt"><b>1</b><div><h4>Página de Facebook</h4><span class="fmt">Imagen 4:5 · texto con negrillas</span></div></div>
+            <div class="acts2"><button class="btn" data-dl="cFe" data-n="facebook">Guardar imagen</button><button class="btn ghost" data-copy="fbT">Copiar texto</button><a class="btn go" href="https://business.facebook.com/latest/composer" target="_blank" rel="noopener">Abrir Meta Business ↗</a></div>
+            <button class="done" data-done="fb">Ya lo publiqué</button></article>
+          <article class="rc net-ig"><div class="rt"><b>2</b><div><h4>Instagram</h4><span class="fmt">Imagen 4:5 · texto y hashtags</span></div></div>
+            <div class="acts2"><button class="btn" data-dl="cFe" data-n="instagram">Guardar imagen</button><button class="btn ghost" data-copy="igT">Copiar texto</button><a class="btn go" href="https://www.instagram.com/" target="_blank" rel="noopener">Abrir Instagram ↗</a></div>
+            <button class="done" data-done="ig">Ya lo publiqué</button></article>
+          <article class="rc net-wa"><div class="rt"><b>3</b><div><h4>Canal de WhatsApp</h4><span class="fmt">Imagen cuadrada · texto con *negrilla*</span></div></div>
+            <div class="acts2"><button class="btn" data-dl="cSq" data-n="canal">Guardar imagen</button><button class="btn ghost" data-copy="waT">Copiar texto</button><a class="btn go" href="https://wa.me/" target="_blank" rel="noopener">Abrir WhatsApp ↗</a></div>
+            <button class="done" data-done="wc">Ya lo publiqué</button></article>
+          <article class="rc net-wa"><div class="rt"><b>4</b><div><h4>Estado de WhatsApp</h4><span class="fmt">Imagen vertical 9:16 · texto corto</span></div></div>
+            <textarea id="stT" rows="3" aria-label="Texto corto para el estado"></textarea>
+            <div class="acts2"><button class="btn" data-dl="cSt" data-n="estado">Guardar imagen</button><button class="btn ghost" data-copy="stT">Copiar texto</button><a class="btn go" href="https://wa.me/" target="_blank" rel="noopener">Abrir WhatsApp ↗</a></div>
+            <button class="done" data-done="ws">Ya lo publiqué</button></article>
+        </div>
+        <p class="note" style="margin:12px 0 0"><b>Truco:</b> en Meta Business Suite marca tu página de Facebook y tu Instagram a la vez: publicas en los dos con un solo envío, y puedes programar la hora.</p>
+      </section>
+      <h3 style="font-size:22px;margin:22px 0 10px">Más formatos por red</h3>
       <div class="posts">
         <article class="post net-wa">
           <header class="nh"><h3>WhatsApp y WhatsApp Business</h3><span class="fmt">Chat y catálogo: imagen cuadrada 1:1 · 1080×1080</span><span class="fmt">Estado: vertical 9:16 · 1080×1920</span><span class="fmt">Texto: *negrilla* · _cursiva_ · ~tachado~</span></header>
@@ -571,7 +602,7 @@ function renderList(){
   const rows=S.items.filter(i=>(!S.filter||i.status===S.filter)&&(!q||[i.name,i.brand,i.model,i.sizes].join(' ').toLowerCase().includes(q)));
   const disp=S.items.filter(i=>i.status==='disponible');
   $('#count').textContent=S.items.length?`${S.items.length} artículos · ${disp.length} disponibles · ${cop(disp.reduce((s,i)=>s+(+i.price||0),0))||'$0'} en vitrina`:'Aún no hay artículos.';
-  $('#list').innerHTML=rows.map(i=>`<div class="itw"><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||'Sin precio')}</small><span class="tag t-${esc(i.status)}">${esc(i.status)}</span></span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
+  $('#list').innerHTML=rows.map(i=>`<div class="itw"><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||'Sin precio')}</small>${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span></span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
 }
 function select(id){S.cur=id;renderAll();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})}
 function renderAll(){
@@ -625,6 +656,7 @@ function gen(kind,it){
   if(kind==='ig')return toUni(clean([`*${ai.hook||it.name||'Nuevo en la tienda'}*`,'',ai.igCaption||it.desc,'',...det.slice(0,4).map(d=>`✔️ ${d.t?`*${d.t}*`:d.d}`),'',price&&`💰 *${price}*`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,'',`📩 Escríbenos por DM${S.set.wa?' o WhatsApp':''} para separar el tuyo`,S.set.foot,'',tags.join(' ')]));
   if(kind==='fb')return toUni(clean([`*${ai.hook||'¡Nuevo en la tienda!'}* ${it.name}`.trim(),'',ai.fbText||it.desc,'',...det.map(d=>d.t?`👉 *${d.t}:* ${d.d}`:`👉 ${d.d}`),'',price&&`💰 *Precio: ${price}*`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,it.cond&&`✅ ${it.cond}`,'',waLine(),...linkLines(it),S.set.foot]));
   if(kind==='tt')return toUni(clean([`*${ai.hook||it.name||'Nuevo en la tienda'}*`,[it.name,price].filter(Boolean).join(' · '),it.sizes&&`Tallas: ${it.sizes}`,'Escríbenos para separarlo 📩','',[...tags.slice(0,5),'#fyp'].join(' ')]));
+  if(kind==='st')return clean([`🔥 *${it.name||'Nuevo en la tienda'}*`,price&&`💰 ${price}`,it.sizes&&`📏 ${it.sizes}`,'📲 Escríbeme y te lo separo'].filter(Boolean));
   if(kind==='ytt')return `${it.name||'Nuevo artículo'}${price?' | '+price:''} | ${S.set.store}`.slice(0,100);
   if(kind==='yt')return toUni(clean([it.desc||ai.igCaption,'',...det.map(d=>d.t?`▪ *${d.t}:* ${d.d}`:`▪ ${d.d}`),'',price&&`💰 *Precio: ${price}*`,it.sizes&&`📏 Tallas: ${it.sizes}`,'',waLine(),S.set.ig&&`📸 Instagram: ${S.set.ig}`,...linkLines(it),S.set.foot,'',['#Shorts',...tags.slice(0,4)].join(' ')]));
   return '';
@@ -753,11 +785,14 @@ async function saveFile(blob,name){
   else toast('No se pudo guardar en esta vista. Abre la app en claude.ai.');
 }
 
+const CH={fb:'Facebook',ig:'Instagram',wc:'Canal',ws:'Estado'};
+function renderDone(it){const P=it.pub||{};let n=0;$$('[data-done]').forEach(b=>{const t=P[b.dataset.done];if(t)n++;b.classList.toggle('on',!!t);b.textContent=t?`✓ Publicado · ${fdate(new Date(t).getFullYear()+'-'+String(new Date(t).getMonth()+1).padStart(2,'0')+'-'+String(new Date(t).getDate()).padStart(2,'0'))}`:'Ya lo publiqué'});$('#pubCount').textContent=`${n} de 4 publicados`}
 async function renderPub(){
   const it=cur();if(!it)return;
-  for(const k of['wa','ig','fb','tt','yt','ytt']){const ta=$('#'+k+'T');if(ta&&document.activeElement!==ta)ta.value=postText(k,it)}
+  for(const k of['wa','ig','fb','tt','yt','ytt','st']){const ta=$('#'+k+'T');if(ta&&document.activeElement!==ta)ta.value=postText(k,it)}
   waPrev($('#waT').value);$('#fbP').textContent=$('#fbT').value;$('#fbN').textContent=S.set.store;
   $('#waGo').href='https://wa.me/?text='+encodeURIComponent($('#waT').value);
+  renderDone(it);
   $('#vDur').textContent=Math.round(vidLen(it))+' segundos';
   const fresh=vid.blob&&vid.key===vidKey(it);
   $('#vid').classList.toggle('hide',!fresh);$('#cSt').classList.toggle('hide',!!fresh);
@@ -931,13 +966,14 @@ $('#thumbs').onclick=e=>{const b=e.target.closest('[data-go]');if(b){const g=$('
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){S.tab=b.dataset.t;renderTab()}};
 $('#aiBtn').onclick=analyze;$('#stopBtn').onclick=()=>ctl&&ctl.abort();
 $('#styles').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;S.style=b.dataset.s;try{localStorage.setItem('vitrina-style',S.style)}catch(_){}$$('#styles .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderPub()};
-$('#t-pub').addEventListener('input',e=>{const m=e.target.id.match(/^(wa|ig|fb|tt|yt|ytt)T$/);if(!m)return;const it=cur();it.post=it.post||{};it.post[m[1]]=e.target.value;if(m[1]==='wa'){waPrev(e.target.value);$('#waGo').href='https://wa.me/?text='+encodeURIComponent(e.target.value)}if(m[1]==='fb')$('#fbP').textContent=e.target.value;touch(it)});
+$('#t-pub').addEventListener('input',e=>{const m=e.target.id.match(/^(wa|ig|fb|tt|yt|ytt|st)T$/);if(!m)return;const it=cur();it.post=it.post||{};it.post[m[1]]=e.target.value;if(m[1]==='wa'){waPrev(e.target.value);$('#waGo').href='https://wa.me/?text='+encodeURIComponent(e.target.value)}if(m[1]==='fb')$('#fbP').textContent=e.target.value;touch(it)});
 $('#t-pub').addEventListener('click',async e=>{
   const c=e.target.closest('[data-copy]'),r=e.target.closest('[data-reset]'),d=e.target.closest('[data-dl]'),v=e.target.closest('[data-vdl]');
   if(c)copy($('#'+c.dataset.copy).value);
   if(r){const it=cur(),k=r.dataset.reset;const ks=k==='yt'?['yt','ytt']:[k];ks.forEach(q=>{it.post[q]=null});touch(it);ks.forEach(q=>$('#'+q+'T').value=gen(q,it));renderPub()}
   if(d){const it=cur(),cv=$('#'+d.dataset.dl);await renderPub();const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.93));await saveFile(blob,`${fileBase(it)}-${d.dataset.n||'imagen'}.jpg`)}
   if(v)saveVideo();
+  const dn=e.target.closest('[data-done]');if(dn){const it=cur();it.pub=it.pub||{};const k=dn.dataset.done;if(it.pub[k])it.pub[k]=null;else it.pub[k]=Date.now();touch(it);renderDone(it);renderList()}
 });
 $('#mkVid').onclick=makeVideo;
 $('#quick').onsubmit=e=>{e.preventDefault();const v=$('#qn').value.trim();if(!v)return;const it=newItem();
