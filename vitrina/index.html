@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vitrina de ventas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: tienda de barrio con orgullo, directa y vendedora; rápida de usar desde el celular.
    IDEA: una etiqueta de precio colgada de una caja de importación "Directo USA".
@@ -152,6 +152,19 @@ dialog::backdrop{background:#0008}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cw,.split{grid-template-columns:1fr}}
 @media(max-width:600px){.dform .two{grid-template-columns:1fr}.nav{order:5;width:100%;justify-content:space-between}.nav button{flex:1}
 table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack .acts{justify-content:flex-start}}
+.steps{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.steps li{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;font-weight:500}
+.steps b{flex:none;width:30px;height:30px;border-radius:99px;background:var(--navy);color:#fff;display:grid;place-items:center;font-family:"Barlow Condensed";font-size:18px}
+.ph{display:flex;flex-direction:column;gap:4px;padding-top:4px;border-top:5px solid var(--net,var(--navy));margin:-14px -14px 0;padding:12px 14px 0;border-radius:16px 16px 0 0}
+.fmt{font-size:13px;color:var(--mute)}
+.net-wa{--net:#1fa855}.net-ig{--net:#c13584}.net-fb{--net:#1877f2}.net-vid{--net:var(--red)}.net-tt{--net:#111}.net-yt{--net:#e62117}
+:root[data-theme=dark] .net-tt{--net:#eee}
+.acts2{display:flex;flex-wrap:wrap;gap:8px}
+.btn.go{background:var(--net);color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+.net-tt .btn.go{color:light-dark(#fff,#111)}
+.wa img.out{border-radius:10px 10px 0 0;background:#fff}
+.vbox{position:relative}.vbox canvas,.vbox video{width:100%;height:auto;border-radius:10px;display:block;background:#000}
+@media(max-width:700px){.steps{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -229,7 +242,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
     <div class="tabs" role="tablist" id="tabs">
       <button role="tab" data-t="datos" aria-selected="true">Datos</button>
-      <button role="tab" data-t="pub" aria-selected="false">Publicaciones</button>
+      <button role="tab" data-t="pub" aria-selected="false">Compartir</button>
       <button role="tab" data-t="est" aria-selected="false">Cómo mostrarlo</button>
       <button role="tab" data-t="bus" aria-selected="false">Buscar en internet</button>
     </div>
@@ -258,37 +271,62 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     </div>
 
     <div id="t-pub" class="tp hide">
-      <div class="row" style="margin:16px 0">
-        <span style="font-weight:600">Estilo de imagen:</span>
+      <ol class="steps">
+        <li><b>1</b>Elige el estilo de la imagen</li>
+        <li><b>2</b>Guarda la imagen o el video</li>
+        <li><b>3</b>Copia el texto, ya va con negrillas</li>
+        <li><b>4</b>Abre la red, sube y pega</li>
+      </ol>
+      <div class="row" style="margin:14px 0 6px">
+        <span style="font-weight:600">Estilo:</span>
         <div class="styles" id="styles">
-          <button class="chip" data-s="clasico" aria-pressed="true">Clásico</button>
+          <button class="chip" data-s="elegante" aria-pressed="true">Elegante</button>
+          <button class="chip" data-s="premium" aria-pressed="false">Premium oscuro</button>
+          <button class="chip" data-s="clasico" aria-pressed="false">Clásico USA</button>
           <button class="chip" data-s="oferta" aria-pressed="false">Oferta</button>
           <button class="chip" data-s="limpio" aria-pressed="false">Limpio</button>
         </div>
       </div>
+      <p class="note" style="margin:0 0 16px">En el iPhone, <b>Guardar</b> abre el menú Compartir del teléfono: desde ahí lo envías directo a WhatsApp, Instagram, Facebook o TikTok. En Android y en el computador queda en Descargas o en la Galería.</p>
       <div class="posts">
-        <div class="post"><h3>Canal de WhatsApp</h3>
-          <div class="wa"><div class="g" id="waG"></div><pre id="waP"></pre></div>
+        <article class="post net-wa">
+          <header class="ph"><h3>WhatsApp y WhatsApp Business</h3><span class="fmt">Chat y catálogo: imagen cuadrada 1:1 · 1080×1080</span><span class="fmt">Estado: vertical 9:16 · 1080×1920</span><span class="fmt">Texto: *negrilla* · _cursiva_ · ~tachado~</span></header>
+          <canvas id="cSq" width="1080" height="1080" class="hide"></canvas><div class="wa"><img class="out" id="waImg" alt="Vista previa para WhatsApp"><pre id="waP"></pre></div>
           <textarea id="waT" rows="6" aria-label="Texto para WhatsApp"></textarea>
-          <div class="row"><button class="btn" data-copy="waT">Copiar texto</button><button class="btn ghost" data-reset="wa">Regenerar</button></div>
-        </div>
-        <div class="post"><h3>Instagram · publicación</h3>
-          <canvas id="cSq" width="1080" height="1080"></canvas>
+          <div class="acts2"><button class="btn" data-dl="cSq" data-n="whatsapp">Guardar imagen</button><button class="btn ghost" data-copy="waT">Copiar texto</button><a class="btn go" id="waGo" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp ↗</a><button class="btn ghost" data-dl="cSt" data-n="estado">Guardar para Estado</button><button class="btn ghost" data-reset="wa">Regenerar texto</button></div>
+          <p class="note">Para tu canal: abre el canal, adjunta la imagen (o hasta 4 fotos del artículo) y pega el texto. "Enviar por WhatsApp" abre WhatsApp con el texto listo para elegir el chat; adjunta la imagen ahí.</p>
+        </article>
+        <article class="post net-ig">
+          <header class="ph"><h3>Instagram</h3><span class="fmt">Publicación vertical 4:5 · 1080×1350</span><span class="fmt">Historia y Reel 9:16 · 1080×1920</span><span class="fmt">Texto hasta 2.200 caracteres · negrillas con letra especial</span></header>
+          <canvas id="cFe" width="1080" height="1350"></canvas>
           <textarea id="igT" rows="6" aria-label="Texto para Instagram"></textarea>
-          <div class="row"><button class="btn" data-copy="igT">Copiar texto</button><button class="btn red" data-dl="cSq">Descargar imagen</button><button class="btn ghost" data-reset="ig">Regenerar</button></div>
-        </div>
-        <div class="post"><h3>Historia, Reel o Estado</h3>
-          <canvas id="cSt" width="1080" height="1920"></canvas>
-          <div class="row"><button class="btn red" data-dl="cSt">Descargar imagen</button></div>
-          <p class="note">Formato 9:16. Úsala en historias de Instagram y Facebook, estados de WhatsApp y como portada de Reels.</p>
-        </div>
-        <div class="post"><h3>Facebook</h3>
-          <div class="fb"><div class="h"><i></i><span id="fbN"></span></div><pre id="fbP"></pre><img class="out" id="fbI" alt=""></div>
+          <div class="acts2"><button class="btn" data-dl="cFe" data-n="instagram">Guardar publicación</button><button class="btn ghost" data-copy="igT">Copiar texto</button><a class="btn go" href="https://www.instagram.com/" target="_blank" rel="noopener">Abrir Instagram ↗</a><button class="btn ghost" data-dl="cSt" data-n="historia">Guardar historia</button><button class="btn ghost" data-reset="ig">Regenerar texto</button></div>
+        </article>
+        <article class="post net-fb">
+          <header class="ph"><h3>Facebook</h3><span class="fmt">Publicación 4:5 · 1080×1350</span><span class="fmt">Historia 9:16 · 1080×1920</span><span class="fmt">Negrillas con letra especial</span></header>
+          <div class="fb"><div class="h"><i></i><span id="fbN"></span></div><pre id="fbP"></pre><img class="out" id="fbI" alt="Vista previa para Facebook"></div>
           <textarea id="fbT" rows="6" aria-label="Texto para Facebook"></textarea>
-          <div class="row"><button class="btn" data-copy="fbT">Copiar texto</button><button class="btn ghost" data-reset="fb">Regenerar</button></div>
-        </div>
+          <div class="acts2"><button class="btn" data-dl="cFe" data-n="facebook">Guardar imagen</button><button class="btn ghost" data-copy="fbT">Copiar texto</button><a class="btn go" href="https://www.facebook.com/" target="_blank" rel="noopener">Abrir Facebook ↗</a><button class="btn ghost" data-dl="cSt" data-n="historia">Guardar historia</button><button class="btn ghost" data-reset="fb">Regenerar texto</button></div>
+        </article>
+        <article class="post net-vid">
+          <header class="ph"><h3>Video corto</h3><span class="fmt">Vertical 9:16 · 1080×1920 · <span id="vDur"></span></span><span class="fmt">Para Reels, TikTok, YouTube Shorts y Estados</span></header>
+          <div class="vbox"><canvas id="cSt" width="1080" height="1920"></canvas><video id="vid" class="hide" controls playsinline muted loop></video></div>
+          <div class="acts2"><button class="btn" id="mkVid">Crear video</button><button class="btn hide" data-vdl>Guardar video</button><button class="btn ghost" data-dl="cSt" data-n="historia">Guardar como imagen</button></div>
+          <p class="note" id="vidMsg">Recorre todas las fotos del artículo con un movimiento suave y el precio. Va sin música: agrégale un audio en tendencia dentro de TikTok o Instagram.</p>
+        </article>
+        <article class="post net-tt">
+          <header class="ph"><h3>TikTok</h3><span class="fmt">Video 9:16 · 1080×1920, o modo foto</span><span class="fmt">Texto corto con 3 a 6 hashtags</span></header>
+          <textarea id="ttT" rows="6" aria-label="Texto para TikTok"></textarea>
+          <div class="acts2"><button class="btn" data-vdl>Guardar video</button><button class="btn ghost" data-copy="ttT">Copiar texto</button><a class="btn go" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">Abrir TikTok ↗</a><button class="btn ghost" data-dl="cSt" data-n="tiktok">Guardar foto 9:16</button><button class="btn ghost" data-reset="tt">Regenerar texto</button></div>
+        </article>
+        <article class="post net-yt">
+          <header class="ph"><h3>YouTube Shorts</h3><span class="fmt">Video vertical 9:16 · 1080×1920</span><span class="fmt">Título hasta 100 caracteres · incluye #Shorts</span></header>
+          <label class="f">Título<input type="text" id="yttT" maxlength="100"></label>
+          <label class="f">Descripción<textarea id="ytT" rows="6"></textarea></label>
+          <div class="acts2"><button class="btn" data-vdl>Guardar video</button><button class="btn ghost" data-copy="yttT">Copiar título</button><button class="btn ghost" data-copy="ytT">Copiar descripción</button><a class="btn go" href="https://www.youtube.com/upload" target="_blank" rel="noopener">Abrir YouTube ↗</a><button class="btn ghost" data-reset="yt">Regenerar texto</button></div>
+          <p class="note">YouTube solo publica videos: usa el video corto de esta página.</p>
+        </article>
       </div>
-      <p class="note" id="dlNote"></p>
     </div>
 
     <div id="t-est" class="tp hide"><div id="estBody" style="margin-top:16px"></div></div>
@@ -412,6 +450,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <p class="note">Se borra de tu inventario con sus textos. No se puede deshacer.</p>
   <div class="row"><button class="btn red" id="delY">Eliminar</button><button class="btn ghost" id="delN">Cancelar</button></div>
 </dialog>
+<dialog id="imgD"><h2 style="font-size:26px;margin-bottom:8px">Guarda la imagen</h2><p class="note">Mantén presionada la imagen y elige "Guardar imagen" o "Compartir".</p><img id="imgV" alt="Imagen para guardar" style="width:100%;border-radius:10px;margin:8px 0"><button class="btn ghost" data-close>Cerrar</button></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -421,7 +460,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const safeUrl=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
 const cop=n=>n?'$'+Number(n).toLocaleString('es-CO')+' COP':'';
 const uid8=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const S={items:[],sales:[],clients:[],cur:null,filter:'',q:'',tab:'datos',style:'clasico',set:{store:'Directo USA Store',wa:'',ig:'',foot:'Envíos a toda Colombia 🇨🇴'}};
+const S={items:[],sales:[],clients:[],cur:null,filter:'',q:'',tab:'datos',style:(()=>{try{return localStorage.getItem('vitrina-style')||'elegante'}catch(e){return'elegante'}})(),set:{store:'Directo USA Store',wa:'',ig:'',foot:'Envíos a toda Colombia 🇨🇴'}};
 const C={db:null,col:null,assets:null,sample:null,dl:null,mode:'local'};
 const imgCache=new Map();
 let ctl=null;
@@ -460,7 +499,7 @@ async function load(){
     }catch(e){status('Sin conexión con el guardado; uso este navegador');fromLocal()}
   }else{fromLocal();status('Guardado solo en este navegador')}
   if(!sample){$('#aiBtn').title='La IA no está disponible en esta vista'}
-  if(!dl)$('#dlNote').textContent='Si el botón Descargar no funciona aquí, mantén presionada la imagen y elige "Guardar imagen".';
+  
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
   renderAll();route();
 }
@@ -539,64 +578,156 @@ function renderFacts(){
 function detailLines(it){return String(it.details||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^([^:]{2,60}):\s*(.+)$/);return m?{t:m[1],d:m[2]}:{t:'',d:s}})}
 function linkLines(it){return it.links.filter(l=>safeUrl(l.url)).map(l=>`🔗 ${l.label||'Más info'}: ${l.url}`)}
 function waLine(){return S.set.wa?`📲 Escríbenos: wa.me/${S.set.wa.replace(/\D/g,'')}`:'📲 Escríbenos para separar el tuyo'}
+function B(s){return[...String(s).normalize('NFD')].map(ch=>{const c=ch.codePointAt(0);if(c>=65&&c<=90)return String.fromCodePoint(0x1D5D4+c-65);if(c>=97&&c<=122)return String.fromCodePoint(0x1D5EE+c-97);if(c>=48&&c<=57)return String.fromCodePoint(0x1D7EC+c-48);return ch}).join('').normalize('NFC')}
+const toUni=t=>t.replace(/\*([^*\n]+)\*/g,(m,a)=>B(a));
 function gen(kind,it){
   const ai=it.ai||{},price=cop(it.price),old=it.oldPrice?`Antes ${cop(it.oldPrice)}`:'';
-  const det=detailLines(it),tags=(ai.hashtags||[]).join(' ');
-  if(kind==='wa')return[`💰 ${price} ${it.name}`.trim(),old&&`🔥 ${old}`,'',it.desc,'','✨ Detalles:','',...det.map(d=>d.t?`• *${d.t}:* ${d.d}`:`• ${d.d}`),'',it.sizes&&`📏 Tallas: ${it.sizes}`,it.color&&`🎨 Color: ${it.color}`,it.cond&&`✅ ${it.cond}`,'',waLine(),...linkLines(it),S.set.foot].filter((l,i,a)=>l!==undefined&&l!==false&&!(l===''&&a[i-1]==='')).join('\n').trim();
-  if(kind==='ig')return[ai.hook||it.name,'',ai.igCaption||it.desc,'',...det.slice(0,4).map(d=>`✔️ ${d.t||d.d}`),'',`💰 ${price}`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,'',`📩 Escríbenos por DM${S.set.wa?' o WhatsApp':''} para separar el tuyo`,S.set.foot,'',tags].filter(l=>l!==undefined&&l!==false).join('\n').replace(/\n{3,}/g,'\n\n').trim();
-  return[`${ai.hook||'¡Nuevo en la tienda!'} ${it.name}`.trim(),'',ai.fbText||it.desc,'',...det.map(d=>d.t?`👉 ${d.t}: ${d.d}`:`👉 ${d.d}`),'',`💰 Precio: ${price}`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,it.cond&&`✅ ${it.cond}`,'',waLine(),...linkLines(it),S.set.foot].filter(l=>l!==undefined&&l!==false).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  const det=detailLines(it),tags=ai.hashtags||[],head=[price,it.name].filter(Boolean).join(' ');
+  const clean=a=>a.filter(l=>l!=null&&l!==false).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  if(kind==='wa')return clean([head&&`💰 *${head}*`,old&&`🔥 ~${old}~`,'',it.desc,'',...(det.length?['✨ *Detalles:*','',...det.map(d=>d.t?`• *${d.t}:* ${d.d}`:`• ${d.d}`)]:[]),'',it.sizes&&`📏 *Tallas:* ${it.sizes}`,it.color&&`🎨 *Color:* ${it.color}`,it.cond&&`✅ ${it.cond}`,'',waLine(),...linkLines(it),S.set.foot]);
+  if(kind==='ig')return toUni(clean([`*${ai.hook||it.name||'Nuevo en la tienda'}*`,'',ai.igCaption||it.desc,'',...det.slice(0,4).map(d=>`✔️ ${d.t?`*${d.t}*`:d.d}`),'',price&&`💰 *${price}*`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,'',`📩 Escríbenos por DM${S.set.wa?' o WhatsApp':''} para separar el tuyo`,S.set.foot,'',tags.join(' ')]));
+  if(kind==='fb')return toUni(clean([`*${ai.hook||'¡Nuevo en la tienda!'}* ${it.name}`.trim(),'',ai.fbText||it.desc,'',...det.map(d=>d.t?`👉 *${d.t}:* ${d.d}`:`👉 ${d.d}`),'',price&&`💰 *Precio: ${price}*`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,it.cond&&`✅ ${it.cond}`,'',waLine(),...linkLines(it),S.set.foot]));
+  if(kind==='tt')return toUni(clean([`*${ai.hook||it.name||'Nuevo en la tienda'}*`,[it.name,price].filter(Boolean).join(' · '),it.sizes&&`Tallas: ${it.sizes}`,'Escríbenos para separarlo 📩','',[...tags.slice(0,5),'#fyp'].join(' ')]));
+  if(kind==='ytt')return `${it.name||'Nuevo artículo'}${price?' | '+price:''} | ${S.set.store}`.slice(0,100);
+  if(kind==='yt')return toUni(clean([it.desc||ai.igCaption,'',...det.map(d=>d.t?`▪ *${d.t}:* ${d.d}`:`▪ ${d.d}`),'',price&&`💰 *Precio: ${price}*`,it.sizes&&`📏 Tallas: ${it.sizes}`,'',waLine(),S.set.ig&&`📸 Instagram: ${S.set.ig}`,...linkLines(it),S.set.foot,'',['#Shorts',...tags.slice(0,4)].join(' ')]));
+  return '';
 }
-function waPrev(t){$('#waP').innerHTML=esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')}
+function waPrev(t){$('#waP').innerHTML=esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/~([^~\n]+)~/g,'<s>$1</s>')}
 const postText=(k,it)=>it.post&&it.post[k]!=null?it.post[k]:gen(k,it);
 
 /* ---------- imágenes para redes ---------- */
 async function photoImg(p){const u=photoUrl(p);if(!u)return null;try{return await readImg(u)}catch(e){return null}}
 function wrapText(x,t,maxW,maxL){const w=String(t).split(/\s+/);const L=[];let l='';for(const s of w){const tt=l?l+' '+s:s;if(x.measureText(tt).width>maxW&&l){L.push(l);l=s}else l=tt}if(l)L.push(l);if(L.length>maxL){L.length=maxL;L[maxL-1]=L[maxL-1].replace(/\s*\S*$/,'')+'…'}return L}
-async function drawCard(cv,it,story){
-  await document.fonts.load('800 80px "Barlow Condensed"').catch(()=>{});
-  const x=cv.getContext('2d'),W=cv.width,H=cv.height,st=S.style;
-  const P={clasico:{bg:'#eef0f5',band:'#14245e',ink:'#fff',tag:'#d62839'},oferta:{bg:'#fff4f4',band:'#d62839',ink:'#fff',tag:'#14245e'},limpio:{bg:'#ffffff',band:'#ffffff',ink:'#14245e',tag:'#d62839'}}[st];
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function fitFont(x,t,weight,family,size,min,maxW,lines){let L;do{x.font=`${weight} ${size}px ${family}`;L=wrapText(x,t,maxW,lines);size-=3}while(L.some(l=>x.measureText(l).width>maxW)&&size>min);return{L,size:size+3}}
+function spaced(x,t,cx,y,sp){const ch=[...t];const w=ch.reduce((a,c)=>a+x.measureText(c).width,0)+sp*(ch.length-1);let px=cx-w/2;x.textAlign='left';for(const c of ch){x.fillText(c,px,y);px+=x.measureText(c).width+sp}return w}
+function drawPhoto(x,img,bx,by,bw,bh,z){if(!img)return;const r=Math.min(bw/img.naturalWidth,bh/img.naturalHeight)*(z||1);const w=img.naturalWidth*r,h=img.naturalHeight*r;x.save();x.beginPath();x.rect(bx,by,bw,bh);x.clip();x.drawImage(img,bx+(bw-w)/2,by+(bh-h)/2,w,h);x.restore()}
+const pesos=n=>'$'+Number(n).toLocaleString('es-CO');
+async function prep(it){
+  await Promise.all(['800 80px "Barlow Condensed"','600 40px Barlow','500 80px "Playfair Display"','italic 500 60px "Playfair Display"'].map(f=>document.fonts.load(f).catch(()=>{})));
+  return(await Promise.all(it.photos.map(photoImg))).filter(Boolean);
+}
+function drawFrame(x,W,H,it,img,o){o=o||{};x.save();x.textBaseline='alphabetic';if(S.style==='elegante'||S.style==='premium')drawElegant(x,W,H,it,img,o,S.style==='premium');else drawBold(x,W,H,it,img,o);x.restore()}
+
+function drawElegant(x,W,H,it,img,o,dark){
+  const tall=H/W>1.5,m=Math.round(W*.045),ink=dark?'#ffffff':'#14245e',sub=dark?'#c3cbe8':'#5d6684',acc='#d62839';
+  if(dark){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1438');g.addColorStop(1,'#17296b');x.fillStyle=g}else x.fillStyle='#f8f7f4';
+  x.fillRect(0,0,W,H);
+  x.strokeStyle=dark?'#ffffff3a':'#14245e40';x.lineWidth=2;x.strokeRect(m,m,W-2*m,H-2*m);
+  // encabezado
+  const hy=m+(tall?120:78);x.fillStyle=ink;x.font='600 30px Barlow';
+  const sw=spaced(x,(S.set.store||'').toUpperCase(),W/2,hy,7);
+  x.fillStyle=acc;x.fillRect(W/2-sw/2-70,hy-11,46,3);x.fillRect(W/2+sw/2+24,hy-11,46,3);
+  if(tall){x.fillStyle=sub;x.font='italic 500 34px "Playfair Display"';x.textAlign='center';x.fillText('Originales importados de USA',W/2,hy+54)}
+  // bloque de texto (de abajo hacia arriba)
+  const nm=fitFont(x,it.name||'Nuevo artículo','500','"Playfair Display"',tall?80:64,40,W-2*m-120,2);
+  const nlh=nm.size*1.12,extra=tall?300:0;
+  const meta=[it.sizes&&('Tallas '+it.sizes),it.cond].filter(Boolean).join('   ·   ');
+  const blockH=nm.L.length*nlh+34+(it.price?(tall?110:92):0)+(meta?52:0);
+  const bottom=H-m-40-extra;const tTop=bottom-blockH;
+  // foto en tarjeta
+  const cTop=hy+(tall?110:46),cX=m+(tall?54:46),cW=W-2*cX,cH=tTop-cTop-(tall?46:34);
+  x.save();x.shadowColor=dark?'#00000066':'#14245e26';x.shadowBlur=50;x.shadowOffsetY=18;x.fillStyle='#ffffff';roundRect(x,cX,cTop,cW,cH,28);x.fill();x.restore();
+  x.save();roundRect(x,cX,cTop,cW,cH,28);x.clip();drawPhoto(x,img,cX+30,cTop+30,cW-60,cH-60,o.z);x.restore();
+  if(!img){x.fillStyle='#9aa3bd';x.font='600 40px Barlow';x.textAlign='center';x.fillText('Agrega una foto',W/2,cTop+cH/2)}
+  if(it.oldPrice){x.font='700 28px Barlow';const t='OFERTA',tw=x.measureText(t).width+40;x.fillStyle=acc;roundRect(x,cX+24,cTop+24,tw,50,25);x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText(t,cX+24+tw/2,cTop+59)}
+  // nombre
+  x.textAlign='center';x.fillStyle=ink;x.font=`500 ${nm.size}px "Playfair Display"`;
+  let y=tTop+nm.size;nm.L.forEach((l,i)=>x.fillText(l,W/2,y+i*nlh));y+=(nm.L.length-1)*nlh+30;
+  x.fillStyle=acc;x.fillRect(W/2-40,y,80,3);y+=4;
+  // precio
+  if(it.price){x.globalAlpha=o.a==null?1:o.a;const ps=tall?96:80;y+=ps+6;x.font=`700 ${ps}px "Barlow Condensed"`;const t=pesos(it.price),tw=x.measureText(t).width;x.font='600 30px Barlow';const cw=x.measureText(' COP').width;
+    const sx=W/2-(tw+cw)/2;x.textAlign='left';x.fillStyle=dark?'#ffffff':acc;x.font=`700 ${ps}px "Barlow Condensed"`;x.fillText(t,sx,y);x.font='600 30px Barlow';x.fillStyle=sub;x.fillText(' COP',sx+tw,y);
+    if(it.oldPrice){x.font='500 30px Barlow';x.fillStyle=sub;x.textAlign='center';const ot=pesos(it.oldPrice),ow=x.measureText(ot).width;x.fillText(ot,W/2,y-ps-4);x.fillRect(W/2-ow/2,y-ps-14,ow,2)}
+    x.globalAlpha=1}
+  if(meta){x.textAlign='center';x.fillStyle=sub;x.font='500 32px Barlow';x.fillText(wrapText(x,meta,W-2*m-80,1)[0],W/2,y+52)}
+  if(tall){const by=H-m-210;x.strokeStyle=ink;x.lineWidth=3;roundRect(x,m+90,by,W-2*m-180,104,52);x.stroke();x.fillStyle=ink;x.textAlign='center';x.font='600 40px Barlow';x.fillText('Escríbenos y sepáralo',W/2,by+66);
+    x.fillStyle=sub;x.font='500 32px Barlow';x.fillText([S.set.ig,S.set.wa&&('WhatsApp +'+S.set.wa.replace(/\D/g,''))].filter(Boolean).join('   ·   ')||S.set.foot||'',W/2,H-m-50)}
+}
+
+function drawBold(x,W,H,it,img,o){
+  const st=S.style,story=H/W>1.5;
+  const P={clasico:{bg:'#eef0f5',band:'#14245e',ink:'#fff',tag:'#d62839'},oferta:{bg:'#fff4f4',band:'#d62839',ink:'#fff',tag:'#14245e'},limpio:{bg:'#ffffff',band:'#ffffff',ink:'#14245e',tag:'#d62839'}}[st]||{bg:'#eef0f5',band:'#14245e',ink:'#fff',tag:'#d62839'};
   x.fillStyle=P.bg;x.fillRect(0,0,W,H);
-  const ph=story?H*.62:H*.72,top=story?170:0;
-  const img=it.photos[0]?await photoImg(it.photos[0]):null;
+  const ph=story?H*.62:H/W>1.2?H*.70:H*.72,top=story?170:0;
   x.fillStyle='#00000014';x.beginPath();x.ellipse(W/2,top+ph-70,W*.34,34,0,0,7);x.fill();
-  if(img){const r=Math.min((W-120)/img.naturalWidth,(ph-110)/img.naturalHeight);const w=img.naturalWidth*r,h=img.naturalHeight*r;x.drawImage(img,(W-w)/2,top+(ph-h)/2-20,w,h)}
+  if(img)drawPhoto(x,img,60,top+40,W-120,ph-130,o.z);
   else{x.fillStyle='#9aa3bd';x.font='600 44px Barlow';x.textAlign='center';x.fillText('Agrega una foto',W/2,top+ph/2)}
-  x.textAlign='left';
-  x.fillStyle=P.band;x.fillRect(0,top+ph,W,H-top-ph);
+  x.textAlign='left';x.fillStyle=P.band;x.fillRect(0,top+ph,W,H-top-ph);
   if(st==='limpio'){x.fillStyle='#14245e';x.fillRect(0,top+ph,W,6)}
   for(let i=0;i<W;i+=72){x.fillStyle=i/72%2?'#ffffff':'#d62839';x.fillRect(i,top+ph-10,72,10)}
-  // nombre de la tienda
   x.font='700 36px Barlow';const sn=S.set.store||'';const sw=x.measureText(sn).width+56;
   x.fillStyle=st==='limpio'?'#14245e':P.band;roundRect(x,40,story?60:40,sw,64,32);x.fill();x.fillStyle='#fff';x.fillText(sn,68,(story?60:40)+44);
   if(story){x.fillStyle='#14245e';x.font='800 64px "Barlow Condensed"';x.textAlign='right';x.fillText(it.status==='vendido'?'VENDIDO':'DISPONIBLE',W-40,112);x.textAlign='left'}
-  // precio
-  if(it.price){const cx=W-190,cy=top+(story?150:190),R=150;x.save();x.translate(cx,cy);x.rotate(-.14);x.fillStyle=P.tag;x.beginPath();x.arc(0,0,R,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=6;x.setLineDash([14,10]);x.beginPath();x.arc(0,0,R-18,0,7);x.stroke();x.setLineDash([]);x.fillStyle='#fff';x.textAlign='center';
-    let fs=96;const t='$'+Number(it.price).toLocaleString('es-CO');do{x.font=`800 ${fs}px "Barlow Condensed"`;fs-=4}while(x.measureText(t).width>R*1.7&&fs>40);
+  if(it.price){const cx=W-190,cy=top+(story?150:190),R=150,s=o.a==null?1:.6+.4*o.a;x.save();x.globalAlpha=o.a==null?1:o.a;x.translate(cx,cy);x.scale(s,s);x.rotate(-.14);x.fillStyle=P.tag;x.beginPath();x.arc(0,0,R,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=6;x.setLineDash([14,10]);x.beginPath();x.arc(0,0,R-18,0,7);x.stroke();x.setLineDash([]);x.fillStyle='#fff';x.textAlign='center';
+    let fs=96;const t=pesos(it.price);do{x.font=`800 ${fs}px "Barlow Condensed"`;fs-=4}while(x.measureText(t).width>R*1.7&&fs>40);
     x.fillText(t,0,22);x.font='700 34px Barlow';x.fillText('COP',0,66);
-    if(it.oldPrice){x.font='600 30px Barlow';const o='$'+Number(it.oldPrice).toLocaleString('es-CO');x.fillText(o,0,-58);const ow=x.measureText(o).width;x.fillRect(-ow/2,-68,ow,4)}
+    if(it.oldPrice){x.font='600 30px Barlow';const ot=pesos(it.oldPrice);x.fillText(ot,0,-58);const ow=x.measureText(ot).width;x.fillRect(-ow/2,-68,ow,4)}
     x.restore();x.textAlign='left'}
-  // nombre y tallas
-  const by=top+ph+40;x.fillStyle=P.ink;let fs=story?92:84,L;
-  do{x.font=`800 ${fs}px "Barlow Condensed"`;L=wrapText(x,(it.name||'Nuevo artículo').toUpperCase(),W-100,2);fs-=4}while(L.some(l=>x.measureText(l).width>W-100)&&fs>48);
-  L.forEach((l,i)=>x.fillText(l,50,by+fs+i*(fs*.98)));
-  const ly=by+fs+L.length*fs*.98+(story?30:14);
+  const by=top+ph+40;x.fillStyle=P.ink;
+  const nm=fitFont(x,(it.name||'Nuevo artículo').toUpperCase(),'800','"Barlow Condensed"',story?92:84,48,W-100,2),fs=nm.size;
+  x.font=`800 ${fs}px "Barlow Condensed"`;nm.L.forEach((l,i)=>x.fillText(l,50,by+fs+i*(fs*.98)));
+  const ly=by+fs+nm.L.length*fs*.98+(story?30:14);
   x.font='600 40px Barlow';x.globalAlpha=.9;
-  const meta=[it.sizes&&('Tallas: '+it.sizes),it.cond].filter(Boolean);
-  wrapText(x,meta.join('   ·   '),W-100,2).forEach((l,i)=>x.fillText(l,50,ly+40+i*50));x.globalAlpha=1;
-  if(story){
-    const cy=H-260;x.fillStyle=st==='oferta'?'#14245e':'#d62839';roundRect(x,50,cy,W-100,120,60);x.fill();x.fillStyle='#fff';x.textAlign='center';x.font='800 58px "Barlow Condensed"';x.fillText('ESCRÍBENOS Y SEPÁRALO',W/2,cy+80);
+  wrapText(x,[it.sizes&&('Tallas: '+it.sizes),it.cond].filter(Boolean).join('   ·   '),W-100,2).forEach((l,i)=>x.fillText(l,50,ly+40+i*50));x.globalAlpha=1;
+  if(story){const cy=H-260;x.fillStyle=st==='oferta'?'#14245e':'#d62839';roundRect(x,50,cy,W-100,120,60);x.fill();x.fillStyle='#fff';x.textAlign='center';x.font='800 58px "Barlow Condensed"';x.fillText('ESCRÍBENOS Y SEPÁRALO',W/2,cy+80);
     x.font='600 40px Barlow';x.fillStyle=P.ink;x.fillText([S.set.ig,S.set.wa&&('WhatsApp +'+S.set.wa.replace(/\D/g,''))].filter(Boolean).join('   ·   ')||S.set.foot||'',W/2,H-80);x.textAlign='left'}
 }
-function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+
+/* ---------- video corto ---------- */
+const PER=2.6,TAIL=1.6;let vid={key:'',blob:null,ext:'',busy:false};
+const vidKey=it=>JSON.stringify([it.id,S.style,it.name,it.price,it.oldPrice,it.sizes,it.cond,it.photos.map(p=>p.k||p.id),S.set.store,S.set.ig,S.set.wa]);
+function vidLen(it){return Math.max(1,it.photos.length)*PER+TAIL}
+async function makeVideo(){
+  const it=cur();if(!it||vid.busy)return;const msg=$('#vidMsg');
+  const probe=document.createElement('canvas');
+  if(typeof MediaRecorder==='undefined'||!probe.captureStream){msg.textContent='Este navegador no permite crear el video aquí. Usa "Guardar como imagen" o abre la app en Chrome o en el computador.';return}
+  const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];const type=types.find(t=>MediaRecorder.isTypeSupported(t));
+  if(!type){msg.textContent='Este navegador no puede grabar video.';return}
+  vid.busy=true;$('#mkVid').disabled=true;msg.textContent='Preparando…';
+  const imgs=await prep(it);const list=imgs.length?imgs:[null];
+  const cv=$('#cSt'),x=cv.getContext('2d'),W=cv.width,H=cv.height;
+  $('#vid').classList.add('hide');cv.classList.remove('hide');
+  const stream=cv.captureStream(30),rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8e6}),chunks=[];
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const done=new Promise(ok=>rec.onstop=ok);
+  const total=list.length*PER+TAIL,key=vidKey(it);
+  rec.start(200);const t0=performance.now();
+  await new Promise(ok=>{const step=()=>{const t=(performance.now()-t0)/1000;if(t>=total){ok();return}
+    const i=Math.min(list.length-1,Math.floor(t/PER)),loc=Math.min(1,(t-i*PER)/PER),a=Math.min(1,t/.7);
+    drawFrame(x,W,H,it,list[i],{z:1+.08*loc,a});
+    if(i<list.length-1&&loc>.84){x.save();x.globalAlpha=(loc-.84)/.16;drawFrame(x,W,H,it,list[i+1],{z:1,a});x.restore()}
+    msg.textContent=`Grabando video… ${Math.round(t/total*100)}%`;requestAnimationFrame(step)};requestAnimationFrame(step)});
+  rec.stop();await done;stream.getTracks().forEach(t=>t.stop());
+  vid={key,blob:new Blob(chunks,{type:type.split(';')[0]}),ext:type.includes('mp4')?'mp4':'webm',busy:false};
+  const v=$('#vid');if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(vid.blob);v.classList.remove('hide');cv.classList.add('hide');v.play().catch(()=>{});
+  $$('[data-vdl]').forEach(b=>b.classList.remove('hide'));$('#mkVid').disabled=false;$('#mkVid').textContent='Crear de nuevo';
+  msg.textContent=`Video listo (${vid.ext.toUpperCase()}, ${(vid.blob.size/1048576).toFixed(1)} MB).`+(vid.ext==='webm'?' Este navegador lo guarda en WebM: YouTube y TikTok lo aceptan; si Instagram no lo acepta, créalo desde el iPhone o desde Chrome actualizado, que lo graban en MP4.':' Funciona en Instagram, TikTok, YouTube y WhatsApp.');
+}
+async function saveVideo(){
+  const it=cur();if(!it)return;
+  if(!vid.blob||vid.key!==vidKey(it)){S.tab='pub';await makeVideo();if(!vid.blob)return}
+  await saveFile(vid.blob,fileBase(it)+'-video.'+vid.ext);
+}
+const fileBase=it=>(it.name||'articulo').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'articulo';
+async function saveFile(blob,name){
+  if(C.dl&&blob){try{await C.dl.save({filename:name,data:blob});toast('Guardado');return}catch(err){if(err&&err.code==='declined')return}}
+  if(blob&&blob.type.startsWith('image/')){const u=URL.createObjectURL(blob);$('#imgV').src=u;$('#imgD').showModal()}
+  else toast('No se pudo guardar en esta vista. Abre la app en claude.ai.');
+}
 
 async function renderPub(){
   const it=cur();if(!it)return;
-  $('#waG').innerHTML=it.photos.slice(0,4).map(p=>`<img src="${esc(photoUrl(p))}" alt="">`).join('');
-  for(const k of['wa','ig','fb']){const ta=$('#'+k+'T');if(document.activeElement!==ta)ta.value=postText(k,it)}
+  for(const k of['wa','ig','fb','tt','yt','ytt']){const ta=$('#'+k+'T');if(ta&&document.activeElement!==ta)ta.value=postText(k,it)}
   waPrev($('#waT').value);$('#fbP').textContent=$('#fbT').value;$('#fbN').textContent=S.set.store;
-  await drawCard($('#cSq'),it,false);await drawCard($('#cSt'),it,true);
-  try{$('#fbI').src=$('#cSq').toDataURL('image/jpeg',.8)}catch(e){}
+  $('#waGo').href='https://wa.me/?text='+encodeURIComponent($('#waT').value);
+  $('#vDur').textContent=Math.round(vidLen(it))+' segundos';
+  const fresh=vid.blob&&vid.key===vidKey(it);
+  $('#vid').classList.toggle('hide',!fresh);$('#cSt').classList.toggle('hide',!!fresh);
+  $$('.net-vid [data-vdl]').forEach(b=>b.classList.toggle('hide',!fresh));$('#mkVid').textContent=fresh?'Crear de nuevo':'Crear video';
+  const imgs=await prep(it);const img=imgs[0]||null;
+  for(const id of['cSq','cFe','cSt']){const cv=$('#'+id);drawFrame(cv.getContext('2d'),cv.width,cv.height,it,img,{})}
+  try{$('#waImg').src=$('#cSq').toDataURL('image/jpeg',.85);$('#fbI').src=$('#cFe').toDataURL('image/jpeg',.82)}catch(e){}
 }
 
 /* ---------- estrategia ---------- */
@@ -722,17 +853,17 @@ $('#gal').onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventD
 $('#thumbs').onclick=e=>{const b=e.target.closest('[data-go]');if(b){const g=$('#gal');g.children[+b.dataset.go].scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'})}};
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){S.tab=b.dataset.t;renderTab()}};
 $('#aiBtn').onclick=analyze;$('#stopBtn').onclick=()=>ctl&&ctl.abort();
-$('#styles').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;S.style=b.dataset.s;$$('#styles .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderPub()};
-$('#t-pub').addEventListener('input',e=>{const m=e.target.id.match(/^(wa|ig|fb)T$/);if(!m)return;const it=cur();it.post=it.post||{};it.post[m[1]]=e.target.value;if(m[1]==='wa')waPrev(e.target.value);if(m[1]==='fb')$('#fbP').textContent=e.target.value;touch(it)});
+$('#styles').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;S.style=b.dataset.s;try{localStorage.setItem('vitrina-style',S.style)}catch(_){}$$('#styles .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderPub()};
+$('#t-pub').addEventListener('input',e=>{const m=e.target.id.match(/^(wa|ig|fb|tt|yt|ytt)T$/);if(!m)return;const it=cur();it.post=it.post||{};it.post[m[1]]=e.target.value;if(m[1]==='wa'){waPrev(e.target.value);$('#waGo').href='https://wa.me/?text='+encodeURIComponent(e.target.value)}if(m[1]==='fb')$('#fbP').textContent=e.target.value;touch(it)});
 $('#t-pub').addEventListener('click',async e=>{
-  const c=e.target.closest('[data-copy]'),r=e.target.closest('[data-reset]'),d=e.target.closest('[data-dl]');
+  const c=e.target.closest('[data-copy]'),r=e.target.closest('[data-reset]'),d=e.target.closest('[data-dl]'),v=e.target.closest('[data-vdl]');
   if(c)copy($('#'+c.dataset.copy).value);
-  if(r){const it=cur();delete it.post[r.dataset.reset];touch(it);$('#'+r.dataset.reset+'T').value=gen(r.dataset.reset,it);renderPub()}
-  if(d){const cv=$('#'+d.dataset.dl),it=cur();const name=((it.name||'articulo').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'articulo')+(d.dataset.dl==='cSt'?'-historia':'-post')+'.png';
-    const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
-    if(C.dl&&blob){try{await C.dl.save({filename:name,data:blob});toast('Imagen guardada')}catch(err){if(err&&err.code!=='declined')toast('No se pudo descargar aquí: mantén presionada la imagen')}}
-    else toast('Mantén presionada la imagen y elige "Guardar imagen"');}
+  if(r){const it=cur(),k=r.dataset.reset;const ks=k==='yt'?['yt','ytt']:[k];ks.forEach(q=>{it.post[q]=null});touch(it);ks.forEach(q=>$('#'+q+'T').value=gen(q,it));renderPub()}
+  if(d){const it=cur(),cv=$('#'+d.dataset.dl);await renderPub();const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.93));await saveFile(blob,`${fileBase(it)}-${d.dataset.n||'imagen'}.jpg`)}
+  if(v)saveVideo();
 });
+$('#mkVid').onclick=makeVideo;
+$$('#styles .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===S.style));
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('Selecciona el texto y cópialo')}}
 document.addEventListener('click',e=>{if(e.target.id==='cpTags'){const a=cur().ai;copy((a.hashtags||[]).join(' '))}});
 $('#sq').oninput=e=>{const it=cur();it.searchQ=e.target.value;touch(it);renderBus()};
