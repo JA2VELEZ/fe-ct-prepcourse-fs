@@ -170,6 +170,10 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .qrow{display:flex;gap:8px}.qrow input{flex:1}.qrow .btn{flex:none;padding:10px 16px}
 .bg{margin:18px 0 6px}.bh{font-family:"Barlow Condensed";font-size:22px;font-weight:700;color:var(--ink)}
 .bg input{max-width:560px}.bg .sl{margin-top:10px}
+.gal .res{position:absolute;left:8px;bottom:8px;background:#000b;color:#fff;font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px}
+.gal .res[data-q="4K"]{background:#1f9d55}.gal .res[data-q="Baja"]{background:var(--red)}
+.gal .sv{position:absolute;right:8px;bottom:8px;border:0;border-radius:99px;background:var(--navy);color:#fff;font-weight:600;font-size:14px;padding:8px 14px;min-height:40px}
+.hdbox{border:2px solid var(--navy);border-radius:16px;padding:14px;background:var(--panel)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -528,8 +532,10 @@ async function addPhotos(files,item){
   if(!files.length)return;
   status('Procesando fotos…');
   for(const f of files){
-    const big=await shrink(f,1400,.86);let p;
-    if(C.assets){try{const r=await C.assets.upload(big);p={id:r.id}}catch(e){p=null}}
+    const big=await shrink(f,1400,.86);let p,w=0,h=0;
+    try{const u=URL.createObjectURL(f);const im=await readImg(u);w=im.naturalWidth;h=im.naturalHeight;URL.revokeObjectURL(u)}catch(e){}
+    if(C.assets){const keep=f.size<=15e6&&/image\/(jpeg|png|webp)/.test(f.type);
+      try{const r=await C.assets.upload(keep?f:await shrink(f,3840,.92));p={id:r.id,w:keep?w:Math.min(w,3840),h:keep?h:Math.round(h*Math.min(1,3840/Math.max(w,h,1)))}}catch(e){p=null}}
     if(!p)p={data:await blobToData(await shrink(f,C.mode==='db'?560:800,.72))};
     p.k=uid8();imgCache.set(p.k,big);item.photos.push(p);
   }
@@ -568,8 +574,9 @@ function renderHead(){
 }
 function renderGal(){
   const it=cur();
-  $('#gal').innerHTML=it.photos.map((p,n)=>`<figure><img src="${esc(photoUrl(p))}" alt="Foto ${n+1}"><button class="x" data-rm="${n}" aria-label="Quitar foto ${n+1}">✕</button></figure>`).join('')||'<figure><label for="file2" class="btn">Agregar foto</label></figure>';
-  $('#thumbs').innerHTML=it.photos.map((p,n)=>`<button data-go="${n}" aria-label="Ver foto ${n+1}"><img src="${esc(photoUrl(p))}" alt=""></button>`).join('')+'<label class="add thumbs-add" for="file2" style="width:56px;height:56px;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;font-size:26px;cursor:pointer" aria-label="Agregar foto">+</label>';
+  $('#gal').innerHTML=it.photos.map((p,n)=>`<figure><img src="${esc(photoUrl(p))}" alt="Foto ${n+1}" data-i="${n}"><button class="x" data-rm="${n}" aria-label="Quitar foto ${n+1}">✕</button><span class="res" id="res${n}"></span><button class="sv" data-svp="${n}">Guardar foto</button></figure>`).join('')||'<figure><label for="file2" class="btn">Agregar foto</label></figure>';
+  $('#thumbs').innerHTML=it.photos.map((p,n)=>`<button data-go="${n}" aria-label="Ver foto ${n+1}"><img src="${esc(photoUrl(p))}" alt=""></button>`).join('')+'<label class="add thumbs-add" for="file2" style="width:56px;height:56px;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;font-size:26px;cursor:pointer" aria-label="Agregar foto">+</label><span class="note" style="align-self:center">o pega una imagen copiada (Ctrl+V)</span>';
+  $$('#gal img[data-i]').forEach(im=>{const show=()=>{const n=+im.dataset.i,p=it.photos[n];if(!p)return;const w=p.w||im.naturalWidth,h=p.h||im.naturalHeight;const q=Math.max(w,h)>=3000?'4K':Math.max(w,h)>=1800?'HD':Math.max(w,h)>=1000?'Buena':'Baja';const el=$('#res'+n);if(el){el.textContent=`${w}×${h} · ${q}`;el.dataset.q=q}};if(im.complete&&im.naturalWidth)show();else im.onload=show});
 }
 function renderLinks(){
   const it=cur();
@@ -784,9 +791,18 @@ function busLinks(k,q){
 }
 const busCard=(t,s,u)=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a><small>${esc(s)}</small><button class="btn ghost" data-save="${esc(u)}" data-lbl="${esc(t)}">Guardar en enlaces</button></div>`;
 function busFill(k,q){const el=$('#bl-'+k);if(!el)return;q=q.trim();el.innerHTML=q?busLinks(k,q).map(l=>busCard(...l)).join(''):`<p class="note" style="margin:0">${k==='code'?'Escribe el código de la etiqueta, la caja o el código de barras.':'Escribe aquí para ver los enlaces.'}</p>`}
+function hdLinks(q){const en=encodeURIComponent;
+  return q?[['Google · 4K o más','Fotos de 8 megapíxeles o más','https://www.google.com/search?tbm=isch&tbs=isz:lt,islt:8mp&q='+en(q)],
+    ['Google · grandes con fondo blanco','Ideales para catálogo','https://www.google.com/search?tbm=isch&tbs=isz:l&q='+en(q+' white background')],
+    ['Google · foto oficial de la marca','Imágenes de la tienda oficial','https://www.google.com/search?tbm=isch&tbs=isz:l&q='+en(q+' official product image')],
+    ['Bing · tamaño grande','Filtro de tamaño fondo de pantalla','https://www.bing.com/images/search?qft=%2Bfilterui%3Aimagesize-wallpaper&q='+en(q)]]:[];}
+function renderHd(){const q=['name','ref','code'].map(k=>($('[data-sq='+k+']')||{}).value||'').map(v=>v.trim()).find(Boolean)||'';const el=$('#hdL');if(el)el.innerHTML=q?hdLinks(q).map(l=>busCard(...l)).join(''):'<p class="note">Escribe abajo el nombre, la referencia o el código para buscar fotos.</p>'}
 function renderBus(){
   const it=cur(),G=busQueries(it);
-  $('#busG').innerHTML=G.map(g=>`<section class="bg"><label class="f"><span class="bh">${esc(g.t)}</span><input type="text" data-sq="${g.k}" data-fld="${g.f}" value="${esc(g.v)}"></label><div class="sl" id="bl-${g.k}"></div></section>`).join('')+
+  const hq=(G[0].v||G[1].v||G[2].v||'').trim(),hd=hdLinks(hq);
+
+  const hdHtml=`<section class="bg hdbox"><span class="bh">Fotos en alta resolución (HD y 4K)</span><p class="note" style="margin:4px 0 10px">Abre la búsqueda, toca la foto para verla en grande, mantenla presionada y elige <b>Descargar imagen</b>. Luego súbela con el botón <b>+</b> de la galería (en el computador también puedes copiarla y pegarla aquí con Ctrl+V). La app guarda la foto en su calidad original y te muestra su resolución.</p><div class="sl" id="hdL">${hq?hd.map(l=>busCard(...l)).join(''):'<p class="note">Escribe abajo el nombre, la referencia o el código para buscar fotos.</p>'}</div></section>`;
+  $('#busG').innerHTML=hdHtml+G.map(g=>`<section class="bg"><label class="f"><span class="bh">${esc(g.t)}</span><input type="text" data-sq="${g.k}" data-fld="${g.f}" value="${esc(g.v)}"></label><div class="sl" id="bl-${g.k}"></div></section>`).join('')+
    `<section class="bg"><span class="bh">Por imagen</span><p class="note" style="margin:4px 0 10px">Abre uno de estos y sube la foto del artículo (o una captura): te muestra el modelo exacto y las tiendas que lo venden.</p><div class="sl">${[['Google Lens','Lo más preciso para ropa y calzado','https://lens.google.com/'],['Bing búsqueda visual','Segunda opinión','https://www.bing.com/visualsearch'],['TinEye','Dónde más aparece esa misma foto','https://tineye.com/']].map(l=>busCard(...l)).join('')}</div></section>`;
   G.forEach(g=>busFill(g.k,g.v));
   const v=(it.ai&&it.ai.videoIdeas)||[];$('#vidH').classList.toggle('hide',!v.length);
@@ -859,6 +875,7 @@ async function onFiles(files,toCurrent){
 const fileIn=$('#file');fileIn.onchange=()=>{onFiles(fileIn.files,false);fileIn.value=''};
 const f2=document.createElement('input');f2.type='file';f2.accept='image/*';f2.multiple=true;f2.id='file2';f2.className='hide';document.body.append(f2);
 f2.onchange=()=>{onFiles(f2.files,true);f2.value=''};
+document.addEventListener('paste',e=>{if(V!=='vitrina')return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith('image/'));if(!fs.length)return;e.preventDefault();onFiles(fs,!!cur());toast('Imagen pegada')});
 const drop=$('#drop');
 ['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
 ['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();if(t==='drop'||!e.relatedTarget)drop.classList.remove('on')}));
@@ -876,6 +893,10 @@ $('#t-datos').addEventListener('change',e=>{if(e.target.matches('select[data-k]'
 $('#addLink').onclick=()=>{const it=cur();it.links.push({label:'',url:''});renderLinks();touch(it);$$('#links input[data-f=label]').pop().focus()};
 $('#links').onclick=e=>{const b=e.target.closest('[data-rml]');if(!b)return;const it=cur();it.links.splice(+b.dataset.rml,1);it.post={};renderLinks();touch(it)};
 $('#st').onchange=e=>{const it=cur();it.status=e.target.value;touch(it);renderList()};
+$('#gal').addEventListener('click',async e=>{const b=e.target.closest('[data-svp]');if(!b)return;const it=cur(),p=it.photos[+b.dataset.svp];if(!p)return;
+  let blob=null;try{blob=await (await fetch(photoUrl(p))).blob()}catch(_){blob=imgCache.get(p.k)||null}
+  if(!blob){toast('No pude leer esta foto');return}const ext=/png/.test(blob.type)?'png':/webp/.test(blob.type)?'webp':'jpg';
+  saveFile(blob,`${fileBase(it)}-foto-${+b.dataset.svp+1}.${ext}`)});
 $('#gal').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const it=cur();it.photos.splice(+b.dataset.rm,1);touch(it);renderGal();renderList()};
 $('#gal').onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const g=$('#gal');g.scrollBy({left:(e.key==='ArrowRight'?1:-1)*g.clientWidth,behavior:'smooth'})}};
 $('#thumbs').onclick=e=>{const b=e.target.closest('[data-go]');if(b){const g=$('#gal');g.children[+b.dataset.go].scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'})}};
@@ -900,7 +921,7 @@ $('#quick').onsubmit=e=>{e.preventDefault();const v=$('#qn').value.trim();if(!v)
 $$('#styles .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===S.style));
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('Selecciona el texto y cópialo')}}
 document.addEventListener('click',e=>{if(e.target.id==='cpTags'){const a=cur().ai;copy((a.hashtags||[]).join(' '))}});
-$('#t-bus').addEventListener('input',e=>{const el=e.target.closest('[data-sq]');if(!el)return;const it=cur();it[el.dataset.fld]=el.value;touch(it);busFill(el.dataset.sq,el.value)});
+$('#t-bus').addEventListener('input',e=>{const el=e.target.closest('[data-sq]');if(!el)return;const it=cur();it[el.dataset.fld]=el.value;touch(it);busFill(el.dataset.sq,el.value);if(el.dataset.sq==='name'||!$('[data-sq=name]').value.trim())renderHd()});
 $('#t-bus').onclick=e=>{const b=e.target.closest('[data-save]');if(!b)return;const it=cur();it.links.push({label:b.dataset.lbl,url:b.dataset.save});it.post={};touch(it);renderLinks();toast('Enlace guardado en Datos')};
 $('#dupBtn').onclick=()=>{const it=cur();const c=JSON.parse(JSON.stringify(it));c.id=uid8();c.name=(c.name||'Artículo')+' (copia)';c.status='disponible';c.updated=Date.now();S.items.unshift(c);persist('it-'+c.id);select(c.id);toast('Artículo duplicado')};
 $('#delBtn').onclick=()=>$('#delD').showModal();$('#delN').onclick=()=>$('#delD').close();
