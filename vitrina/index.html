@@ -523,14 +523,15 @@ function fromLocal(){const d=lsGet();if(d){S.items=d.items||[];S.sales=d.sales||
 
 /* ---------- fotos ---------- */
 function readImg(src){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src})}
-async function shrink(file,max,q){
-  const url=URL.createObjectURL(file);
-  try{const i=await readImg(url);const r=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight));
-    const c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*r);c.height=Math.round(i.naturalHeight*r);
-    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
-    return await new Promise(ok=>c.toBlob(ok,'image/jpeg',q));}finally{URL.revokeObjectURL(url)}
+const blobToData=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});
+async function decode(f){
+  try{if(window.createImageBitmap){const b=await createImageBitmap(f);if(b.width)return{src:b,w:b.width,h:b.height}}}catch(e){}
+  try{const u=URL.createObjectURL(f);try{const i=await readImg(u);return{src:i,w:i.naturalWidth,h:i.naturalHeight}}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}}catch(e){}
+  const i=await readImg(await blobToData(f));return{src:i,w:i.naturalWidth,h:i.naturalHeight};
 }
-const blobToData=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+function toJpeg(d,max,q){const r=Math.min(1,max/Math.max(d.w,d.h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(d.w*r));c.height=Math.max(1,Math.round(d.h*r));
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(d.src,0,0,c.width,c.height);return new Promise(ok=>c.toBlob(ok,'image/jpeg',q))}
+async function shrink(file,max,q){return toJpeg(await decode(file),max,q)}
 const photoUrl=p=>p.id?'/_blob/'+p.id:(p.data||'');
 async function addPhotos(files,item){
   files=files.filter(f=>f&&(/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name||''))).slice(0,6);
@@ -539,13 +540,13 @@ async function addPhotos(files,item){
   for(let n=0;n<files.length;n++){
     const f=files[n];status(`Cargando foto ${n+1} de ${files.length}…`);
     try{
-      let big=null,w=0,h=0;
-      try{const u=URL.createObjectURL(f);try{const im=await readImg(u);w=im.naturalWidth;h=im.naturalHeight}finally{URL.revokeObjectURL(u)}big=await shrink(f,1400,.86)}catch(e){big=null}
+      let big=null,w=0,h=0,d=null;
+      try{d=await decode(f);w=d.w;h=d.h;big=await toJpeg(d,1400,.86)}catch(e){big=null;console.warn('decode',e)}
       if(!big){if(/heic|heif/i.test((f.type||'')+(f.name||'')))heic++;else bad++;continue}
       let p=null;
       if(C.assets){const keep=f.size<=15e6&&/image\/(jpeg|png|webp)/.test(f.type);
-        try{const r=await C.assets.upload(keep?f:await shrink(f,3840,.92));if(r&&r.id)p={id:r.id,w:keep?w:Math.min(w,3840),h:keep?h:Math.round(h*Math.min(1,3840/Math.max(w,h,1)))}}catch(e){upFail++;console.warn('upload',e)}}
-      if(!p)p={data:await blobToData(await shrink(f,C.mode==='db'?560:800,.72))};
+        try{const r=await C.assets.upload(keep?f:await toJpeg(d,3840,.92));if(r&&r.id)p={id:r.id,w:keep?w:Math.min(w,3840),h:keep?h:Math.round(h*Math.min(1,3840/Math.max(w,h,1)))}}catch(e){upFail++;console.warn('upload',e)}}
+      if(!p)p={data:await blobToData(await toJpeg(d,C.mode==='db'?560:800,.72))};
       p.k=uid8();imgCache.set(p.k,big);item.photos.push(p);ok++;
     }catch(e){bad++;console.warn('photo',e)}
   }
@@ -897,9 +898,9 @@ async function onFiles(files,toCurrent){
   touch(it);renderAll();
   if(isNew&&C.sample)analyze();
 }
-const fileIn=$('#file');fileIn.onchange=()=>{const fs=[...fileIn.files];fileIn.value='';onFiles(fs,false)};
+const fileIn=$('#file');fileIn.onchange=async()=>{const fs=[...fileIn.files];try{await onFiles(fs,false)}finally{fileIn.value=''}};
 const f2=document.createElement('input');f2.type='file';f2.accept='image/*';f2.multiple=true;f2.id='file2';f2.className='hide';document.body.append(f2);
-f2.onchange=()=>{const fs=[...f2.files];f2.value='';onFiles(fs,true)};
+f2.onchange=async()=>{const fs=[...f2.files];try{await onFiles(fs,true)}finally{f2.value=''}};
 document.addEventListener('paste',e=>{if(V!=='vitrina')return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith('image/'));if(!fs.length)return;e.preventDefault();onFiles(fs,!!cur());toast('Imagen pegada')});
 const drop=$('#drop');
 ['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
