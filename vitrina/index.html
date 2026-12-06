@@ -533,18 +533,28 @@ async function shrink(file,max,q){
 const blobToData=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
 const photoUrl=p=>p.id?'/_blob/'+p.id:(p.data||'');
 async function addPhotos(files,item){
-  files=[...files].filter(f=>f.type.startsWith('image/')).slice(0,6);
-  if(!files.length)return;
-  status('Procesando fotos…');
-  for(const f of files){
-    const big=await shrink(f,1400,.86);let p,w=0,h=0;
-    try{const u=URL.createObjectURL(f);const im=await readImg(u);w=im.naturalWidth;h=im.naturalHeight;URL.revokeObjectURL(u)}catch(e){}
-    if(C.assets){const keep=f.size<=15e6&&/image\/(jpeg|png|webp)/.test(f.type);
-      try{const r=await C.assets.upload(keep?f:await shrink(f,3840,.92));p={id:r.id,w:keep?w:Math.min(w,3840),h:keep?h:Math.round(h*Math.min(1,3840/Math.max(w,h,1)))}}catch(e){p=null}}
-    if(!p)p={data:await blobToData(await shrink(f,C.mode==='db'?560:800,.72))};
-    p.k=uid8();imgCache.set(p.k,big);item.photos.push(p);
+  files=files.filter(f=>f&&(/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name||''))).slice(0,6);
+  if(!files.length){toast('Ese archivo no es una imagen');return 0}
+  let ok=0,heic=0,bad=0,upFail=0;
+  for(let n=0;n<files.length;n++){
+    const f=files[n];status(`Cargando foto ${n+1} de ${files.length}…`);
+    try{
+      let big=null,w=0,h=0;
+      try{const u=URL.createObjectURL(f);try{const im=await readImg(u);w=im.naturalWidth;h=im.naturalHeight}finally{URL.revokeObjectURL(u)}big=await shrink(f,1400,.86)}catch(e){big=null}
+      if(!big){if(/heic|heif/i.test((f.type||'')+(f.name||'')))heic++;else bad++;continue}
+      let p=null;
+      if(C.assets){const keep=f.size<=15e6&&/image\/(jpeg|png|webp)/.test(f.type);
+        try{const r=await C.assets.upload(keep?f:await shrink(f,3840,.92));if(r&&r.id)p={id:r.id,w:keep?w:Math.min(w,3840),h:keep?h:Math.round(h*Math.min(1,3840/Math.max(w,h,1)))}}catch(e){upFail++;console.warn('upload',e)}}
+      if(!p)p={data:await blobToData(await shrink(f,C.mode==='db'?560:800,.72))};
+      p.k=uid8();imgCache.set(p.k,big);item.photos.push(p);ok++;
+    }catch(e){bad++;console.warn('photo',e)}
   }
   if(C.mode==='db'&&!C.assets)item.photos=item.photos.slice(-3);
+  if(heic)toast('La foto está en formato HEIC y este celular no la abre aquí. Toma una captura de pantalla de la foto y sube la captura, o en la cámara cambia el formato a JPG.');
+  else if(bad)toast(`${bad===1?'Una foto no se pudo':bad+' fotos no se pudieron'} abrir. Prueba con otra o con una captura de pantalla.`);
+  else if(upFail)toast('La foto se guardó en tamaño reducido porque la subida en alta calidad falló.');
+  status(ok?(ok===1?'Foto cargada':ok+' fotos cargadas'):'No se cargó ninguna foto');
+  return ok;
 }
 async function photoBlob(p){
   if(imgCache.has(p.k))return imgCache.get(p.k);
@@ -588,7 +598,7 @@ function renderGal(){
   const it=cur();
   $('#gal').innerHTML=it.photos.map((p,n)=>`<figure><img src="${esc(photoUrl(p))}" alt="Foto ${n+1}" data-i="${n}"><button class="x" data-rm="${n}" aria-label="Quitar foto ${n+1}">✕</button><span class="res" id="res${n}"></span><button class="sv" data-svp="${n}">Guardar foto</button></figure>`).join('')||emptyGal(it);
   $('#thumbs').innerHTML=it.photos.map((p,n)=>`<button data-go="${n}" aria-label="Ver foto ${n+1}"><img src="${esc(photoUrl(p))}" alt=""></button>`).join('')+'<label class="add thumbs-add" for="file2" style="width:56px;height:56px;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;font-size:26px;cursor:pointer" aria-label="Agregar foto">+</label><span class="note" style="align-self:center">o pega una imagen copiada (Ctrl+V)</span>';
-  $$('#gal img[data-i]').forEach(im=>{const show=()=>{const n=+im.dataset.i,p=it.photos[n];if(!p)return;const w=p.w||im.naturalWidth,h=p.h||im.naturalHeight;const q=Math.max(w,h)>=3000?'4K':Math.max(w,h)>=1800?'HD':Math.max(w,h)>=1000?'Buena':'Baja';const el=$('#res'+n);if(el){el.textContent=`${w}×${h} · ${q}`;el.dataset.q=q}};if(im.complete&&im.naturalWidth)show();else im.onload=show});
+  $$('#gal img[data-i]').forEach(im=>{const show=()=>{const n=+im.dataset.i,p=it.photos[n];if(!p)return;const w=p.w||im.naturalWidth,h=p.h||im.naturalHeight;const q=Math.max(w,h)>=3000?'4K':Math.max(w,h)>=1800?'HD':Math.max(w,h)>=1000?'Buena':'Baja';const el=$('#res'+n);if(el){el.textContent=`${w}×${h} · ${q}`;el.dataset.q=q}};if(im.complete&&im.naturalWidth)show();else{im.onload=show;im.onerror=()=>{const el=$('#res'+im.dataset.i);if(el){el.textContent='No se puede mostrar esta foto: quítala con ✕ y súbela de nuevo';el.dataset.q='Baja'}}}});
 }
 function renderLinks(){
   const it=cur();
@@ -880,13 +890,16 @@ async function analyze(){
 async function onFiles(files,toCurrent){
   if(!files||!files.length)return;
   let it=toCurrent?cur():null;
+  files=[...files];const isNew=!it;
   if(!it){it=newItem();S.items.unshift(it);S.cur=it.id;S.tab='datos'}
-  await addPhotos(files,it);touch(it);renderAll();
-  if(!toCurrent&&C.sample)analyze();
+  let ok=0;try{ok=await addPhotos(files,it)}catch(e){console.warn(e);toast('No se pudieron cargar las fotos. Inténtalo de nuevo.')}
+  if(!ok&&isNew){S.items=S.items.filter(x=>x!==it);S.cur=null;renderAll();return}
+  touch(it);renderAll();
+  if(isNew&&C.sample)analyze();
 }
-const fileIn=$('#file');fileIn.onchange=()=>{onFiles(fileIn.files,false);fileIn.value=''};
+const fileIn=$('#file');fileIn.onchange=()=>{const fs=[...fileIn.files];fileIn.value='';onFiles(fs,false)};
 const f2=document.createElement('input');f2.type='file';f2.accept='image/*';f2.multiple=true;f2.id='file2';f2.className='hide';document.body.append(f2);
-f2.onchange=()=>{onFiles(f2.files,true);f2.value=''};
+f2.onchange=()=>{const fs=[...f2.files];f2.value='';onFiles(fs,true)};
 document.addEventListener('paste',e=>{if(V!=='vitrina')return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith('image/'));if(!fs.length)return;e.preventDefault();onFiles(fs,!!cur());toast('Imagen pegada')});
 const drop=$('#drop');
 ['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
