@@ -489,6 +489,8 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <label class="f">WhatsApp <em>(con indicativo, ej. 573001234567)</em><input type="text" name="wa" inputmode="tel"></label>
     <label class="f">Usuario de Instagram<input type="text" name="ig" placeholder="@directo_usa_store"></label>
     <label class="f">Frase de cierre<input type="text" name="foot" placeholder="Envíos a toda Colombia 🇨🇴"></label>
+    <label class="chk"><input type="checkbox" name="chrome"> Abrir los enlaces siempre en Chrome (celulares Android)</label>
+    <p class="note" style="margin:-6px 0 0">Si al activarlo un enlace no abre, desactívalo: algunos celulares no lo permiten desde aquí.</p>
     <div class="row"><button class="btn red" value="ok">Guardar</button><button class="btn ghost" type="button" id="setX">Cancelar</button></div>
   </form>
 </dialog>
@@ -990,9 +992,16 @@ $('#t-bus').onclick=e=>{const b=e.target.closest('[data-save]');if(!b)return;con
 $('#dupBtn').onclick=()=>{const it=cur();const c=JSON.parse(JSON.stringify(it));c.id=uid8();c.name=(c.name||'Artículo')+' (copia)';c.status='disponible';c.updated=Date.now();S.items.unshift(c);persist('it-'+c.id);select(c.id);toast('Artículo duplicado')};
 $('#delBtn').onclick=()=>askDel(S.cur);$('#delN').onclick=()=>$('#delD').close();
 $('#delY').onclick=()=>{const id=delId||S.cur;delId=null;S.items=S.items.filter(x=>x.id!==id);if(S.cur===id)S.cur=null;persist('it-'+id,true);$('#delD').close();renderAll();toast('Artículo eliminado')};
-$('#setBtn').onclick=()=>{const f=$('#setF');for(const k in S.set)if(f[k])f[k].value=S.set[k];$('#setD').showModal()};
+$('#setBtn').onclick=()=>{const f=$('#setF');for(const k of['store','wa','ig','foot'])f[k].value=S.set[k]||'';f.chrome.checked=!!S.set.chrome;$('#setD').showModal()};
 $('#setX').onclick=()=>$('#setD').close();
-$('#setF').onsubmit=e=>{e.preventDefault();const f=e.target;['store','wa','ig','foot'].forEach(k=>S.set[k]=f[k].value.trim());if(!S.set.store)S.set.store='Mi tienda';persist('settings',true);$('#setD').close();renderAll();toast('Datos de la tienda guardados')};
+$('#setF').onsubmit=e=>{e.preventDefault();const f=e.target;['store','wa','ig','foot'].forEach(k=>S.set[k]=f[k].value.trim());S.set.chrome=f.chrome.checked;if(!S.set.store)S.set.store='Mi tienda';persist('settings',true);$('#setD').close();renderAll();toast('Datos de la tienda guardados')};
+const isAndroid=/Android/i.test(navigator.userAgent);
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="https://"]');if(!a||!S.set.chrome||!isAndroid)return;
+  const orig=a.getAttribute('href');const u=new URL(orig);
+  a.setAttribute('href',`intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end`);
+  setTimeout(()=>{if(a.getAttribute('href').startsWith('intent:'))a.setAttribute('href',orig)},1500);
+},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('dialog[open]').forEach(d=>d.close())});
 /* ---------- ventas y clientes ---------- */
 const METH=['Efectivo','Nequi','Daviplata','Transferencia','Tarjeta','Otro'];
