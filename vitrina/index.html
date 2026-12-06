@@ -155,7 +155,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .steps{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .steps li{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;font-weight:500}
 .steps b{flex:none;width:30px;height:30px;border-radius:99px;background:var(--navy);color:#fff;display:grid;place-items:center;font-family:"Barlow Condensed";font-size:18px}
-.ph{display:flex;flex-direction:column;gap:4px;padding-top:4px;border-top:5px solid var(--net,var(--navy));margin:-14px -14px 0;padding:12px 14px 0;border-radius:16px 16px 0 0}
+.nh{display:flex;flex-direction:column;gap:4px;padding-top:4px;border-top:5px solid var(--net,var(--navy));margin:-14px -14px 0;padding:12px 14px 0;border-radius:16px 16px 0 0}
 .fmt{font-size:13px;color:var(--mute)}
 .net-wa{--net:#1fa855}.net-ig{--net:#c13584}.net-fb{--net:#1877f2}.net-vid{--net:var(--red)}.net-tt{--net:#111}.net-yt{--net:#e62117}
 :root[data-theme=dark] .net-tt{--net:#eee}
@@ -165,6 +165,11 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .wa img.out{border-radius:10px 10px 0 0;background:#fff}
 .vbox{position:relative}.vbox canvas,.vbox video{width:100%;height:auto;border-radius:10px;display:block;background:#000}
 @media(max-width:700px){.steps{grid-template-columns:1fr 1fr}}
+.quick{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg)}
+.quick label{font-size:14px;font-weight:600}
+.qrow{display:flex;gap:8px}.qrow input{flex:1}.qrow .btn{flex:none;padding:10px 16px}
+.bg{margin:18px 0 6px}.bh{font-family:"Barlow Condensed";font-size:22px;font-weight:700;color:var(--ink)}
+.bg input{max-width:560px}.bg .sl{margin-top:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -186,6 +191,10 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <span>Toca para subir fotos o arrástralas aquí (hasta 6)</span>
   </label>
   <input type="file" id="file" accept="image/*" multiple class="hide">
+  <form id="quick" class="quick">
+    <label for="qn">¿Sin foto? Escribe el nombre, la referencia o el código</label>
+    <div class="qrow"><input type="text" id="qn" placeholder="Ej. Adidas Gazelle Indoor o IG1640" autocomplete="off"><button class="btn red">Buscar</button></div>
+  </form>
   <input type="search" id="q" placeholder="Buscar en mi inventario" aria-label="Buscar en mi inventario">
   <div class="chips" id="filt">
     <button class="chip" data-f="" aria-pressed="true">Todos</button>
@@ -210,7 +219,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <g><rect x="365" y="120" width="85" height="110" rx="10" fill="#fff" stroke="#14245e" stroke-width="3"/><circle cx="380" cy="135" r="7" fill="#14245e"/><rect x="373" y="150" width="69" height="45" fill="#eef0f4"/><rect x="373" y="203" width="55" height="7" rx="3" fill="#566080"/></g>
     </svg>
     <h2>Sube la foto y la vitrina hace el resto</h2>
-    <p>La app reconoce el artículo, escribe la descripción y los detalles, arma tus publicaciones para el canal de WhatsApp, Instagram y Facebook, crea las imágenes con tu precio y te da los enlaces para buscar videos y precios.</p>
+    <p>También puedes empezar sin foto: escribe el nombre, la referencia o el código en el cuadro "¿Sin foto?". La app reconoce el artículo, escribe la descripción y los detalles, arma tus publicaciones para el canal de WhatsApp, Instagram y Facebook, crea las imágenes con tu precio y te da los enlaces para buscar videos y precios.</p>
     <label class="btn red" for="file">Subir foto del artículo</label>
   </section>
 
@@ -252,6 +261,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <label class="f full">Nombre del artículo<input type="text" data-k="name" placeholder="Adidas Gazelle Indoor para dama"></label>
         <label class="f">Marca<input type="text" data-k="brand"></label>
         <label class="f">Modelo o referencia<input type="text" data-k="model"></label>
+        <label class="f">Código <em>(SKU, estilo o código de barras)</em><input type="text" data-k="code" placeholder="IG1640 o 4066765123456"></label>
         <label class="f">Precio (COP)<input type="number" inputmode="numeric" data-k="price" placeholder="290000"></label>
         <label class="f">Precio antes <em>(opcional, sale tachado)</em><input type="number" inputmode="numeric" data-k="oldPrice"></label>
         <label class="f">Lo que me costó <em>(privado, no sale en redes)</em><input type="number" inputmode="numeric" data-k="cost"></label>
@@ -290,37 +300,37 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <p class="note" style="margin:0 0 16px">En el iPhone, <b>Guardar</b> abre el menú Compartir del teléfono: desde ahí lo envías directo a WhatsApp, Instagram, Facebook o TikTok. En Android y en el computador queda en Descargas o en la Galería.</p>
       <div class="posts">
         <article class="post net-wa">
-          <header class="ph"><h3>WhatsApp y WhatsApp Business</h3><span class="fmt">Chat y catálogo: imagen cuadrada 1:1 · 1080×1080</span><span class="fmt">Estado: vertical 9:16 · 1080×1920</span><span class="fmt">Texto: *negrilla* · _cursiva_ · ~tachado~</span></header>
+          <header class="nh"><h3>WhatsApp y WhatsApp Business</h3><span class="fmt">Chat y catálogo: imagen cuadrada 1:1 · 1080×1080</span><span class="fmt">Estado: vertical 9:16 · 1080×1920</span><span class="fmt">Texto: *negrilla* · _cursiva_ · ~tachado~</span></header>
           <canvas id="cSq" width="1080" height="1080" class="hide"></canvas><div class="wa"><img class="out" id="waImg" alt="Vista previa para WhatsApp"><pre id="waP"></pre></div>
           <textarea id="waT" rows="6" aria-label="Texto para WhatsApp"></textarea>
           <div class="acts2"><button class="btn" data-dl="cSq" data-n="whatsapp">Guardar imagen</button><button class="btn ghost" data-copy="waT">Copiar texto</button><a class="btn go" id="waGo" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp ↗</a><button class="btn ghost" data-dl="cSt" data-n="estado">Guardar para Estado</button><button class="btn ghost" data-reset="wa">Regenerar texto</button></div>
           <p class="note">Para tu canal: abre el canal, adjunta la imagen (o hasta 4 fotos del artículo) y pega el texto. "Enviar por WhatsApp" abre WhatsApp con el texto listo para elegir el chat; adjunta la imagen ahí.</p>
         </article>
         <article class="post net-ig">
-          <header class="ph"><h3>Instagram</h3><span class="fmt">Publicación vertical 4:5 · 1080×1350</span><span class="fmt">Historia y Reel 9:16 · 1080×1920</span><span class="fmt">Texto hasta 2.200 caracteres · negrillas con letra especial</span></header>
+          <header class="nh"><h3>Instagram</h3><span class="fmt">Publicación vertical 4:5 · 1080×1350</span><span class="fmt">Historia y Reel 9:16 · 1080×1920</span><span class="fmt">Texto hasta 2.200 caracteres · negrillas con letra especial</span></header>
           <canvas id="cFe" width="1080" height="1350"></canvas>
           <textarea id="igT" rows="6" aria-label="Texto para Instagram"></textarea>
           <div class="acts2"><button class="btn" data-dl="cFe" data-n="instagram">Guardar publicación</button><button class="btn ghost" data-copy="igT">Copiar texto</button><a class="btn go" href="https://www.instagram.com/" target="_blank" rel="noopener">Abrir Instagram ↗</a><button class="btn ghost" data-dl="cSt" data-n="historia">Guardar historia</button><button class="btn ghost" data-reset="ig">Regenerar texto</button></div>
         </article>
         <article class="post net-fb">
-          <header class="ph"><h3>Facebook</h3><span class="fmt">Publicación 4:5 · 1080×1350</span><span class="fmt">Historia 9:16 · 1080×1920</span><span class="fmt">Negrillas con letra especial</span></header>
+          <header class="nh"><h3>Facebook</h3><span class="fmt">Publicación 4:5 · 1080×1350</span><span class="fmt">Historia 9:16 · 1080×1920</span><span class="fmt">Negrillas con letra especial</span></header>
           <div class="fb"><div class="h"><i></i><span id="fbN"></span></div><pre id="fbP"></pre><img class="out" id="fbI" alt="Vista previa para Facebook"></div>
           <textarea id="fbT" rows="6" aria-label="Texto para Facebook"></textarea>
           <div class="acts2"><button class="btn" data-dl="cFe" data-n="facebook">Guardar imagen</button><button class="btn ghost" data-copy="fbT">Copiar texto</button><a class="btn go" href="https://www.facebook.com/" target="_blank" rel="noopener">Abrir Facebook ↗</a><button class="btn ghost" data-dl="cSt" data-n="historia">Guardar historia</button><button class="btn ghost" data-reset="fb">Regenerar texto</button></div>
         </article>
         <article class="post net-vid">
-          <header class="ph"><h3>Video corto</h3><span class="fmt">Vertical 9:16 · 1080×1920 · <span id="vDur"></span></span><span class="fmt">Para Reels, TikTok, YouTube Shorts y Estados</span></header>
+          <header class="nh"><h3>Video corto</h3><span class="fmt">Vertical 9:16 · 1080×1920 · <span id="vDur"></span></span><span class="fmt">Para Reels, TikTok, YouTube Shorts y Estados</span></header>
           <div class="vbox"><canvas id="cSt" width="1080" height="1920"></canvas><video id="vid" class="hide" controls playsinline muted loop></video></div>
           <div class="acts2"><button class="btn" id="mkVid">Crear video</button><button class="btn hide" data-vdl>Guardar video</button><button class="btn ghost" data-dl="cSt" data-n="historia">Guardar como imagen</button></div>
           <p class="note" id="vidMsg">Recorre todas las fotos del artículo con un movimiento suave y el precio. Va sin música: agrégale un audio en tendencia dentro de TikTok o Instagram.</p>
         </article>
         <article class="post net-tt">
-          <header class="ph"><h3>TikTok</h3><span class="fmt">Video 9:16 · 1080×1920, o modo foto</span><span class="fmt">Texto corto con 3 a 6 hashtags</span></header>
+          <header class="nh"><h3>TikTok</h3><span class="fmt">Video 9:16 · 1080×1920, o modo foto</span><span class="fmt">Texto corto con 3 a 6 hashtags</span></header>
           <textarea id="ttT" rows="6" aria-label="Texto para TikTok"></textarea>
           <div class="acts2"><button class="btn" data-vdl>Guardar video</button><button class="btn ghost" data-copy="ttT">Copiar texto</button><a class="btn go" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">Abrir TikTok ↗</a><button class="btn ghost" data-dl="cSt" data-n="tiktok">Guardar foto 9:16</button><button class="btn ghost" data-reset="tt">Regenerar texto</button></div>
         </article>
         <article class="post net-yt">
-          <header class="ph"><h3>YouTube Shorts</h3><span class="fmt">Video vertical 9:16 · 1080×1920</span><span class="fmt">Título hasta 100 caracteres · incluye #Shorts</span></header>
+          <header class="nh"><h3>YouTube Shorts</h3><span class="fmt">Video vertical 9:16 · 1080×1920</span><span class="fmt">Título hasta 100 caracteres · incluye #Shorts</span></header>
           <label class="f">Título<input type="text" id="yttT" maxlength="100"></label>
           <label class="f">Descripción<textarea id="ytT" rows="6"></textarea></label>
           <div class="acts2"><button class="btn" data-vdl>Guardar video</button><button class="btn ghost" data-copy="yttT">Copiar título</button><button class="btn ghost" data-copy="ytT">Copiar descripción</button><a class="btn go" href="https://www.youtube.com/upload" target="_blank" rel="noopener">Abrir YouTube ↗</a><button class="btn ghost" data-reset="yt">Regenerar texto</button></div>
@@ -332,11 +342,8 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <div id="t-est" class="tp hide"><div id="estBody" style="margin-top:16px"></div></div>
 
     <div id="t-bus" class="tp hide">
-      <div style="margin-top:16px" class="row">
-        <label class="f" style="flex:1">Buscar como<input type="text" id="sq"></label>
-      </div>
-      <p class="note">Cada enlace abre la búsqueda en una pestaña nueva. Con "Guardar" lo agregas a los enlaces del artículo.</p>
-      <div class="sl" id="sl" style="margin-top:12px"></div>
+      <p class="note" style="margin-top:16px">Busca el artículo por cada dato que tengas. Cada enlace abre la búsqueda real en una pestaña nueva; con "Guardar en enlaces" lo agregas al artículo. Si encuentras fotos oficiales, guárdalas y súbelas con el botón + de la galería.</p>
+      <div id="busG"></div>
       <h3 style="font-size:22px;margin:22px 0 10px" id="vidH" class="hide">Ideas de video para buscar</h3>
       <div class="sl" id="vl"></div>
     </div>
@@ -746,24 +753,44 @@ function renderEst(){
 }
 
 /* ---------- búsqueda ---------- */
+function busQueries(it){const ai=it.ai||{},wb=t=>t&&it.brand&&!t.toLowerCase().includes(it.brand.toLowerCase())?it.brand+' '+t:(t||it.brand||'');return[
+  {k:'name',t:'Por nombre',f:'searchQ',v:it.searchQ!=null?it.searchQ:(ai.searchQuery||wb(it.name))},
+  {k:'ref',t:'Por referencia o modelo',f:'searchRef',v:it.searchRef!=null?it.searchRef:(it.model?wb(it.model):'')},
+  {k:'code',t:'Por código (SKU, estilo o código de barras)',f:'searchCode',v:it.searchCode!=null?it.searchCode:(it.code||'')}]}
+function busLinks(k,q){
+  const e=encodeURIComponent,qq='"'+q+'"',digits=/^\d{8,14}$/.test(q.replace(/\s/g,''));
+  const tag=(q.split(/\s+/).slice(0,2).join('')||'moda').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+  const shops=[['Amazon','Precio y fotos en EE. UU.','https://www.amazon.com/s?k='+e(q)],['eBay','Precios nuevos y usados','https://www.ebay.com/sch/i.html?_nkw='+e(q)],['Mercado Libre Colombia','Cuánto lo venden en Colombia','https://listado.mercadolibre.com.co/'+e(q.replace(/\s+/g,'-'))]];
+  if(k==='name')return[
+    ['Google','Ficha, materiales y lanzamiento','https://www.google.com/search?q='+e(q)],
+    ['Precios en tiendas','Google Shopping','https://www.google.com/search?tbm=shop&q='+e(q)],
+    ['Imágenes','Fotos oficiales y otros colores','https://www.google.com/search?tbm=isch&q='+e(q)],
+    ['Reseñas en YouTube','Videos de review','https://www.youtube.com/results?search_query='+e(q+' review')],
+    ['Cómo se ve puesto','On feet, outfit y try-on','https://www.youtube.com/results?search_query='+e(q+' on feet outfit')],
+    ['Unboxing','Caja y detalles','https://www.youtube.com/results?search_query='+e(q+' unboxing')],
+    ['TikTok','Tendencias y audios','https://www.tiktok.com/search?q='+e(q)],
+    ['Pinterest','Ideas de foto de producto','https://www.pinterest.com/search/pins/?q='+e(q+' product photography')],
+    ['Instagram #'+tag,'Cómo lo publican otros','https://www.instagram.com/explore/tags/'+e(tag)+'/'],...shops];
+  if(k==='ref')return[
+    ['Google (exacto)','Busca la referencia tal cual','https://www.google.com/search?q='+e(qq)],
+    ['Imágenes','Confirma que es el mismo modelo','https://www.google.com/search?tbm=isch&q='+e(qq)],
+    ['Precios en tiendas','Google Shopping','https://www.google.com/search?tbm=shop&q='+e(q)],
+    ['YouTube','Videos del modelo','https://www.youtube.com/results?search_query='+e(q)],...shops];
+  return[
+    ['Google (exacto)','Busca el código tal cual','https://www.google.com/search?q='+e(qq)],
+    ['Imágenes del código','Foto oficial de ese código','https://www.google.com/search?tbm=isch&q='+e(qq)],
+    ...(digits?[['Barcode Lookup','Producto del código de barras','https://www.barcodelookup.com/'+e(q.replace(/\s/g,''))],['UPCitemdb','Producto y tiendas del UPC','https://www.upcitemdb.com/upc/'+e(q.replace(/\s/g,''))]]:[]),
+    ...shops.slice(0,2)];
+}
+const busCard=(t,s,u)=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a><small>${esc(s)}</small><button class="btn ghost" data-save="${esc(u)}" data-lbl="${esc(t)}">Guardar en enlaces</button></div>`;
+function busFill(k,q){const el=$('#bl-'+k);if(!el)return;q=q.trim();el.innerHTML=q?busLinks(k,q).map(l=>busCard(...l)).join(''):`<p class="note" style="margin:0">${k==='code'?'Escribe el código de la etiqueta, la caja o el código de barras.':'Escribe aquí para ver los enlaces.'}</p>`}
 function renderBus(){
-  const it=cur();const sq=$('#sq');if(document.activeElement!==sq)sq.value=it.searchQ||(it.ai&&it.ai.searchQuery)||[it.brand,it.model||it.name].filter(Boolean).join(' ');
-  const q=sq.value.trim(),e=encodeURIComponent,tag=(q.split(/\s+/).slice(0,2).join('')||'moda').toLowerCase().replace(/[^a-z0-9áéíóúñ]/g,'');
-  const L=[
-   ['Google','Ficha, materiales y lanzamiento','https://www.google.com/search?q='+e(q)],
-   ['Precios en tiendas','Google Shopping: compara con otras tiendas','https://www.google.com/search?tbm=shop&q='+e(q)],
-   ['Imágenes oficiales','Más ángulos y colores','https://www.google.com/search?tbm=isch&q='+e(q)],
-   ['Reseñas en YouTube','Videos de review','https://www.youtube.com/results?search_query='+e(q+' review')],
-   ['Cómo se ve puesto','On feet, outfit y try-on','https://www.youtube.com/results?search_query='+e(q+' on feet outfit')],
-   ['Unboxing','Para mostrar la caja y detalles','https://www.youtube.com/results?search_query='+e(q+' unboxing')],
-   ['TikTok','Tendencias y audios que se usan','https://www.tiktok.com/search?q='+e(q)],
-   ['Pinterest','Ideas de foto de producto','https://www.pinterest.com/search/pins/?q='+e(q+' product photography')],
-   ['Instagram #'+tag,'Cómo lo publican otros','https://www.instagram.com/explore/tags/'+e(tag)+'/'],
-   ['Google Lens','Sube tu foto y encuentra el modelo exacto','https://lens.google.com/']];
-  const card=(t,s,u)=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a><small>${esc(s)}</small><button class="btn ghost" data-save="${esc(u)}" data-lbl="${esc(t)}">Guardar en enlaces</button></div>`;
-  $('#sl').innerHTML=L.map(l=>card(...l)).join('');
+  const it=cur(),G=busQueries(it);
+  $('#busG').innerHTML=G.map(g=>`<section class="bg"><label class="f"><span class="bh">${esc(g.t)}</span><input type="text" data-sq="${g.k}" data-fld="${g.f}" value="${esc(g.v)}"></label><div class="sl" id="bl-${g.k}"></div></section>`).join('')+
+   `<section class="bg"><span class="bh">Por imagen</span><p class="note" style="margin:4px 0 10px">Abre uno de estos y sube la foto del artículo (o una captura): te muestra el modelo exacto y las tiendas que lo venden.</p><div class="sl">${[['Google Lens','Lo más preciso para ropa y calzado','https://lens.google.com/'],['Bing búsqueda visual','Segunda opinión','https://www.bing.com/visualsearch'],['TinEye','Dónde más aparece esa misma foto','https://tineye.com/']].map(l=>busCard(...l)).join('')}</div></section>`;
+  G.forEach(g=>busFill(g.k,g.v));
   const v=(it.ai&&it.ai.videoIdeas)||[];$('#vidH').classList.toggle('hide',!v.length);
-  $('#vl').innerHTML=v.map(t=>card(t,'Buscar en YouTube','https://www.youtube.com/results?search_query='+e(t))).join('');
+  $('#vl').innerHTML=v.map(t=>busCard(t,'Buscar en YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(t))).join('');
 }
 function renderTab(){
   $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
@@ -773,17 +800,17 @@ function renderTab(){
 
 /* ---------- IA ---------- */
 const AI_ERR={not_granted:'No se dio permiso para usar la IA.',sampling_disabled:'La IA no está disponible en esta cuenta.',rate_limited:'Demasiadas consultas seguidas. Espera un momento y vuelve a intentarlo.',session_expired:'Tu sesión venció. Vuelve a iniciar sesión.',image_rejected:'Esa foto no se pudo leer. Prueba con otra.',refused:'La IA no quiso analizar esta imagen.',invalid_json:'La respuesta llegó incompleta. Vuelve a intentarlo.',images_unavailable:'Esta vista no permite enviar fotos a la IA.'};
-function prompt(it){
+function prompt(it,withImg){
   return `Eres experto en moda, calzado y productos importados de EE. UU., y en ventas por WhatsApp, Instagram y Facebook en Colombia.
-Mira las fotos del artículo que vende la tienda "${S.set.store}" (importa productos originales de EE. UU. y vende en Colombia, precios en pesos colombianos).
+${withImg?"Mira las fotos del artículo":"No hay fotos: identifica el artículo a partir del nombre, la referencia o el código que escribió el vendedor"} que vende la tienda "${S.set.store}" (importa productos originales de EE. UU. y vende en Colombia, precios en pesos colombianos).
 Identifica el artículo lo más exacto posible (marca, línea, modelo, colorway) y prepara el material de venta. Escribe en español de Colombia, cercano y vendedor, sin exagerar ni inventar.
-Datos que ya escribió el vendedor (respétalos si existen): nombre="${it.name}", marca="${it.brand}", tallas="${it.sizes}", para="${it.gender}", precio=${it.price||'sin definir'} COP.
+Datos que ya escribió el vendedor (respétalos si existen): nombre="${it.name}", marca="${it.brand}", referencia="${it.model}", código="${it.code||""}", tallas="${it.sizes}", para="${it.gender}", precio=${it.price||'sin definir'} COP.
 Estilo de los detalles, tomado de una publicación real de la tienda:
 "• Estilo Clásico y Versátil: Silueta retro de perfil bajo con puntera en T y las icónicas 3 rayas dentadas, ideal para elevar cualquier outfit casual o urbano.
 • Suela de Goma Translúcida: Suela tipo gum semitransparente que envuelve ligeramente…"
-Si no estás seguro de algún dato, dilo en identNote y no lo inventes. No incluyas precio ni hashtags dentro de igCaption ni fbText.
+Si no estás seguro de algún dato, dilo en identNote y no lo inventes. Si con el código o la referencia no puedes saber con certeza qué producto es, pon confidence "baja" y explica en identNote qué buscar. No incluyas precio ni hashtags dentro de igCaption ni fbText.
 Responde SOLO con un objeto JSON con esta forma:
-{"name":"nombre comercial corto, ej. Adidas Gazelle Indoor para Dama","brand":"","model":"modelo y colorway","gender":"Dama|Caballero|Unisex|Niño|Niña|","color":"","confidence":"alta|media|baja","identNote":"una frase sobre qué tan seguro estás y qué verificar",
+{"name":"nombre comercial corto, ej. Adidas Gazelle Indoor para Dama","brand":"","model":"modelo y colorway","code":"código de estilo o SKU si lo sabes con certeza, si no vacío","gender":"Dama|Caballero|Unisex|Niño|Niña|","color":"","confidence":"alta|media|baja","identNote":"una frase sobre qué tan seguro estás y qué verificar",
 "shortDesc":"máx. 150 caracteres","features":[{"t":"título de 2-4 palabras","d":"una frase"}],
 "facts":[{"k":"Material","v":"…"}],"usdRef":"precio aproximado en tiendas de EE. UU., ej. 'USD 100–120', o vacío si no sabes",
 "hook":"frase gancho de máx. 8 palabras","igCaption":"2-3 frases","fbText":"3-4 frases","hashtags":["12 a 18 hashtags en español e inglés"],
@@ -795,24 +822,25 @@ Usa 4 a 5 features, 4 a 6 facts y 5 a 6 escenas en reel.`;
 async function analyze(){
   const it=cur();if(!it)return;const msg=$('#aiMsg');msg.classList.remove('err');
   if(!C.sample){msg.textContent='La IA no está disponible en esta vista. Abre la app en claude.ai.';msg.classList.add('err');return}
-  if(!it.photos.length){msg.textContent='Primero agrega una foto.';return}
-  const lim=await C.sample.limits().catch(()=>null);
-  if(!lim||!lim.images){msg.textContent=AI_ERR.images_unavailable;msg.classList.add('err');return}
-  const blobs=(await Promise.all(it.photos.slice(0,Math.min(4,lim.images.maxCount)).map(photoBlob))).filter(Boolean);
-  if(!blobs.length){msg.textContent='No pude leer las fotos guardadas. Vuelve a subirlas.';msg.classList.add('err');return}
+  const hasText=!!(it.name||it.model||it.code);
+  if(!it.photos.length&&!hasText){msg.textContent='Agrega una foto o escribe el nombre, la referencia o el código.';return}
+  let blobs=[];
+  if(it.photos.length){const lim=await C.sample.limits().catch(()=>null);
+    if(lim&&lim.images)blobs=(await Promise.all(it.photos.slice(0,Math.min(4,lim.images.maxCount)).map(photoBlob))).filter(Boolean);}
+  if(!blobs.length&&!hasText){msg.textContent=it.photos.length?'No pude leer las fotos. Escribe el nombre o la referencia y vuelve a intentarlo.':AI_ERR.images_unavailable;msg.classList.add('err');return}
   ctl=new AbortController();$('#aiBtn').disabled=true;$('#stopBtn').classList.remove('hide');
-  msg.textContent='Mirando las fotos e identificando el artículo… (puede tardar hasta un minuto)';
+  msg.textContent=blobs.length?'Mirando las fotos e identificando el artículo… (puede tardar hasta un minuto)':'Identificando el artículo por el nombre o el código… (puede tardar hasta un minuto)';
   const id=it.id;
   try{
-    const r=await C.sample.json(prompt(it),{images:blobs,signal:ctl.signal,onText:()=>{msg.textContent='Escribiendo la ficha y las publicaciones…'}});
+    const r=await C.sample.json(prompt(it,blobs.length>0),{...(blobs.length?{images:blobs}:{}),signal:ctl.signal,onText:()=>{msg.textContent='Escribiendo la ficha y las publicaciones…'}});
     const t=S.items.find(x=>x.id===id);if(!t||!r||typeof r!=='object')throw{code:'invalid_json'};
     const A=k=>Array.isArray(r[k])?r[k]:[],s=v=>typeof v==='string'?v:'';
     t.ai={hook:s(r.hook),igCaption:s(r.igCaption),fbText:s(r.fbText),hashtags:A('hashtags').map(String).map(h=>h.startsWith('#')?h:'#'+h),tips:A('tips').map(String),angles:A('angles').map(String),reel:A('reel').map(x=>({s:s(x&&x.s),d:s(x&&x.d)})),times:s(r.times),audience:s(r.audience),videoIdeas:A('videoIdeas').map(String),searchQuery:s(r.searchQuery),facts:A('facts').map(x=>({k:s(x&&x.k),v:s(x&&x.v)})),usdRef:s(r.usdRef),identNote:s(r.identNote),confidence:s(r.confidence)};
-    if(!t.name)t.name=s(r.name);if(!t.brand)t.brand=s(r.brand);if(!t.model)t.model=s(r.model);if(!t.gender&&['Dama','Caballero','Unisex','Niño','Niña'].includes(r.gender))t.gender=r.gender;if(!t.color)t.color=s(r.color);
+    if(!t.name)t.name=s(r.name);if(!t.brand)t.brand=s(r.brand);if(!t.model)t.model=s(r.model);if(!t.code)t.code=s(r.code);if(!t.gender&&['Dama','Caballero','Unisex','Niño','Niña'].includes(r.gender))t.gender=r.gender;if(!t.color)t.color=s(r.color);
     if(!t.desc)t.desc=s(r.shortDesc);
     if(!t.details.trim())t.details=A('features').map(f=>`${s(f&&f.t)}: ${s(f&&f.d)}`).join('\n');
     t.post={};touch(t);
-    msg.textContent=`Listo. Confianza en la identificación: ${t.ai.confidence||'sin dato'}. Revisa los datos y mira la pestaña Publicaciones.`;
+    msg.textContent=`Listo. Confianza en la identificación: ${t.ai.confidence||'sin dato'}. Revisa los datos y mira la pestaña Compartir.`+(t.photos.length?'':' Aún no tiene fotos: búscalas en "Buscar en internet" y súbelas con el botón +.');
     if(S.cur===id)renderAll();
   }catch(e){
     if(e&&e.code==='cancelled')msg.textContent='Análisis detenido.';
@@ -863,10 +891,16 @@ $('#t-pub').addEventListener('click',async e=>{
   if(v)saveVideo();
 });
 $('#mkVid').onclick=makeVideo;
+$('#quick').onsubmit=e=>{e.preventDefault();const v=$('#qn').value.trim();if(!v)return;const it=newItem();
+  if(!/\s/.test(v)&&/\d/.test(v)&&v.length>=4)it.code=v;else it.name=v;
+  S.items.unshift(it);S.cur=it.id;S.tab=C.sample?'datos':'bus';touch(it);$('#qn').value='';
+  if(V!=='vitrina'){location.hash='';show('vitrina')}else renderAll();
+  if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'});
+  if(C.sample)analyze();else toast('Usa los enlaces de búsqueda para encontrarlo');};
 $$('#styles .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===S.style));
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('Selecciona el texto y cópialo')}}
 document.addEventListener('click',e=>{if(e.target.id==='cpTags'){const a=cur().ai;copy((a.hashtags||[]).join(' '))}});
-$('#sq').oninput=e=>{const it=cur();it.searchQ=e.target.value;touch(it);renderBus()};
+$('#t-bus').addEventListener('input',e=>{const el=e.target.closest('[data-sq]');if(!el)return;const it=cur();it[el.dataset.fld]=el.value;touch(it);busFill(el.dataset.sq,el.value)});
 $('#t-bus').onclick=e=>{const b=e.target.closest('[data-save]');if(!b)return;const it=cur();it.links.push({label:b.dataset.lbl,url:b.dataset.save});it.post={};touch(it);renderLinks();toast('Enlace guardado en Datos')};
 $('#dupBtn').onclick=()=>{const it=cur();const c=JSON.parse(JSON.stringify(it));c.id=uid8();c.name=(c.name||'Artículo')+' (copia)';c.status='disponible';c.updated=Date.now();S.items.unshift(c);persist('it-'+c.id);select(c.id);toast('Artículo duplicado')};
 $('#delBtn').onclick=()=>$('#delD').showModal();$('#delN').onclick=()=>$('#delD').close();
