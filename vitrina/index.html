@@ -1139,7 +1139,9 @@ async function openCam(more){
       camT=setInterval(async()=>{if(busy||!v.videoWidth)return;busy=true;try{const r=await det.detect(v);const c=r.find(x=>/^\d{8,14}$/.test(x.rawValue))||r[0];if(c&&c.rawValue){camCode=String(c.rawValue).trim();const el=$('#camCode');el.textContent='Código leído: '+camCode;el.classList.remove('hide')}}catch(e){}busy=false},400)}catch(e){}}
   }catch(e){camStop();
     $('.camV').classList.add('hide');$('#camShot').classList.add('hide');$('#camGal').classList.add('hide');$('#camFb').classList.remove('hide');
-    $('#camMsg').innerHTML='Este celular no deja abrir la cámara dentro de la app.<br><br>Toca <b>Tomar foto</b> y, en el menú que aparece, elige <b>Cámara</b>. Si no aparece esa opción, toma la foto con la cámara del celular y luego elígela aquí.'}
+    const and=/Android/i.test(navigator.userAgent),VURL='https://claude.ai/artifact/JzxQCwei9ZjhgzBj376TT8';
+    const chromeUrl=and?'intent://claude.ai/artifact/JzxQCwei9ZjhgzBj376TT8#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(VURL)+';end':VURL;
+    $('#camMsg').innerHTML='La app de Claude no deja usar la cámara aquí.<br><br><b>Opción 1:</b> abre la Vitrina en Chrome y escanea desde allá.<br><a class="btn" style="display:inline-flex;margin:8px 0 4px;text-decoration:none;background:#fff;color:#14245e" href="'+chromeUrl+'" target="_blank" rel="noopener">Abrir en Chrome ↗</a><br><br><b>Opción 2:</b> toma la foto con la cámara normal del celular, vuelve aquí, toca <b>Tomar foto</b> y elige la foto que tomaste.'}
 }
 $('#camShot').onclick=async()=>{const v=$('#camVid');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
   const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));const code=camCode,more=camMore;camStop();$('#camD').close();
