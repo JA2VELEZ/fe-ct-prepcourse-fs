@@ -189,9 +189,16 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .done{border:2px dashed var(--line);background:transparent;border-radius:10px;min-height:44px;font-weight:600;color:var(--mute)}
 .done.on{border:2px solid #1f9d55;background:#1f9d55;color:#fff}
 .t-pub{background:var(--navy);color:#fff}
-.scan{display:flex;gap:12px;align-items:center;background:var(--red);color:#fff;border-radius:14px;padding:14px 16px;cursor:pointer;min-height:64px;box-shadow:0 4px 14px #d6283940}
+.scan{border:0;width:100%;text-align:left;display:flex;gap:12px;align-items:center;background:var(--red);color:#fff;border-radius:14px;padding:14px 16px;cursor:pointer;min-height:64px;box-shadow:0 4px 14px #d6283940}
 .scan svg{flex:none}.scan b{display:block;font-family:"Barlow Condensed";font-size:25px;line-height:1}.scan small{display:block;font-size:13px;opacity:.92;margin-top:4px;line-height:1.3}
 #scanD{width:min(560px,94vw)}#scH:focus{outline:none}
+#camD{width:min(560px,96vw);padding:12px;background:#0b1130;color:#fff}#camD .note{color:#c9d1ee;font-size:15px}#camD .btn.ghost{color:#fff;border-color:#ffffff90;background:transparent}
+.camV{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:68vh;margin:0 auto}
+.camV video{width:100%;height:100%;object-fit:cover;display:block}
+.camBox{position:absolute;inset:12% 9%;border:3px solid #ffffffb0;border-radius:18px;box-shadow:0 0 0 999px #0005}
+.camCode{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#1f9d55;color:#fff;padding:6px 14px;border-radius:99px;font-weight:700;white-space:nowrap}
+.camRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shut{width:78px;height:78px;border-radius:50%;border:6px solid #fff;background:var(--red);flex:none;cursor:pointer}.shut:active{transform:scale(.93)}
 .scAdd{cursor:pointer;white-space:nowrap;padding:8px 14px;font-size:15px}
 .scTop{display:flex;gap:14px;align-items:center;margin:10px 0 14px}.scTop img{width:104px;height:104px;object-fit:contain;border-radius:12px;background:var(--panel);flex:none}
 #scF{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}#scF .w{grid-column:1/-1}
@@ -213,7 +220,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
 <div class="wrap view" id="v-vitrina">
 <aside>
-  <label class="scan" for="scanIn"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span><b>Escanear producto</b><small>Abre la cámara: la app lee la etiqueta y el código de barras, y llena marca, modelo, código y tallas</small></span></label>
+  <button type="button" class="scan" id="scanBtn"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span><b>Escanear producto</b><small>Abre la cámara: la app lee la etiqueta y el código de barras, y llena marca, modelo, código y tallas</small></span></button>
   <input type="file" id="scanIn" accept="image/*" capture="environment" class="hide">
   <input type="file" id="scIn2" accept="image/*" capture="environment" class="hide">
   <label class="drop" id="drop" for="file">
@@ -223,7 +230,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <input type="file" id="file" accept="image/*" multiple class="hide">
   <dialog id="scanD" aria-labelledby="scH">
     <h2 id="scH" style="font-size:28px;margin:0" tabindex="-1" autofocus>Revisar y guardar</h2>
-    <div class="scTop"><img id="scImg" alt="Foto escaneada"><div><p id="scMsg" class="note" role="status" style="margin:0 0 8px"></p><label class="btn ghost scAdd" for="scIn2">+ Foto de la etiqueta</label></div></div>
+    <div class="scTop"><img id="scImg" alt="Foto escaneada"><div><p id="scMsg" class="note" role="status" style="margin:0 0 8px"></p><button type="button" class="btn ghost scAdd" id="scAddBtn">+ Foto de la etiqueta</button></div></div>
     <form id="scF" onsubmit="return false">
       <label class="f w">Nombre<input type="text" name="name" placeholder="Ej. Adidas Gazelle Indoor para Dama"></label>
       <label class="f">Marca<input type="text" name="brand"></label>
@@ -237,6 +244,11 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     </form>
     <div id="scSug" class="sug hide"></div>
     <div class="row" style="margin-top:14px"><button class="btn red" id="scSave">Guardar</button><button class="btn" id="scNext">Guardar y escanear otro</button><button class="btn ghost" id="scDel">Descartar</button></div>
+  </dialog>
+  <dialog id="camD" aria-label="Cámara">
+    <div class="camV"><video id="camVid" playsinline muted autoplay></video><div class="camBox" aria-hidden="true"></div><span id="camCode" class="camCode hide"></span></div>
+    <p id="camMsg" class="note" role="status" style="margin:10px 2px"></p>
+    <div class="camRow"><button type="button" class="btn ghost" id="camX">Cancelar</button><button type="button" class="shut" id="camShot" aria-label="Tomar foto"></button><label class="btn red hide" id="camFb" for="scanIn">Tomar foto</label><label class="btn ghost" id="camGal" for="scanIn">Galería</label></div>
   </dialog>
   <form id="quick" class="quick">
     <label for="qn">¿Sin foto? Escribe el nombre, la referencia o el código</label>
@@ -1084,7 +1096,7 @@ function scSug(it){
   el.dataset.usd=usd;scCalc();
 }
 function scCalc(){const usd=+$('#scSug').dataset.usd||0,v=Math.round(usd*(+S.set.trm||4000)*(+S.set.fac||1.5)/10000)*10000;$('#scSv').textContent=pesos(v);$('#scSv').dataset.v=v}
-async function scanFiles(fs,more){
+async function scanFiles(fs,more,pre){
   const f=fs[0];if(!f)return;
   let it=more?scIt():null;const isNew=!it;
   if(!it){it=newItem();it.stock='1';S.items.unshift(it);S.cur=it.id;S.tab='datos';scanId=it.id;$('#scF').reset()}
@@ -1093,7 +1105,7 @@ async function scanFiles(fs,more){
   scMsg('Cargando la foto…');
   const ok=await addPhotos([f],it);
   if(!ok){if(isNew){S.items=S.items.filter(x=>x!==it);S.cur=null;scanId=null;$('#scanD').close()}renderAll();return}
-  const code=await readBarcode(f);if(code&&!it.code)it.code=code;
+  const code=pre||await readBarcode(f);if(code&&!it.code)it.code=code;
   touch(it);renderAll();fillScan(it);
   if(!C.sample){scMsg((code?`Código de barras leído: ${code}. `:'')+'La IA no está disponible aquí: escribe los datos y guarda.');return}
   scMsg((code?`Código de barras leído: ${code}. `:'')+'Identificando el producto… (puede tardar hasta un minuto). Mientras tanto puedes escribir el precio.');
@@ -1101,14 +1113,41 @@ async function scanFiles(fs,more){
   if(scanId===it.id){fillScan(it);const A=it.ai||{};
     scMsg($('#aiMsg').textContent.replace(/ Revisa los datos y mira la pestaña Compartir\./,'')+(A.identNote?' '+A.identNote:'')+(it.price?'':' Escribe el precio de venta y toca Guardar.'))}
 }
-$('#scanIn').onchange=async e=>{const fs=[...e.target.files];try{await scanFiles(fs,false)}finally{e.target.value=''}};
-$('#scIn2').onchange=async e=>{const fs=[...e.target.files];try{await scanFiles(fs,true)}finally{e.target.value=''}};
+$('#scanIn').onchange=async e=>{if($('#camD').open)$('#camD').close();const fs=[...e.target.files];try{await scanFiles(fs,false)}finally{e.target.value=''}};
+$('#scIn2').onchange=async e=>{if($('#camD').open)$('#camD').close();const fs=[...e.target.files];try{await scanFiles(fs,true)}finally{e.target.value=''}};
 $('#scF').addEventListener('input',e=>{const it=scIt(),k=e.target.name;if(!it||!k)return;it[k]=e.target.value;it.post={};touch(it);renderList();if(S.cur===it.id)renderHead()});
 $('#scSug').addEventListener('input',e=>{const k=e.target.dataset.set;if(!k)return;S.set[k]=e.target.value;persist('settings');scCalc()});
 $('#scSug').addEventListener('click',e=>{if(e.target.id!=='scUse')return;const it=scIt(),v=$('#scSv').dataset.v;if(!it||!+v)return;it.price=v;it.post={};touch(it);$('#scF').price.value=v;renderList();if(S.cur===it.id)renderHead()});
 function scDone(){$('#scanD').close();const it=scIt();if(it){S.cur=it.id;renderAll();toast(`Guardado: ${it.name||'artículo'}${it.price?' · '+pesos(it.price):''}`)}}
 $('#scSave').onclick=()=>{scDone();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})};
-$('#scNext').onclick=()=>{scDone();scanId=null;$('#scanIn').click()};
+$('#scNext').onclick=()=>{scDone();scanId=null;openCam(false)};
+/* cámara dentro de la app */
+let camS=null,camMore=false,camCode='',camT=0;
+function camStop(){clearInterval(camT);camT=0;if(camS){camS.getTracks().forEach(t=>t.stop());camS=null}$('#camVid').srcObject=null}
+async function openCam(more){
+  camMore=!!more;camCode='';const D=$('#camD'),tgt=more?'scIn2':'scanIn';$('#camGal').htmlFor=tgt;$('#camFb').htmlFor=tgt;
+  $('#camCode').classList.add('hide');$('.camV').classList.remove('hide');$('#camShot').classList.remove('hide');$('#camGal').classList.remove('hide');$('#camFb').classList.add('hide');
+  $('#camMsg').textContent='Abriendo la cámara…';
+  if(!D.open)D.showModal();
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
+    camS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false});
+    if(!D.open){camStop();return}
+    const v=$('#camVid');v.srcObject=camS;await v.play().catch(()=>{});
+    $('#camMsg').textContent=more?'Enfoca la etiqueta o la caja y toca el botón rojo.':'Pon el producto o su etiqueta dentro del recuadro y toca el botón rojo.';
+    if('BarcodeDetector' in window){try{const all=await BarcodeDetector.getSupportedFormats(),fm=all.filter(x=>x!=='qr_code');const det=new BarcodeDetector({formats:fm.length?fm:all});let busy=false;
+      camT=setInterval(async()=>{if(busy||!v.videoWidth)return;busy=true;try{const r=await det.detect(v);const c=r.find(x=>/^\d{8,14}$/.test(x.rawValue))||r[0];if(c&&c.rawValue){camCode=String(c.rawValue).trim();const el=$('#camCode');el.textContent='Código leído: '+camCode;el.classList.remove('hide')}}catch(e){}busy=false},400)}catch(e){}}
+  }catch(e){camStop();
+    $('.camV').classList.add('hide');$('#camShot').classList.add('hide');$('#camGal').classList.add('hide');$('#camFb').classList.remove('hide');
+    $('#camMsg').innerHTML='Este celular no deja abrir la cámara dentro de la app.<br><br>Toca <b>Tomar foto</b> y, en el menú que aparece, elige <b>Cámara</b>. Si no aparece esa opción, toma la foto con la cámara del celular y luego elígela aquí.'}
+}
+$('#camShot').onclick=async()=>{const v=$('#camVid');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));const code=camCode,more=camMore;camStop();$('#camD').close();
+  if(!b){toast('No se pudo tomar la foto');return}
+  scanFiles([new File([b],'escaneo-'+Date.now()+'.jpg',{type:'image/jpeg'})],more,code)};
+$('#camX').onclick=()=>$('#camD').close();
+$('#camD').addEventListener('close',camStop);
+$('#scanBtn').onclick=()=>openCam(false);$('#scAddBtn').onclick=()=>openCam(true);
 $('#scDel').onclick=()=>{const id=scanId;scanId=null;$('#scanD').close();if(!id)return;S.items=S.items.filter(x=>x.id!==id);if(S.cur===id)S.cur=null;persist('it-'+id,true);renderAll();toast('Descartado')};
 $('#quick').onsubmit=e=>{e.preventDefault();const v=$('#qn').value.trim();if(!v)return;const it=newItem();
   if(!/\s/.test(v)&&/\d/.test(v)&&v.length>=4)it.code=v;else it.name=v;
