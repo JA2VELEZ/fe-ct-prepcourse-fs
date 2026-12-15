@@ -189,6 +189,14 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .done{border:2px dashed var(--line);background:transparent;border-radius:10px;min-height:44px;font-weight:600;color:var(--mute)}
 .done.on{border:2px solid #1f9d55;background:#1f9d55;color:#fff}
 .t-pub{background:var(--navy);color:#fff}
+.scan{display:flex;gap:12px;align-items:center;background:var(--red);color:#fff;border-radius:14px;padding:14px 16px;cursor:pointer;min-height:64px;box-shadow:0 4px 14px #d6283940}
+.scan svg{flex:none}.scan b{display:block;font-family:"Barlow Condensed";font-size:25px;line-height:1}.scan small{display:block;font-size:13px;opacity:.92;margin-top:4px;line-height:1.3}
+#scanD{width:min(560px,94vw)}#scH:focus{outline:none}
+.scAdd{cursor:pointer;white-space:nowrap;padding:8px 14px;font-size:15px}
+.scTop{display:flex;gap:14px;align-items:center;margin:10px 0 14px}.scTop img{width:104px;height:104px;object-fit:contain;border-radius:12px;background:var(--panel);flex:none}
+#scF{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}#scF .w{grid-column:1/-1}
+.sug{background:var(--panel);border-radius:12px;padding:12px;margin-top:12px;font-size:14px;line-height:1.7}
+.sug input{width:88px;display:inline-block;padding:4px 8px;font-size:15px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -205,11 +213,31 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
 <div class="wrap view" id="v-vitrina">
 <aside>
+  <label class="scan" for="scanIn"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span><b>Escanear producto</b><small>Abre la cámara: la app lee la etiqueta y el código de barras, y llena marca, modelo, código y tallas</small></span></label>
+  <input type="file" id="scanIn" accept="image/*" capture="environment" class="hide">
+  <input type="file" id="scIn2" accept="image/*" capture="environment" class="hide">
   <label class="drop" id="drop" for="file">
     <b>+ Nuevo artículo</b>
     <span>Toca para subir fotos o arrástralas aquí (hasta 6)</span>
   </label>
   <input type="file" id="file" accept="image/*" multiple class="hide">
+  <dialog id="scanD" aria-labelledby="scH">
+    <h2 id="scH" style="font-size:28px;margin:0" tabindex="-1" autofocus>Revisar y guardar</h2>
+    <div class="scTop"><img id="scImg" alt="Foto escaneada"><div><p id="scMsg" class="note" role="status" style="margin:0 0 8px"></p><label class="btn ghost scAdd" for="scIn2">+ Foto de la etiqueta</label></div></div>
+    <form id="scF" onsubmit="return false">
+      <label class="f w">Nombre<input type="text" name="name" placeholder="Ej. Adidas Gazelle Indoor para Dama"></label>
+      <label class="f">Marca<input type="text" name="brand"></label>
+      <label class="f">Referencia<input type="text" name="model"></label>
+      <label class="f">Código<input type="text" name="code" placeholder="SKU o código de barras"></label>
+      <label class="f">Tallas<input type="text" name="sizes"></label>
+      <label class="f">Precio de venta (COP)<input type="number" inputmode="numeric" name="price" placeholder="290000"></label>
+      <label class="f">Lo que me costó<input type="number" inputmode="numeric" name="cost"></label>
+      <label class="f">Color<input type="text" name="color"></label>
+      <label class="f">Unidades<input type="number" inputmode="numeric" min="0" name="stock"></label>
+    </form>
+    <div id="scSug" class="sug hide"></div>
+    <div class="row" style="margin-top:14px"><button class="btn red" id="scSave">Guardar</button><button class="btn" id="scNext">Guardar y escanear otro</button><button class="btn ghost" id="scDel">Descartar</button></div>
+  </dialog>
   <form id="quick" class="quick">
     <label for="qn">¿Sin foto? Escribe el nombre, la referencia o el código</label>
     <div class="qrow"><input type="text" id="qn" placeholder="Ej. Adidas Gazelle Indoor o IG1640" autocomplete="off"><button class="btn red">Buscar</button></div>
@@ -936,11 +964,11 @@ Datos que ya escribió el vendedor (respétalos si existen): nombre="${it.name}"
 Estilo de los detalles, tomado de una publicación real de la tienda:
 "• Estilo Clásico y Versátil: Silueta retro de perfil bajo con puntera en T y las icónicas 3 rayas dentadas, ideal para elevar cualquier outfit casual o urbano.
 • Suela de Goma Translúcida: Suela tipo gum semitransparente que envuelve ligeramente…"
-Si no estás seguro de algún dato, dilo en identNote y no lo inventes. Si con el código o la referencia no puedes saber con certeza qué producto es, pon confidence "baja" y explica en identNote qué buscar. No incluyas precio ni hashtags dentro de igCaption ni fbText.
+Si en las fotos se ve una etiqueta, caja, sticker o código de barras, lee de ahí la marca, la referencia, el código de estilo, la talla y el precio. Si no estás seguro de algún dato, dilo en identNote y no lo inventes. Si con el código o la referencia no puedes saber con certeza qué producto es, pon confidence "baja" y explica en identNote qué buscar. No incluyas precio ni hashtags dentro de igCaption ni fbText.
 Responde SOLO con un objeto JSON con esta forma:
 {"name":"nombre comercial corto, ej. Adidas Gazelle Indoor para Dama","brand":"","model":"modelo y colorway","code":"código de estilo o SKU si lo sabes con certeza, si no vacío","gender":"Dama|Caballero|Unisex|Niño|Niña|","color":"","confidence":"alta|media|baja","identNote":"una frase sobre qué tan seguro estás y qué verificar",
 "shortDesc":"máx. 150 caracteres","features":[{"t":"título de 2-4 palabras","d":"una frase"}],
-"facts":[{"k":"Material","v":"…"}],"usdRef":"precio aproximado en tiendas de EE. UU., ej. 'USD 100–120', o vacío si no sabes",
+"facts":[{"k":"Material","v":"…"}],"sizes":"talla o tallas que se lean en la etiqueta o la caja, vacío si no se ven","tagPrice":"precio impreso en la etiqueta o sticker con su moneda, ej. 'USD 89.99', vacío si no se ve","usdRef":"precio aproximado en tiendas de EE. UU., ej. 'USD 100–120', o vacío si no sabes",
 "hook":"frase gancho de máx. 8 palabras","igCaption":"2-3 frases","fbText":"3-4 frases","hashtags":["12 a 18 hashtags en español e inglés"],
 "tips":["5 consejos concretos para mostrar ESTE artículo en el canal, Instagram y Facebook"],"angles":["6 fotos o tomas que conviene hacer"],
 "reel":[{"s":"0-3 s","d":"qué se ve y qué texto va en pantalla"}],"times":"mejores días y horas para publicar en Colombia","audience":"a quién apuntarle",
@@ -963,8 +991,8 @@ async function analyze(){
     const r=await C.sample.json(prompt(it,blobs.length>0),{...(blobs.length?{images:blobs}:{}),signal:ctl.signal,onText:()=>{msg.textContent='Escribiendo la ficha y las publicaciones…'}});
     const t=S.items.find(x=>x.id===id);if(!t||!r||typeof r!=='object')throw{code:'invalid_json'};
     const A=k=>Array.isArray(r[k])?r[k]:[],s=v=>typeof v==='string'?v:'';
-    t.ai={hook:s(r.hook),igCaption:s(r.igCaption),fbText:s(r.fbText),hashtags:A('hashtags').map(String).map(h=>h.startsWith('#')?h:'#'+h),tips:A('tips').map(String),angles:A('angles').map(String),reel:A('reel').map(x=>({s:s(x&&x.s),d:s(x&&x.d)})),times:s(r.times),audience:s(r.audience),videoIdeas:A('videoIdeas').map(String),searchQuery:s(r.searchQuery),facts:A('facts').map(x=>({k:s(x&&x.k),v:s(x&&x.v)})),usdRef:s(r.usdRef),identNote:s(r.identNote),confidence:s(r.confidence)};
-    if(!t.name)t.name=s(r.name);if(!t.brand)t.brand=s(r.brand);if(!t.model)t.model=s(r.model);if(!t.code)t.code=s(r.code);if(!t.gender&&['Dama','Caballero','Unisex','Niño','Niña'].includes(r.gender))t.gender=r.gender;if(!t.color)t.color=s(r.color);
+    t.ai={hook:s(r.hook),igCaption:s(r.igCaption),fbText:s(r.fbText),hashtags:A('hashtags').map(String).map(h=>h.startsWith('#')?h:'#'+h),tips:A('tips').map(String),angles:A('angles').map(String),reel:A('reel').map(x=>({s:s(x&&x.s),d:s(x&&x.d)})),times:s(r.times),audience:s(r.audience),videoIdeas:A('videoIdeas').map(String),searchQuery:s(r.searchQuery),facts:A('facts').map(x=>({k:s(x&&x.k),v:s(x&&x.v)})),usdRef:s(r.usdRef),tagPrice:s(r.tagPrice),identNote:s(r.identNote),confidence:s(r.confidence)};
+    if(!t.name)t.name=s(r.name);if(!t.brand)t.brand=s(r.brand);if(!t.model)t.model=s(r.model);if(!t.code)t.code=s(r.code);if(!t.gender&&['Dama','Caballero','Unisex','Niño','Niña'].includes(r.gender))t.gender=r.gender;if(!t.color)t.color=s(r.color);if(!t.sizes)t.sizes=s(r.sizes);
     if(!t.desc)t.desc=s(r.shortDesc);
     if(!t.details.trim())t.details=A('features').map(f=>`${s(f&&f.t)}: ${s(f&&f.d)}`).join('\n');
     t.post={};touch(t);
@@ -1030,6 +1058,58 @@ $('#t-pub').addEventListener('click',async e=>{
   const dn=e.target.closest('[data-done]');if(dn){const it=cur();it.pub=it.pub||{};const k=dn.dataset.done;if(it.pub[k])it.pub[k]=null;else it.pub[k]=Date.now();touch(it);renderDone(it);renderList()}
 });
 $('#mkVid').onclick=makeVideo;
+/* ---------- escanear producto ---------- */
+let scanId=null;
+const scIt=()=>S.items.find(x=>x.id===scanId);
+async function readBarcode(f){
+  try{if(!('BarcodeDetector' in window))return'';
+    const all=await BarcodeDetector.getSupportedFormats(),fm=all.filter(x=>x!=='qr_code');
+    const d=new BarcodeDetector({formats:fm.length?fm:all});const r=await d.detect(await createImageBitmap(f));
+    const c=r.find(x=>/^\d{8,14}$/.test(x.rawValue))||r[0];return c?String(c.rawValue).trim():''}catch(e){return''}
+}
+function scMsg(t){$('#scMsg').textContent=t}
+function fillScan(it){
+  const f=$('#scF');for(const el of f.elements){if(!el.name||(el===document.activeElement&&el.value))continue;const v=it[el.name]??'';if(el.value!==String(v))el.value=v}
+  const p=it.photos[it.photos.length-1];const im=$('#scImg');im.classList.toggle('hide',!p);if(p)im.src=photoUrl(p);
+  scSug(it);
+}
+function usdOf(t){const m=String(t||'').match(/\d[\d.,]*/);if(!m)return 0;let v=m[0];v=/,\d{2}$/.test(v)?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');return parseFloat(v)||0}
+function scSug(it){
+  const el=$('#scSug'),A=it.ai||{},tp=A.tagPrice||'',usd=usdOf(tp)||usdOf(A.usdRef);
+  if(!usd){el.classList.add('hide');return}
+  el.classList.remove('hide');
+  el.innerHTML=`${tp?`Precio en la etiqueta: <b>${esc(tp)}</b>`:`Precio en tiendas de EE. UU.: <b>${esc(A.usdRef)}</b>`}<br>
+   Dólar a $<input type="number" inputmode="numeric" data-set="trm" value="${esc(S.set.trm||4000)}" aria-label="Valor del dólar en pesos"> × <input type="number" inputmode="decimal" step="0.1" data-set="fac" value="${esc(S.set.fac||1.5)}" aria-label="Multiplicador de ganancia"> = <b id="scSv"></b>
+   <button class="btn ghost" id="scUse" type="button" style="padding:6px 12px;margin-left:4px">Usar este precio</button>`;
+  el.dataset.usd=usd;scCalc();
+}
+function scCalc(){const usd=+$('#scSug').dataset.usd||0,v=Math.round(usd*(+S.set.trm||4000)*(+S.set.fac||1.5)/10000)*10000;$('#scSv').textContent=pesos(v);$('#scSv').dataset.v=v}
+async function scanFiles(fs,more){
+  const f=fs[0];if(!f)return;
+  let it=more?scIt():null;const isNew=!it;
+  if(!it){it=newItem();it.stock='1';S.items.unshift(it);S.cur=it.id;S.tab='datos';scanId=it.id;$('#scF').reset()}
+  if(V!=='vitrina'){location.hash='';show('vitrina')}
+  if(!$('#scanD').open)$('#scanD').showModal();
+  scMsg('Cargando la foto…');
+  const ok=await addPhotos([f],it);
+  if(!ok){if(isNew){S.items=S.items.filter(x=>x!==it);S.cur=null;scanId=null;$('#scanD').close()}renderAll();return}
+  const code=await readBarcode(f);if(code&&!it.code)it.code=code;
+  touch(it);renderAll();fillScan(it);
+  if(!C.sample){scMsg((code?`Código de barras leído: ${code}. `:'')+'La IA no está disponible aquí: escribe los datos y guarda.');return}
+  scMsg((code?`Código de barras leído: ${code}. `:'')+'Identificando el producto… (puede tardar hasta un minuto). Mientras tanto puedes escribir el precio.');
+  await analyze();
+  if(scanId===it.id){fillScan(it);const A=it.ai||{};
+    scMsg($('#aiMsg').textContent.replace(/ Revisa los datos y mira la pestaña Compartir\./,'')+(A.identNote?' '+A.identNote:'')+(it.price?'':' Escribe el precio de venta y toca Guardar.'))}
+}
+$('#scanIn').onchange=async e=>{const fs=[...e.target.files];try{await scanFiles(fs,false)}finally{e.target.value=''}};
+$('#scIn2').onchange=async e=>{const fs=[...e.target.files];try{await scanFiles(fs,true)}finally{e.target.value=''}};
+$('#scF').addEventListener('input',e=>{const it=scIt(),k=e.target.name;if(!it||!k)return;it[k]=e.target.value;it.post={};touch(it);renderList();if(S.cur===it.id)renderHead()});
+$('#scSug').addEventListener('input',e=>{const k=e.target.dataset.set;if(!k)return;S.set[k]=e.target.value;persist('settings');scCalc()});
+$('#scSug').addEventListener('click',e=>{if(e.target.id!=='scUse')return;const it=scIt(),v=$('#scSv').dataset.v;if(!it||!+v)return;it.price=v;it.post={};touch(it);$('#scF').price.value=v;renderList();if(S.cur===it.id)renderHead()});
+function scDone(){$('#scanD').close();const it=scIt();if(it){S.cur=it.id;renderAll();toast(`Guardado: ${it.name||'artículo'}${it.price?' · '+pesos(it.price):''}`)}}
+$('#scSave').onclick=()=>{scDone();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})};
+$('#scNext').onclick=()=>{scDone();scanId=null;$('#scanIn').click()};
+$('#scDel').onclick=()=>{const id=scanId;scanId=null;$('#scanD').close();if(!id)return;S.items=S.items.filter(x=>x.id!==id);if(S.cur===id)S.cur=null;persist('it-'+id,true);renderAll();toast('Descartado')};
 $('#quick').onsubmit=e=>{e.preventDefault();const v=$('#qn').value.trim();if(!v)return;const it=newItem();
   if(!/\s/.test(v)&&/\d/.test(v)&&v.length>=4)it.code=v;else it.name=v;
   S.items.unshift(it);S.cur=it.id;S.tab=C.sample?'datos':'bus';touch(it);$('#qn').value='';
