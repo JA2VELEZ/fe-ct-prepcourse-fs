@@ -324,6 +324,10 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <label class="f">Precio (COP)<input type="number" inputmode="numeric" data-k="price" placeholder="290000"></label>
         <label class="f">Precio antes <em>(opcional, sale tachado)</em><input type="number" inputmode="numeric" data-k="oldPrice"></label>
         <label class="f">Lo que me costó <em>(privado, no sale en redes)</em><input type="number" inputmode="numeric" data-k="cost"></label>
+        <div class="full box" id="mkt">
+          <div class="row"><button class="btn" id="mktBtn" type="button">💰 Buscar precios en Colombia</button><span class="note" id="mktMsg" style="margin:0">La IA busca en internet cuánto lo venden otras tiendas en Colombia, para que tú pongas tu precio.</span></div>
+          <div id="mktRes"></div>
+        </div>
         <label class="f">Unidades en existencia<input type="number" inputmode="numeric" min="0" data-k="stock" placeholder="1"></label>
         <label class="f">Tallas disponibles<input type="text" data-k="sizes" placeholder="6 · 6.5 · 7 · 8 US"></label>
         <label class="f">Para<select data-k="gender"><option></option><option>Dama</option><option>Caballero</option><option>Unisex</option><option>Niño</option><option>Niña</option></select></label>
@@ -654,7 +658,7 @@ function renderAll(){
   const it=cur();$('#empty').classList.toggle('hide',!!it);$('#ed').classList.toggle('hide',!it);
   if(!it)return;
   $$('[data-k]').forEach(el=>{el.value=it[el.dataset.k]??''});
-  $('#st').value=it.status;renderHead();renderGal();renderLinks();renderFacts();renderTab();
+  $('#st').value=it.status;renderHead();renderGal();renderLinks();renderFacts();renderMkt();renderTab();
 }
 function renderHead(){
   const it=cur();
@@ -1016,6 +1020,55 @@ async function analyze(){
   }finally{$('#aiBtn').disabled=false;$('#stopBtn').classList.add('hide')}
 }
 
+/* ---------- precios del mercado en Colombia (IA con búsqueda en internet) ---------- */
+const toPesos=v=>{if(typeof v==='number'&&isFinite(v))return Math.round(v);const n=Number(String(v??'').replace(/\D/g,''));return n||0};
+function mktPrompt(it){
+  const d=[['Nombre',it.name],['Marca',it.brand],['Modelo o referencia',it.model],['Código',it.code],['Para',it.gender],['Color',it.color],['Tallas',it.sizes],['Condición',it.cond]].filter(x=>x[1]).map(x=>`${x[0]}: ${x[1]}`).join('\n');
+  return `Eres un asistente de precios para una tienda en Colombia que vende productos originales traídos de Estados Unidos.
+Busca en internet cuánto cuesta HOY este producto en Colombia, en pesos colombianos (COP):
+${d}
+
+Busca en tiendas que venden en Colombia: Mercado Libre Colombia, Falabella, Éxito, Linio, Alkosto, tiendas oficiales de la marca en Colombia, perfumerías o tiendas especializadas colombianas, y vendedores de Instagram o Facebook si aparecen con precio. Prefiere el mismo producto exacto (misma referencia y presentación). Si solo encuentras productos parecidos, dilo en la nota de cada uno.
+No inventes precios ni tiendas: incluye solo ofertas que encontraste en la búsqueda, con su enlace. Si un precio está en dólares, conviértelo a COP con la tasa de hoy y dilo en la nota.
+Responde SOLO con un objeto JSON con esta forma:
+{"found":true,"offers":[{"store":"nombre de la tienda","price":259900,"url":"https://…","condition":"nuevo|usado","note":"presentación o detalle, máx. 12 palabras"}],"low":0,"typical":0,"high":0,"suggested":0,"reason":"una o dos frases: por qué ese precio sugerido","note":"advertencia corta si los datos son pocos o no exactos"}
+Precios en pesos colombianos como número entero, sin puntos. Máximo 8 ofertas, de la más barata a la más cara. "suggested": un precio competitivo para un producto original importado de EE. UU., redondeado a miles. Si no encuentras nada en Colombia, "found":false y explica en "note".`;
+}
+async function findPrices(){
+  const it=cur();if(!it)return;const msg=$('#mktMsg');msg.classList.remove('err');
+  if(!(it.name||it.model||it.code)){msg.textContent='Primero escribe el nombre o la referencia (o usa la IA para identificarlo).';msg.classList.add('err');return}
+  if(!C.sample){msg.textContent='La IA no está disponible en esta vista. Abre la app en claude.ai.';msg.classList.add('err');return}
+  const lim=await C.sample.limits().catch(()=>null);
+  if(!lim||!lim.webSearch){msg.textContent='En esta vista la IA no puede buscar en internet. Ábrela en claude.ai desde Chrome.';msg.classList.add('err');return}
+  const id=it.id,btn=$('#mktBtn');btn.disabled=true;
+  msg.textContent='Buscando precios en tiendas de Colombia… (puede tardar hasta un minuto)';
+  try{
+    const r=await C.sample.json(mktPrompt(it),{webSearch:true,modelTier:'default'});
+    const t=S.items.find(x=>x.id===id);if(!t||!r||typeof r!=='object')throw{code:'invalid_json'};
+    const s=v=>typeof v==='string'?v:'';
+    const offers=(Array.isArray(r.offers)?r.offers:[]).slice(0,8).map(o=>({store:s(o&&o.store).slice(0,60),price:toPesos(o&&o.price),url:safeUrl(o&&o.url),cond:s(o&&o.condition).slice(0,20),note:s(o&&o.note).slice(0,120)})).filter(o=>o.store||o.price);
+    t.market={at:Date.now(),found:r.found!==false&&offers.length>0,offers,low:toPesos(r.low),typical:toPesos(r.typical),high:toPesos(r.high),suggested:toPesos(r.suggested),reason:s(r.reason).slice(0,300),note:s(r.note).slice(0,300)};
+    touch(t);msg.textContent=t.market.found?'Listo. Revisa los precios y toca "Usar" en el que quieras.':'No encontré este producto en tiendas de Colombia.';
+    if(S.cur===id)renderMkt();
+  }catch(e){
+    if(e&&e.code==='cancelled')msg.textContent='Búsqueda detenida.';
+    else{msg.textContent=AI_ERR[e&&e.code]||'Algo falló al buscar precios. Inténtalo de nuevo.';msg.classList.add('err')}
+  }finally{btn.disabled=false}
+}
+function renderMkt(){
+  const it=cur(),b=$('#mktRes');if(!b||!it)return;const m=it.market;
+  if(!m){b.innerHTML='';return}
+  const use=(v,l)=>v?`<div class="box" style="flex:1;min-width:130px;padding:10px"><div class="note" style="margin:0">${l}</div><b style="font-size:18px">${esc(cop(v))}</b><br><button class="btn ghost" type="button" data-useprice="${v}" style="margin-top:6px;min-height:38px;padding:6px 12px">Usar</button></div>`:'';
+  const gain=v=>it.cost&&v?` · te quedan ${esc(cop(v-toPesos(it.cost)))}`:'';
+  b.innerHTML=`<h3 style="margin:14px 0 6px">Precios en Colombia</h3>
+   ${m.found?`<div class="row" style="align-items:stretch">${use(m.low,'Más barato')}${use(m.typical,'Precio común')}${use(m.high,'Más caro')}</div>`:''}
+   ${m.suggested?`<p style="margin:12px 0 4px"><b>Precio sugerido: ${esc(cop(m.suggested))}</b>${gain(m.suggested)} <button class="btn" type="button" data-useprice="${m.suggested}" style="min-height:38px;padding:6px 14px;margin-left:6px">Usar este</button></p>`:''}
+   ${m.reason?`<p class="note" style="margin:4px 0">${esc(m.reason)}</p>`:''}
+   ${m.offers.length?`<table style="width:100%;border-collapse:collapse;margin-top:8px">${m.offers.map(o=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 8px 8px 0">${o.url?`<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.store||'Tienda')} ↗</a>`:esc(o.store||'Tienda')}${o.note||o.cond?`<div class="note" style="margin:2px 0 0">${esc([o.cond,o.note].filter(Boolean).join(' · '))}</div>`:''}</td><td style="padding:8px 0;text-align:right;white-space:nowrap"><b>${esc(cop(o.price))}</b></td></tr>`).join('')}</table>`:''}
+   ${m.note?`<p class="note">${esc(m.note)}</p>`:''}
+   <p class="note" style="margin-bottom:0">La IA puede equivocarse: abre los enlaces para confirmar antes de decidir. Búsqueda del ${esc(new Date(m.at).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'}))}</p>`;
+}
+
 /* ---------- eventos ---------- */
 async function onFiles(files,toCurrent){
   if(!files||!files.length)return;
@@ -1047,6 +1100,8 @@ $('#t-datos').addEventListener('input',e=>{
   else return;touch(it);
 });
 $('#t-datos').addEventListener('change',e=>{if(e.target.matches('select[data-k]')){const it=cur();it[e.target.dataset.k]=e.target.value;touch(it);renderHead()}});
+$('#mktBtn').onclick=findPrices;
+$('#mktRes').onclick=e=>{const b=e.target.closest('[data-useprice]');const it=cur();if(!b||!it)return;it.price=String(toPesos(b.dataset.useprice));it.post={};touch(it);renderAll();toast('Precio puesto: '+cop(it.price))};
 $('#addLink').onclick=()=>{const it=cur();it.links.push({label:'',url:''});renderLinks();touch(it);$$('#links input[data-f=label]').pop().focus()};
 $('#links').onclick=e=>{const b=e.target.closest('[data-rml]');if(!b)return;const it=cur();it.links.splice(+b.dataset.rml,1);it.post={};renderLinks();touch(it)};
 $('#st').onchange=e=>{const it=cur();it.status=e.target.value;touch(it);renderList()};
