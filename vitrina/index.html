@@ -1043,16 +1043,20 @@ async function findPrices(){
   const id=it.id,btn=$('#mktBtn');btn.disabled=true;
   msg.textContent='Buscando precios en tiendas de Colombia… (puede tardar hasta un minuto)';
   try{
-    const r=await C.sample.json(mktPrompt(it),{webSearch:true,modelTier:'default'});
+    // Con búsqueda en internet la respuesta puede traer texto alrededor del JSON: se saca el objeto a mano
+    const res=await C.sample(mktPrompt(it),{webSearch:true,onText:()=>{msg.textContent='Leyendo precios de las tiendas…'}});
+    const txt=String(res&&res.text||''),i0=txt.indexOf('{'),i1=txt.lastIndexOf('}');
+    let r=null;try{r=i0>=0&&i1>i0?JSON.parse(txt.slice(i0,i1+1)):null}catch(_){r=null}
     const t=S.items.find(x=>x.id===id);if(!t||!r||typeof r!=='object')throw{code:'invalid_json'};
+    const srcs=(res.sources||[]).map(x=>({store:String(x&&x.title||'').slice(0,60),url:safeUrl(x&&x.url)})).filter(x=>x.url);
     const s=v=>typeof v==='string'?v:'';
     const offers=(Array.isArray(r.offers)?r.offers:[]).slice(0,8).map(o=>({store:s(o&&o.store).slice(0,60),price:toPesos(o&&o.price),url:safeUrl(o&&o.url),cond:s(o&&o.condition).slice(0,20),note:s(o&&o.note).slice(0,120)})).filter(o=>o.store||o.price);
-    t.market={at:Date.now(),found:r.found!==false&&offers.length>0,offers,low:toPesos(r.low),typical:toPesos(r.typical),high:toPesos(r.high),suggested:toPesos(r.suggested),reason:s(r.reason).slice(0,300),note:s(r.note).slice(0,300)};
+    t.market={at:Date.now(),found:r.found!==false&&offers.length>0,offers,low:toPesos(r.low),typical:toPesos(r.typical),high:toPesos(r.high),suggested:toPesos(r.suggested),reason:s(r.reason).slice(0,300),note:s(r.note).slice(0,300),sources:srcs.slice(0,8)};
     touch(t);msg.textContent=t.market.found?'Listo. Revisa los precios y toca "Usar" en el que quieras.':'No encontré este producto en tiendas de Colombia.';
     if(S.cur===id)renderMkt();
   }catch(e){
     if(e&&e.code==='cancelled')msg.textContent='Búsqueda detenida.';
-    else{msg.textContent=AI_ERR[e&&e.code]||'Algo falló al buscar precios. Inténtalo de nuevo.';msg.classList.add('err')}
+    else{msg.textContent=(AI_ERR[e&&e.code]||'Algo falló al buscar precios. Inténtalo de nuevo en un momento.')+(e&&e.code?` (código: ${String(e.code).slice(0,40)})`:'');msg.classList.add('err');console.warn('precios',e)}
   }finally{btn.disabled=false}
 }
 function renderMkt(){
@@ -1066,6 +1070,7 @@ function renderMkt(){
    ${m.reason?`<p class="note" style="margin:4px 0">${esc(m.reason)}</p>`:''}
    ${m.offers.length?`<table style="width:100%;border-collapse:collapse;margin-top:8px">${m.offers.map(o=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 8px 8px 0">${o.url?`<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.store||'Tienda')} ↗</a>`:esc(o.store||'Tienda')}${o.note||o.cond?`<div class="note" style="margin:2px 0 0">${esc([o.cond,o.note].filter(Boolean).join(' · '))}</div>`:''}</td><td style="padding:8px 0;text-align:right;white-space:nowrap"><b>${esc(cop(o.price))}</b></td></tr>`).join('')}</table>`:''}
    ${m.note?`<p class="note">${esc(m.note)}</p>`:''}
+   ${(m.sources||[]).length?`<p class="note" style="margin:8px 0 0">Fuentes: ${m.sources.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.store||'enlace')}</a>`).join(' · ')}</p>`:''}
    <p class="note" style="margin-bottom:0">La IA puede equivocarse: abre los enlaces para confirmar antes de decidir. Búsqueda del ${esc(new Date(m.at).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'}))}</p>`;
 }
 
