@@ -212,7 +212,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <header class="top">
   <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff"/><circle cx="20" cy="20" r="15" fill="#d62839"/><path d="M20 9l3.2 7 7.6.7-5.8 5 1.8 7.4L20 25.2l-6.8 3.9 1.8-7.4-5.8-5 7.6-.7z" fill="#fff"/></svg>
   <div><h1>Vitrina</h1><div class="sub" id="storeName">Directo USA Store</div></div>
-  <nav class="nav" id="nav" aria-label="Secciones"><button data-v="vitrina" aria-current="page">Vitrina</button><button data-v="ventas" aria-current="false">Ventas</button><button data-v="clientes" aria-current="false">Clientes</button></nav>
+  <nav class="nav" id="nav" aria-label="Secciones"><button data-v="vitrina" aria-current="page">Vitrina</button><button data-v="ventas" aria-current="false">Ventas</button><button data-v="clientes" aria-current="false">Clientes</button><button data-v="gastos" aria-current="false">Gastos</button></nav>
   <span class="sp"></span>
   <span class="status" id="status">Cargando…</span>
   <button class="pill" id="setBtn">Mi tienda</button>
@@ -442,6 +442,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <div class="row"><select id="mes" aria-label="Mes" style="width:auto"></select><button class="btn ghost" id="csvBtn">Exportar a Excel (CSV)</button><button class="btn red" id="newSale">+ Registrar venta</button></div>
   </div>
   <div class="kpis" id="kpis"></div>
+  <div class="box" id="bal" style="margin-bottom:16px"></div>
   <div class="split">
     <div class="box"><h3>Clientes que te deben</h3><div id="debtors"></div></div>
     <div class="box"><h3>Cómo te pagaron este mes</h3><div class="meth" id="meth"></div></div>
@@ -512,6 +513,46 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </form>
 </dialog>
 
+<section class="view hide page" id="v-gastos">
+  <div class="vh"><h2>Gastos</h2>
+    <div class="row"><select id="gMes" aria-label="Mes" style="width:auto"></select><button class="btn ghost" id="gCsv">Exportar gastos (CSV)</button><button class="btn red" id="newG">+ Registrar gasto</button></div>
+  </div>
+  <div class="kpis" id="gKpis"></div>
+  <div class="split">
+    <div class="box"><h3>En qué se va la plata este mes</h3><div class="meth" id="gCats"></div></div>
+    <div class="box"><h3>Lo que debes a proveedores</h3><div id="gDebts"></div></div>
+  </div>
+  <div class="row" style="margin:6px 0 12px">
+    <input type="search" id="gQ" placeholder="Buscar por concepto o proveedor" aria-label="Buscar gastos" style="max-width:360px">
+    <div class="chips" id="gF">
+      <button class="chip" data-f="mes" aria-pressed="true">Del mes</button>
+      <button class="chip" data-f="debo" aria-pressed="false">Por pagar</button>
+      <button class="chip" data-f="todos" aria-pressed="false">Todos</button>
+    </div>
+  </div>
+  <table class="tbl stack" id="gT"></table>
+</section>
+
+<dialog id="gD">
+  <h2 style="font-size:30px;margin-bottom:12px" id="gH">Registrar gasto</h2>
+  <form class="dform" id="gForm">
+    <label class="f">Concepto<input type="text" name="concept" required placeholder="Ej. Envío Servientrega a Medellín"></label>
+    <div class="two">
+      <label class="f">Categoría<select name="cat"></select></label>
+      <label class="f">Valor<input type="number" name="amount" inputmode="numeric" required min="1"></label>
+    </div>
+    <div class="two">
+      <label class="f">Fecha<input type="date" name="date" required></label>
+      <label class="f">Medio de pago<select name="method"></select></label>
+    </div>
+    <label class="f">Proveedor <em>(opcional)</em><input type="text" name="supplier" list="gSup" autocomplete="off" placeholder="Ej. Casillero, transportadora, tienda"></label>
+    <datalist id="gSup"></datalist>
+    <label class="chk"><input type="checkbox" name="pending"> Lo quedé debiendo (fiado con el proveedor)</label>
+    <label class="f">Nota<input type="text" name="note"></label>
+    <div class="row"><button class="btn red">Guardar gasto</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
+  </form>
+</dialog>
+
 <dialog id="clD">
   <h2 style="font-size:30px;margin-bottom:12px" id="clH">Cliente</h2>
   <form class="dform" id="clForm">
@@ -555,7 +596,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const safeUrl=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
 const cop=n=>n?'$'+Number(n).toLocaleString('es-CO')+' COP':'';
 const uid8=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const S={items:[],sales:[],clients:[],cur:null,filter:'',q:'',tab:'datos',style:(()=>{try{return localStorage.getItem('vitrina-style2')||'grande'}catch(e){return'grande'}})(),set:{store:'Directo USA Store',wa:'',ig:'',foot:'Envíos a toda Colombia 🇨🇴'}};
+const S={items:[],sales:[],clients:[],expenses:[],cur:null,filter:'',q:'',tab:'datos',style:(()=>{try{return localStorage.getItem('vitrina-style2')||'grande'}catch(e){return'grande'}})(),set:{store:'Directo USA Store',wa:'',ig:'',foot:'Envíos a toda Colombia 🇨🇴'}};
 const C={db:null,col:null,assets:null,sample:null,dl:null,mode:'local'};
 const imgCache=new Map();
 let ctl=null;
@@ -567,9 +608,9 @@ const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.res
 /* ---------- guardado ---------- */
 const LS='vitrina-v1';
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
-function lsPut(){try{localStorage.setItem(LS,JSON.stringify({items:S.items,sales:S.sales,clients:S.clients,set:S.set}));return true}catch(e){return false}}
+function lsPut(){try{localStorage.setItem(LS,JSON.stringify({items:S.items,sales:S.sales,clients:S.clients,expenses:S.expenses,set:S.set}));return true}catch(e){return false}}
 const chains={},timers={};
-function docBody(key){if(key==='settings')return S.set;const p=key.slice(0,2),id=key.slice(3);return(p==='it'?S.items:p==='sa'?S.sales:S.clients).find(x=>x.id===id)}
+function docBody(key){if(key==='settings')return S.set;const p=key.slice(0,2),id=key.slice(3);return(p==='it'?S.items:p==='sa'?S.sales:p==='ga'?S.expenses:S.clients).find(x=>x.id===id)}
 function persist(key,now){
   const id=key;clearTimeout(timers[id]);
   timers[id]=setTimeout(()=>{
@@ -589,7 +630,7 @@ async function load(){
     try{
       const snap=await Promise.race([C.col.get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);
       C.mode='db';
-      snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v)});
+      snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
       status(S.items.length?'Sincronizado':'Listo');
     }catch(e){status('Sin conexión con el guardado; uso este navegador');fromLocal()}
   }else{fromLocal();status('Guardado solo en este navegador')}
@@ -598,7 +639,7 @@ async function load(){
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
   renderAll();route();
 }
-function fromLocal(){const d=lsGet();if(d){S.items=d.items||[];S.sales=d.sales||[];S.clients=d.clients||[];Object.assign(S.set,d.set||{})}}
+function fromLocal(){const d=lsGet();if(d){S.items=d.items||[];S.sales=d.sales||[];S.clients=d.clients||[];S.expenses=d.expenses||[];Object.assign(S.set,d.set||{})}}
 
 /* ---------- fotos ---------- */
 function readImg(src){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src})}
@@ -1255,11 +1296,11 @@ $$('select[name=method]').forEach(s=>s.innerHTML=METH.map(m=>`<option>${m}</opti
 $$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 
 function show(v){V=v;$$('.view').forEach(x=>x.classList.toggle('hide',x.id!=='v-'+v));$$('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
-  if(v==='ventas')renderSales();else if(v==='clientes')renderClients();else renderAll()}
-function route(){const h=location.hash.slice(1);show(h==='ventas'||h==='clientes'?h:'vitrina')}
+  if(v==='ventas')renderSales();else if(v==='clientes')renderClients();else if(v==='gastos')renderExp();else renderAll()}
+function route(){const h=location.hash.slice(1);show(['ventas','clientes','gastos'].includes(h)?h:'vitrina')}
 addEventListener('hashchange',route);
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='vitrina'){if(location.hash)location.hash='';show('vitrina')}else location.hash=b.dataset.v;if(location.hash.slice(1)===b.dataset.v)show(b.dataset.v)};
-const refresh=()=>{if(V==='ventas')renderSales();if(V==='clientes')renderClients();if(V==='vitrina')renderAll()};
+const refresh=()=>{if(V==='gastos')renderExp();if(V==='ventas')renderSales();if(V==='clientes')renderClients();if(V==='vitrina')renderAll()};
 
 /* panel de ventas */
 function renderSales(){
@@ -1275,6 +1316,15 @@ function renderSales(){
    <div class="kpi"><span>Te pagaron en el mes</span><b>${money(cob)}</b><span>${pays.length} pagos y abonos</span></div>
    <div class="kpi"><span>Ganancia del mes</span><b>${wc.length?money(gan):'—'}</b><span>${wc.length?`en ${wc.length} de ${inM.length} ventas con costo`:'Anota lo que te costó cada artículo'}</span></div>
    <div class="kpi hot"><span>Te deben en total</span><b>${money(debt)}</b><span>${deb.size} ${deb.size===1?'cliente':'clientes'}</span></div>`;
+  // Balance del mes, como en Treinta: lo vendido menos los gastos; y la caja: lo que entró menos lo que salió
+  const gM=S.expenses.filter(g=>(g.date||'').startsWith(month)),gas=gM.reduce((a,g)=>a+(+g.amount||0),0);
+  const gPaid=S.expenses.filter(g=>!g.pending&&(g.paidDate||g.date||'').startsWith(month)).reduce((a,g)=>a+(+g.amount||0),0);
+  const owes=S.expenses.filter(g=>g.pending).reduce((a,g)=>a+(+g.amount||0),0),bal=sold-gas,caja=cob-gPaid;
+  $('#bal').innerHTML=`<h3>Balance de ${esc(mname(month))}</h3>
+   <table class="tbl"><tbody><tr><td>Ventas del mes</td><td class="n">${money(sold)}</td></tr><tr><td>Gastos del mes <button class="lnk" data-go="gastos">ver gastos</button></td><td class="n debe">− ${money(gas)}</td></tr>
+   <tr><td><b>Balance (ventas − gastos)</b></td><td class="n ${bal<0?'debe':'ok'}" style="font-size:20px"><b>${bal<0?'− ':''}${money(Math.abs(bal))}</b></td></tr>
+   <tr><td>Caja del mes <small class="note">(te pagaron − gastos pagados)</small></td><td class="n">${caja<0?'− ':''}${money(Math.abs(caja))}</td></tr>
+   <tr><td>Te deben clientes</td><td class="n">${money(debt)}</td></tr><tr><td>Debes a proveedores</td><td class="n ${owes?'debe':''}">${money(owes)}</td></tr></tbody></table>`;
   const by={};pays.forEach(p=>by[p.method||'Otro']=(by[p.method||'Otro']||0)+(+p.amount||0));
   const mx=Math.max(1,...Object.values(by));
   $('#meth').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([m,v])=>`<div><span>${esc(m)}</span><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="n">${money(v)}</span></div>`).join('')||'<p class="note" style="margin:0">Aún no hay pagos este mes.</p>';
@@ -1285,12 +1335,14 @@ function renderSales(){
   rows=rows.filter(s=>!q||[cName(s),s.itemName,s.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
   $('#saT').innerHTML=rows.length?`<thead><tr><th>Fecha</th><th>Artículo</th><th>Cliente</th><th class="n">Precio</th><th class="n">Pagado</th><th class="n">Saldo</th><th></th></tr></thead><tbody>${rows.map(saleRow).join('')}</tbody>`:`<tbody><tr><td class="note">${S.sales.length?'No hay ventas con este filtro.':'Todavía no has registrado ventas. Usa "Registrar venta" o el botón del mismo nombre en cada artículo de la vitrina.'}</td></tr></tbody>`;
 }
-function saleRow(s){const o=oweOf(s);return `<tr><td style="white-space:nowrap">${esc(fdate(s.date))}</td><td>${esc(s.itemName||'Artículo')}${s.size?` <small class="note">· ${esc(s.size)}</small>`:''}${s.note?`<div class="pays">${esc(s.note)}</div>`:''}</td><td><button class="lnk" data-cl="${esc(s.clientId)}">${esc(cName(s))}</button></td><td class="n">${money(s.price)}</td><td class="n">${money(paidOf(s))}</td><td class="n ${o?'debe':'ok'}">${o?money(o):'Pagado'}</td><td><div class="acts">${o?`<button class="sm red" data-pay="${esc(s.id)}">Abonar</button>`:''}<button class="sm" data-es="${esc(s.id)}">Editar</button><button class="sm" data-ds="${esc(s.id)}" aria-label="Borrar venta">Borrar</button></div></td></tr>`}
+function saleRow(s){const o=oweOf(s);return `<tr><td style="white-space:nowrap">${esc(fdate(s.date))}</td><td>${esc(s.itemName||'Artículo')}${s.size?` <small class="note">· ${esc(s.size)}</small>`:''}${s.note?`<div class="pays">${esc(s.note)}</div>`:''}</td><td><button class="lnk" data-cl="${esc(s.clientId)}">${esc(cName(s))}</button></td><td class="n">${money(s.price)}</td><td class="n">${money(paidOf(s))}</td><td class="n ${o?'debe':'ok'}">${o?money(o):'Pagado'}</td><td><div class="acts">${o?`<button class="sm red" data-pay="${esc(s.id)}">Abonar</button>`:''}<button class="sm" data-rc="${esc(s.id)}">Recibo</button><button class="sm" data-es="${esc(s.id)}">Editar</button><button class="sm" data-ds="${esc(s.id)}" aria-label="Borrar venta">Borrar</button></div></td></tr>`}
 $('#mes').onchange=e=>{month=e.target.value;renderSales()};
 $('#saQ').oninput=e=>{saQ=e.target.value;renderSales()};
 $('#saF').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;saF=b.dataset.f;$$('#saF .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderSales()};
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-pay],[data-es],[data-ds],[data-cl],[data-pc],[data-ec],[data-dc],[data-nsc]');if(!t)return;
+  const t=e.target.closest('[data-pay],[data-es],[data-ds],[data-cl],[data-pc],[data-ec],[data-dc],[data-nsc],[data-rc],[data-go]');if(!t)return;
+  if(t.dataset.go){location.hash=t.dataset.go;show(t.dataset.go);return}
+  if(t.dataset.rc){sendReceipt(t.dataset.rc);return}
   if(t.dataset.pay)openPay(t.dataset.pay);
   else if(t.dataset.es)openSale(null,t.dataset.es);
   else if(t.dataset.ds)ask('¿Borrar esta venta?','Se borra con sus abonos. Si descontó inventario, el artículo vuelve a quedar disponible.',()=>delSale(t.dataset.ds));
@@ -1400,6 +1452,69 @@ $('#csvBtn').onclick=async()=>{
   if(C.dl){try{await C.dl.save({filename:`ventas-${today()}.csv`,data:csv});toast('Archivo guardado')}catch(err){if(err&&err.code!=='declined'){copy(csv.slice(1));toast('No se pudo descargar; lo copié para pegar en Excel')}}}
   else{copy(csv.slice(1))}
 };
+/* ---------- recibo de venta por WhatsApp ---------- */
+function receiptText(s){
+  const o=oweOf(s),pays=s.payments||[];
+  return [`🧾 *Recibo de venta · ${S.set.store}*`,`Fecha: ${fdate(s.date)}`,`Cliente: ${cName(s)}`,'',`*${s.itemName||'Artículo'}*${s.size?` · ${s.size}`:''}`,`Valor: *${money(s.price)} COP*`,
+    ...(pays.length?['','Pagos:',...pays.map(p=>`• ${fdate(p.date)}: ${money(p.amount)} (${p.method||'Otro'})`)]:[]),'',
+    o?`Saldo pendiente: *${money(o)} COP*`:'✅ *Pagado completo*','',`¡Gracias por tu compra! ${S.set.foot||''}`.trim()].join('\n');
+}
+function sendReceipt(id){
+  const s=S.sales.find(x=>x.id===id);if(!s)return;const w=waNum((clientOf(s.clientId)||{}).phone),t=receiptText(s);
+  copy(t);window.open(`https://wa.me/${w}?text=${encodeURIComponent(t)}`,'_blank','noopener');
+}
+
+/* ---------- gastos (y lo que se debe a proveedores) ---------- */
+const GCAT=['Mercancía (compras)','Envíos y casillero','Transporte','Publicidad','Empaques','Arriendo','Servicios e internet','Comisiones y bancos','Otros'];
+let gF='mes',gQ='',editG=null;
+$('#gForm').cat.innerHTML=GCAT.map(c=>`<option>${c}</option>`).join('');
+function renderExp(){
+  const ms=[...new Set([today().slice(0,7),month,...S.expenses.map(g=>(g.date||'').slice(0,7))])].filter(Boolean).sort().reverse();
+  $('#gMes').innerHTML=ms.map(m=>`<option value="${esc(m)}"${m===month?' selected':''}>${esc(mname(m))}</option>`).join('');
+  const inM=S.expenses.filter(g=>(g.date||'').startsWith(month)),tot=inM.reduce((a,g)=>a+(+g.amount||0),0);
+  const pend=S.expenses.filter(g=>g.pending),pt=pend.reduce((a,g)=>a+(+g.amount||0),0);
+  const sold=S.sales.filter(s=>(s.date||'').startsWith(month)).reduce((a,s)=>a+(+s.price||0),0),bal=sold-tot;
+  $('#gKpis').innerHTML=`<div class="kpi navy"><span>Gastos de ${esc(MES[+month.slice(5)-1])}</span><b>${money(tot)}</b><span>${inM.length} ${inM.length===1?'gasto':'gastos'}</span></div>
+   <div class="kpi"><span>Ventas del mes</span><b>${money(sold)}</b><span><button class="lnk" data-go="ventas">ver ventas</button></span></div>
+   <div class="kpi"><span>Balance (ventas − gastos)</span><b class="${bal<0?'debe':''}">${bal<0?'− ':''}${money(Math.abs(bal))}</b></div>
+   <div class="kpi hot"><span>Debes a proveedores</span><b>${money(pt)}</b><span>${pend.length} por pagar</span></div>`;
+  const by={};inM.forEach(g=>by[g.cat||'Otros']=(by[g.cat||'Otros']||0)+(+g.amount||0));const mx=Math.max(1,...Object.values(by));
+  $('#gCats').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div><span>${esc(c)}</span><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="n">${money(v)}</span></div>`).join('')||'<p class="note" style="margin:0">Aún no hay gastos este mes.</p>';
+  const sup={};pend.forEach(g=>{const k=g.supplier||'Sin proveedor';sup[k]=(sup[k]||0)+(+g.amount||0)});
+  $('#gDebts').innerHTML=Object.keys(sup).length?`<table class="tbl"><tbody>${Object.entries(sup).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n debe">${money(v)}</td></tr>`).join('')}</tbody></table>`:'<p class="note" style="margin:0">No le debes a nadie. ¡Bien!</p>';
+  const q=gQ.toLowerCase();
+  let rows=gF==='mes'?inM:gF==='debo'?pend:S.expenses.slice();
+  rows=rows.filter(g=>!q||[g.concept,g.supplier,g.cat,g.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+  $('#gT').innerHTML=rows.length?`<thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th class="n">Valor</th><th>Estado</th><th></th></tr></thead><tbody>${rows.map(g=>`<tr><td data-l="Fecha" style="white-space:nowrap">${esc(fdate(g.date))}</td><td data-l="Concepto">${esc(g.concept)}${g.supplier?` <small class="note">· ${esc(g.supplier)}</small>`:''}${g.note?`<div class="pays">${esc(g.note)}</div>`:''}</td><td data-l="Categoría">${esc(g.cat||'Otros')}</td><td data-l="Valor" class="n">${money(g.amount)}</td><td data-l="Estado" class="${g.pending?'debe':'ok'}">${g.pending?'Por pagar':`Pagado${g.method?' · '+esc(g.method):''}`}</td><td><div class="acts">${g.pending?`<button class="sm red" data-gp="${esc(g.id)}">Ya lo pagué</button>`:''}<button class="sm" data-ge="${esc(g.id)}">Editar</button><button class="sm" data-gd="${esc(g.id)}" aria-label="Borrar gasto">Borrar</button></div></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="note">${S.expenses.length?'No hay gastos con este filtro.':'Todavía no has registrado gastos. Anota aquí compras de mercancía, envíos, casillero, publicidad… así ves tu ganancia real del mes.'}</td></tr></tbody>`;
+}
+function openExp(id){
+  const f=$('#gForm');f.reset();editG=id?S.expenses.find(g=>g.id===id):null;f.date.value=today();
+  $('#gSup').innerHTML=[...new Set(S.expenses.map(g=>g.supplier).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('');
+  $('#gH').textContent=editG?'Editar gasto':'Registrar gasto';
+  if(editG)['concept','cat','amount','date','method','supplier','note'].forEach(k=>f[k].value=editG[k]??''),f.pending.checked=!!editG.pending;
+  $('#gD').showModal();
+}
+$('#gForm').onsubmit=e=>{e.preventDefault();const f=e.target,v={concept:f.concept.value.trim(),cat:f.cat.value,amount:+f.amount.value||0,date:f.date.value,method:f.method.value,supplier:f.supplier.value.trim(),note:f.note.value.trim(),pending:f.pending.checked};
+  if(!v.concept||!v.amount)return;let g=editG;
+  if(g){Object.assign(g,v);if(!v.pending&&!g.paidDate)g.paidDate=v.date}else{g={id:uid8(),...v,paidDate:v.pending?'':v.date,created:Date.now()};S.expenses.push(g)}
+  persist('ga-'+g.id);$('#gD').close();refresh();toast(v.pending?`Gasto guardado · le debes ${money(v.amount)}`:'Gasto guardado')};
+$('#newG').onclick=()=>openExp(null);
+$('#gMes').onchange=e=>{month=e.target.value;renderExp()};
+$('#gQ').oninput=e=>{gQ=e.target.value;renderExp()};
+$('#gF').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;gF=b.dataset.f;$$('#gF .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderExp()};
+$('#gT').onclick=e=>{const t=e.target.closest('[data-gp],[data-ge],[data-gd]');if(!t)return;
+  if(t.dataset.ge)openExp(t.dataset.ge);
+  else if(t.dataset.gd)ask('¿Borrar este gasto?','Se quita de tus cuentas. No se puede deshacer.',()=>{const id=t.dataset.gd;S.expenses=S.expenses.filter(g=>g.id!==id);persist('ga-'+id,true);refresh();toast('Gasto borrado')});
+  else if(t.dataset.gp){const g=S.expenses.find(x=>x.id===t.dataset.gp);if(!g)return;g.pending=false;g.paidDate=today();persist('ga-'+g.id);refresh();toast('Marcado como pagado')}};
+$('#gCsv').onclick=async()=>{
+  if(!S.expenses.length){toast('Aún no hay gastos para exportar');return}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Fecha','Concepto','Categoría','Proveedor','Valor','Estado','Medio de pago','Nota']].concat(S.expenses.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(g=>[g.date,g.concept,g.cat,g.supplier,g.amount,g.pending?'Por pagar':'Pagado',g.method,g.note]));
+  const csv='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+  if(C.dl){try{await C.dl.save({filename:`gastos-${today()}.csv`,data:csv});toast('Archivo guardado')}catch(err){if(err&&err.code!=='declined'){copy(csv.slice(1));toast('No se pudo descargar; lo copié para pegar en Excel')}}}
+  else{copy(csv.slice(1))}
+};
+
 load();
 }
 </script>
