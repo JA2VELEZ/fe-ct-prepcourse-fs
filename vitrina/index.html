@@ -344,6 +344,25 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     </div>
 
     <div id="t-pub" class="tp hide">
+      <div class="box" id="web" style="margin-top:16px">
+        <h3 style="margin-top:0">🌐 Publicar en mi página web</h3>
+        <p class="note" style="margin-top:0">Abre directousastore.com con este artículo ya lleno (nombre, precio, descripción y fotos). Allá solo revisas y tocas Publicar. Usa Chrome, donde ya abriste tu enlace secreto.</p>
+        <div class="row">
+          <select id="webDest" aria-label="Dónde publicarlo" style="width:auto">
+            <option value="/promo">Promo del día</option>
+            <option value="/categoria/tenis">Tenis</option>
+            <option value="/categoria/botas">Botas tácticas</option>
+            <option value="/categoria/ropa">Ropa</option>
+            <option value="/categoria/equipo">Equipo táctico</option>
+            <option value="/categoria/accesorios">Accesorios</option>
+            <option value="/categoria/herramientas">Herramientas</option>
+            <option value="/categoria/segundas">Segundas</option>
+          </select>
+          <button class="btn red" id="webBtn" type="button">Publicar en mi página</button>
+        </div>
+        <p class="note" id="webMsg" role="status" style="margin-bottom:0"></p>
+        <button class="btn ghost hide" id="webFile" type="button" style="margin-top:10px">⬇️ Plan B: descargar archivo para subirlo</button>
+      </div>
       <ol class="steps">
         <li><b>1</b>Elige el estilo de la imagen</li>
         <li><b>2</b>Guarda la imagen o el video</li>
@@ -1452,6 +1471,51 @@ $('#csvBtn').onclick=async()=>{
   if(C.dl){try{await C.dl.save({filename:`ventas-${today()}.csv`,data:csv});toast('Archivo guardado')}catch(err){if(err&&err.code!=='declined'){copy(csv.slice(1));toast('No se pudo descargar; lo copié para pegar en Excel')}}}
   else{copy(csv.slice(1))}
 };
+/* ---------- publicar en directousastore.com ----------
+   La página de la tienda recibe el artículo por postMessage (igual que "Volver a lanzar" de las promos
+   archivadas) y abre el editor del propietario ya lleno; allá se publica con su clave. Plan B: un
+   archivo .html que la tienda abre en "📂 Abrir … guardado". */
+const WEB='https://directousastore.com';
+async function webDraft(it){
+  const lines=detailLines(it).map(d=>d.t?`${d.t}: ${d.d}`:d.d);
+  const text=[it.desc,...lines,it.sizes&&`Tallas: ${it.sizes}`,it.color&&`Color: ${it.color}`,it.cond].filter(Boolean).join('\n').slice(0,600);
+  const images=[];
+  for(const p of it.photos.slice(0,10)){
+    try{const b=await photoBlob(p);if(!b)continue;const j=await toJpeg(await decode(b),1200,0.82);const d=await blobToData(j);if(d.length<1900000)images.push(d)}catch(e){}
+  }
+  const name=[it.brand&&!(it.name||'').toLowerCase().includes(it.brand.toLowerCase())?it.brand:'',it.name||it.model].filter(Boolean).join(' ');
+  return{title:(name||'Artículo').slice(0,120),code:String(it.code||'').slice(0,60),text,price:toPesos(it.price),oldPrice:toPesos(it.oldPrice),images};
+}
+let webLast=null;
+async function publishWeb(){
+  const it=cur();if(!it)return;const msg=$('#webMsg'),dest=$('#webDest').value,btn=$('#webBtn');
+  if(!(it.name||it.model)){msg.textContent='Primero ponle nombre al artículo (pestaña Datos).';return}
+  if(!toPesos(it.price)){msg.textContent='Primero ponle precio al artículo (pestaña Datos).';return}
+  // La ventana se abre ya (en el toque), si no el navegador la bloquea; las fotos se preparan después
+  const w=window.open(WEB+dest+'?importar=1','_blank');
+  btn.disabled=true;msg.textContent='Preparando fotos y datos…';
+  const draft=await webDraft(it);webLast={draft,dest};$('#webFile').classList.remove('hide');
+  if(!w){btn.disabled=false;msg.textContent='El navegador no dejó abrir tu página. Usa el Plan B de abajo.';return}
+  msg.textContent='Abriendo tu página… no cierres esta pestaña.';
+  let n=0,done=false;
+  const onAck=e=>{if(e.origin===WEB&&e.data==='dus-promo-ok'&&!done){done=true;clearInterval(t);removeEventListener('message',onAck);btn.disabled=false;msg.textContent='✓ Listo: en tu página se abrió el formulario lleno. Revisa el precio y toca Publicar.'}};
+  addEventListener('message',onAck);
+  const t=setInterval(()=>{try{w.postMessage({type:'dus-promo-draft',draft},WEB)}catch(e){}
+    if(++n>60&&!done){clearInterval(t);removeEventListener('message',onAck);btn.disabled=false;msg.textContent='Tu página no respondió. Revisa que estés en Chrome con tu enlace secreto, o usa el Plan B de abajo.'}},500);
+}
+async function webFile(){
+  const it=cur();if(!it)return;const msg=$('#webMsg');
+  const {draft,dest}=webLast&&webLast.draft?webLast:{draft:await webDraft(it),dest:$('#webDest').value};
+  const data=JSON.stringify(draft).replace(/</g,'\\u003c');
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Para publicar: ${esc(draft.title)}</title></head><body style="font-family:system-ui;max-width:640px;margin:0 auto;padding:24px"><h1>${esc(draft.title)}</h1><p><b>${esc(cop(draft.price))}</b></p>${draft.images[0]?`<img src="${draft.images[0]}" alt="" style="max-width:100%">`:''}<p>Para publicarlo: entra a ${WEB}${dest} → "Mis promos" o "Mis productos" → "📂 Abrir … guardado" y escoge este archivo.</p><script type="application/json" id="dus-promo">${data}<\/script></body></html>`;
+  const slug=(draft.title||'articulo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+  if(!C.dl){msg.textContent='En esta vista no se pueden descargar archivos. Abre la Vitrina en claude.ai.';return}
+  try{await C.dl.save({filename:`para-publicar-${slug||'articulo'}.html`,data:html});msg.textContent=`Archivo descargado. Ahora entra a directousastore.com${dest}, baja a "Mis promos" o "Mis productos", toca "📂 Abrir … guardado" y escoge el archivo.`}
+  catch(e){if(!e||e.code!=='declined')msg.textContent='No se pudo descargar el archivo. Intenta de nuevo.'}
+}
+$('#webBtn').onclick=publishWeb;
+$('#webFile').onclick=webFile;
+
 /* ---------- recibo de venta por WhatsApp ---------- */
 function receiptText(s){
   const o=oweOf(s),pays=s.payments||[];
