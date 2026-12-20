@@ -853,10 +853,14 @@ function renderHead(){
 // Ficha de compra y guías, siempre a la vista (toca un dato para copiarlo)
 function renderHShip(it){
   const s=shipOf(it),U=v=>+v>0?'US$ '+v:'';
-  const F=[['N.º de pedido',s.order],['N.º de artículo',s.itemNo],['Tienda',s.shop],['Vendedor',s.seller],['Fecha de compra',s.buyDate&&fdate(s.buyDate)],['Pagado',U(s.usd)],
+  const F=[['N.º de pedido',s.order],['N.º de artículo',s.itemNo],['Tienda',s.shop],['Vendedor',s.seller],['Pagado',U(s.usd)],
     ['Guía inicial'+(s.carrier1?' ('+s.carrier1+')':''),s.track1],['Guía '+(s.company||'casillero'),s.track2],['Guía agrupada',s.hawbGroup],['Guía nacional'+(s.carrier3?' ('+s.carrier3+')':''),s.track3],
     ['Estado del envío',shipStage(it)],['Peso',s.weight&&s.weight+' lb'],['Código de casillero',s.lockerCode]].filter(f=>f[1]);
-  $('#hShip').innerHTML=`<h4>📦 Compra y guías</h4>`+F.map(([l,v])=>`<div><small>${esc(l)}</small><button class="cp" data-cp="${esc(v)}" title="Copiar">${esc(v)}</button></div>`).join('')+`<div class="ed"><button class="btn ghost" data-shopen>${F.length?'✏️ Ver y editar todos los datos':'➕ Agregar guía, n.º de pedido y datos de compra'}</button></div>`;
+  // Todas las fechas del viaje del paquete, en orden
+  const DL=[['buyDate','Comprado','buyTime'],['paidDate','Pagado'],['trackDate','Guía disponible'],['eta','Llegada estimada al casillero'],['usDeliv','Entregado al casillero (tienda)'],['recvDate','Recibido en el casillero','recvTime'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['billDate','Facturado'],['releaseDate','Liberado'],['handDate','Entregado a transportadora nacional'],['delivDate','Entregado (me llegó)']].filter(d=>s[d[0]]);
+  const tot=s.buyDate&&s.delivDate?`<div class="ed note" style="margin:0">⏱ Tardó ${daysBetween(s.buyDate,s.delivDate)} días desde la compra hasta que te llegó.</div>`:'';
+  const cell=([l,v])=>`<div><small>${esc(l)}</small><button class="cp" data-cp="${esc(v)}" title="Copiar">${esc(v)}</button></div>`;
+  $('#hShip').innerHTML=`<h4>📦 Compra y guías</h4>`+F.map(cell).join('')+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:'')])).join('')+tot:'')+`<div class="ed"><button class="btn ghost" data-shopen>${F.length?'✏️ Ver y editar todos los datos':'➕ Agregar guía, n.º de pedido y datos de compra'}</button></div>`;
 }
 $('#hShip').onclick=e=>{const c=e.target.closest('[data-cp]');if(c){copy(c.dataset.cp);return}
   if(e.target.closest('[data-shopen]')){const x=$('#shipBox');x.open=true;x.scrollIntoView({behavior:'smooth',block:'start'})}};
