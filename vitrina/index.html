@@ -834,7 +834,7 @@ function renderList(){
   const rows=S.items.filter(i=>(!S.filter||(S.filter==='camino'?shipOpen(i):i.status===S.filter))&&(!q||[i.name,i.brand,i.model,i.sizes,i.code,shipOf(i).track1,shipOf(i).track2,shipOf(i).track3,shipOf(i).order].join(' ').toLowerCase().includes(q)));
   const disp=S.items.filter(i=>i.status==='disponible');
   $('#count').textContent=S.items.length?`${S.items.length} artículos · ${disp.length} disponibles · ${cop(disp.reduce((s,i)=>s+(+i.price||0),0))||'$0'} en vitrina`:'Aún no hay artículos.';
-  $('#list').innerHTML=rows.map(i=>`<div class="itw${i.status!=='vendido'?' cs':''}"><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const s=shipOf(i),t=[s.order&&'Pedido '+s.order,(s.track2||s.track1)&&'Guía '+(s.track2||s.track1)].filter(Boolean).join(' · ');return t?`<small class="sl">${esc(t)}</small>`:''})()}${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>${i.status!=='vendido'?`<button class="sold" data-sold="${esc(i.id)}" aria-label="Registrar venta de ${esc(i.name||'artículo')}">✅<br>Vendido</button>`:''}</div>`).join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
+  $('#list').innerHTML=rows.map(i=>`<div class="itw${i.status!=='vendido'?' cs':''}"><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const s=shipOf(i),L=[s.order&&'Pedido '+s.order,s.track1&&'Guía tienda '+s.track1,s.track2&&'Guía '+(s.company||'casillero')+' '+s.track2,s.track3&&'Guía nacional '+s.track3].filter(Boolean);return L.map(t=>`<small class="sl">${esc(t)}</small>`).join('')})()}${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>${i.status!=='vendido'?`<button class="sold" data-sold="${esc(i.id)}" aria-label="Registrar venta de ${esc(i.name||'artículo')}">✅<br>Vendido</button>`:''}</div>`).join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
 }
 function select(id){S.cur=id;hEdit=false;{const m=$('#saveMsg');if(m)m.textContent='Lo que cambies (nombre, precio, guías, fechas…) se guarda al tocar este botón.'}renderAll();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})}
 function renderAll(){
@@ -873,8 +873,9 @@ function renderHShip(it){
   // Todas las fechas del viaje del paquete, en orden
   const DL=[['buyDate','Comprado','buyTime'],['paidDate','Pagado'],['trackDate','Guía disponible'],['eta','Llegada estimada al casillero'],['usDeliv','Entregado al casillero (tienda)'],['recvDate','Recibido en el casillero','recvTime'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['billDate','Facturado'],['releaseDate','Liberado'],['handDate','Entregado a transportadora nacional'],['delivDate','Entregado (me llegó)']].filter(d=>s[d[0]]);
   const tot=s.buyDate&&s.delivDate?`<div class="ed note" style="margin:0">⏱ Tardó ${daysBetween(s.buyDate,s.delivDate)} días desde la compra hasta que te llegó.</div>`:'';
+  const sb=guiaSibs(it),sbH=sb.length?`<div class="ed" style="font-size:14px">📦 <b>En esta misma guía vienen ${sb.length+1} artículos.</b> Los otros: ${sb.map(o=>`<a href="#" data-goit="${esc(o.id)}">${esc(o.name||'Artículo')}</a>`).join(', ')}</div>`:'';
   const cell=([l,v])=>`<div><small>${esc(l)}</small><button class="cp" data-cp="${esc(v)}" title="Copiar">${esc(v)}</button></div>`;
-  $('#hShip').innerHTML=`<h4>📦 Compra y guías</h4>`+F.map(cell).join('')+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:'')])).join('')+tot:'')+`<div class="row2"><button class="btn red" data-hedit>✏️ Editar aquí</button><button class="btn ghost" data-shopen>${F.length?'Ver todos los datos':'➕ Agregar guía y datos de compra'}</button></div>`;
+  $('#hShip').innerHTML=`<h4>📦 Compra y guías</h4>`+F.map(cell).join('')+sbH+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:'')])).join('')+tot:'')+`<div class="row2"><button class="btn red" data-hedit>✏️ Editar aquí</button><button class="btn ghost" data-shopen>${F.length?'Ver todos los datos':'➕ Agregar guía y datos de compra'}</button></div>`;
 }
 const hEditOn=focusName=>{const it=cur();if(!it)return;hEdit=true;renderHEdit(it);$('#hShip').scrollIntoView({behavior:'smooth',block:'start'});if(focusName)setTimeout(()=>{const n=$('#hShip [data-hk=name]');if(n)n.focus()},300)};
 $('#hName').title='Toca para editar';$('#hName').onclick=()=>hEditOn(true);$('#hNameEd').onclick=()=>hEditOn(true);
@@ -883,6 +884,7 @@ $('#hShip').oninput=e=>{const it=cur(),el=e.target;if(!it)return;
   else if(el.dataset.hs){const k=el.dataset.hs;it.ship={...shipOf(it),[k]:el.value.trim()?el.value:''};const d=$(`#shipBox [data-sh="${k}"]`);if(d)d.value=el.value}
   else return;touch(it);clearTimeout(hEditOn._t);hEditOn._t=setTimeout(renderList,400)};
 $('#hShip').onclick=e=>{const c=e.target.closest('[data-cp]');if(c){copy(c.dataset.cp);return}
+  {const g=e.target.closest('[data-goit]');if(g){e.preventDefault();select(g.dataset.goit);return}}
   if(e.target.closest('[data-hedit]')){hEditOn(false);return}
   if(e.target.closest('[data-hdone]')){const it=cur();hEdit=false;if(it){it.updated=Date.now();persist('it-'+it.id,true)}renderAll();toast('✅ Cambios guardados');return}
   if(e.target.closest('[data-shopen]')){const x=$('#shipBox');x.open=true;x.scrollIntoView({behavior:'smooth',block:'start'})}};
@@ -2021,6 +2023,20 @@ Saca CADA paquete que aparezca. Responde SOLO con un objeto JSON:
 En reportes de Feniscargo: «Fecha de creación» es recvDate (y su hora va en recvTime), «Seguimiento» es track1, «HAWB» es track2, «AGRUPA» es hawbGroup, «Estado Actual» es status, «Contenido» es content, «Peso libras» es weight. La columna «Destino» es el nombre del cliente: NO la copies. En el detalle de seguimiento de Feniscargo (tabla Fecha de creación / Estado / Observación): copia TODAS las filas en "history" (de la más nueva a la más vieja); «El consolidado X se agregó a la master Y» → consol = X, master = Y y shipDate = esa fecha; FACTURADO → billDate; DESBLOQUEADO o LIBERACIONES → releaseDate; ENTREGADA A TRANSPORTADORA con nombre y número (ej. COORDINADORA 54086561814) → carrier3 = nombre, track3 = número y arrDate = la primera fecha de ENTREGADA A TRANSPORTADORA si no hay otra de llegada; ENTREGADA A DESTINATARIO → delivDate (si la observación dice «EL DIA AAAA-MM-DD», usa esa fecha); status = el estado más reciente. Las fechas con T…Z están en hora UTC: réstale 5 horas para la hora de Colombia. Si «Seguimiento» de USPS empieza por 420 + código postal (ej. 4203316654989…), quita ese prefijo y deja solo el número que empieza por 92, 93, 94 o 95.
 Fechas en formato AAAA-MM-DD. Valores como número (USD con decimales, pesos enteros). No inventes: lo que no aparezca va vacío o en 0.`;
 }
+// Varios artículos en una misma guía = vienen en el mismo paquete: comparten los datos del envío
+const PKG=['carrier1','track1','trackDate','eta','usDeliv','company','track2','weight','recvDate','recvTime','hawbGroup','coStatus','content','shipDate','arrDate','consol','master','billDate','releaseDate','carrier3','track3','handDate','delivDate','hist','lockerCode','shipTo'];
+const sameG=(a,b)=>{a=normG(a);b=normG(b);return a.length>=6&&b.length>=6&&(a===b||(Math.min(a.length,b.length)>=10&&(a.endsWith(b)||b.endsWith(a))))};
+function guiaSibs(it){const s=shipOf(it);return S.items.filter(o=>{if(o===it)return false;const t=shipOf(o);return sameG(s.track1,t.track1)||sameG(s.track2,t.track2)||sameG(s.track1,t.track2)||sameG(s.track2,t.track1)})}
+// Copia los datos del paquete de «it» a los demás artículos de la misma guía (fill: solo llena lo vacío)
+function syncGuia(it,fill){let n=0;const s=shipOf(it);
+  for(const o of guiaSibs(it)){const t={...shipOf(o)};let c=0;
+    for(const k of PKG){if(!s[k]||k==='track1'&&t[k])continue;if(fill?!t[k]:String(t[k]??'')!==String(s[k])){t[k]=s[k];c=1}}
+    if(c){o.ship=t;touch(o);n++}}
+  return n}
+function xMatchAll(r){
+  const gs=[r.track1,r.track2,r.track3].map(normG).filter(g=>g.length>=6);if(!gs.length)return [];
+  return S.items.filter(it=>{const s=shipOf(it);return [s.track1,s.track2,s.track3].some(m=>gs.some(g=>sameG(g,m)))});
+}
 function xMatch(r){
   const gs=[r.track1,r.track2,r.track3].map(normG).filter(g=>g.length>=6);if(!gs.length)return null;
   return S.items.find(it=>{const s=shipOf(it),mine=[s.track1,s.track2,s.track3,s.order,s.itemNo].map(normG).filter(g=>g.length>=6);
@@ -2036,8 +2052,8 @@ function xRender(){
     const keys=Object.keys(r.ch),g=[r.track1,r.track2].filter(Boolean).join(' · ');
     const head=r.it?`<b>📦 ${esc(r.it.name||'Artículo')}</b>`:`<b>❓ No está en tu inventario</b> <span class="note" style="margin:0">${esc(r.description||'')}</span>`;
     const body=r.it?(keys.length?keys.map(k=>`${esc(lab[k])}: <b>${esc(k==='hist'?`${r.ch[k].split('\n').length} movimientos`:SHIP_DATES.includes(k)?fdate(r.ch[k]):r.ch[k])}</b>`).join('<br>'):'Ya estaba al día.'):'Márcalo para crearlo como artículo nuevo con estos datos.';
-    return `<label class="chk" style="align-items:flex-start;border-top:1px solid var(--line);padding:10px 0"><input type="checkbox" data-xi="${i}" ${r.ok?'checked':''} ${r.it&&!keys.length?'disabled':''}><span>${head}<br><span class="note" style="margin:0">Guía: ${esc(g||'sin guía')}${r.status?` · ${esc(r.status)}`:''}</span><br><span style="font-size:14px">${body}</span></span></label>`}).join('');
-  $('#xSave').classList.toggle('hide',!xRows.some(r=>r.it?Object.keys(r.ch).length:true));
+    return `<label class="chk" style="align-items:flex-start;border-top:1px solid var(--line);padding:10px 0"><input type="checkbox" data-xi="${i}" ${r.ok?'checked':''} ${r.it&&!r.ok?'disabled':''}><span>${head}<br><span class="note" style="margin:0">Guía: ${esc(g||'sin guía')}${r.status?` · ${esc(r.status)}`:''}</span><br><span style="font-size:14px">${body}</span>${r.sibs&&r.sibs.length?`<br><span style="font-size:14px">📦 <b>En esta misma guía vienen ${r.sibs.length+1} artículos.</b> También actualizo: ${r.sibs.map(x=>esc(x[0].name||'Artículo')).join(', ')}</span>`:''}</span></label>`}).join('');
+  $('#xSave').classList.toggle('hide',!xRows.some(r=>r.it?r.ok:true));
 }
 async function xRead(){
   const msg=$('#xMsg'),text=$('#xText').value.trim();msg.classList.remove('err');
@@ -2056,7 +2072,7 @@ async function xRead(){
       const row={track1:cleanTrack(s(o.track1)),track2:s(o.track2),hawbGroup:s(o.hawbGroup).slice(0,40),coStatus:s(o.status).slice(0,40),content:s(o.content).slice(0,80),recvTime:s(o.recvTime).slice(0,20),consol:s(o.consol).slice(0,40),master:s(o.master).slice(0,40),billDate:d(o.billDate),releaseDate:d(o.releaseDate),carrier3:s(o.carrier3).slice(0,40),handDate:d(o.handDate),
         hist:Array.isArray(o.history)?o.history.slice(0,40).map(h=>[s(h&&h.date),s(h&&h.status),s(h&&h.note)].filter(Boolean).join(' · ')).filter(Boolean).join('\n').slice(0,3000):'',track3:s(o.track3),company:s(o.company),carrier1:s(o.carrier1),shop:s(o.shop),order:s(o.order),description:s(o.description),
         weight:num(o.weight),usd:num(o.usd),shipCop:toPesos(o.shipCop)?String(toPesos(o.shipCop)):'',buyDate:d(o.buyDate),recvDate:d(o.recvDate),shipDate:d(o.shipDate),arrDate:d(o.arrDate),delivDate:d(o.delivDate),status:s(o.status)};
-      row.product=s(o.product).slice(0,120);row.it=xMatch(row);row.ch=xChanges(row.it,row);if(row.it&&row.product){const nm=withLot(row.product,row.it.name,shipOf(row.it).title);if(nm.toLowerCase()!==(row.it.name||'').toLowerCase())row.ch.name=nm}row.ok=!!row.it&&Object.keys(row.ch).length>0;return row}).filter(r=>r.track1||r.track2||r.track3||r.order);
+      row.product=s(o.product).slice(0,120);row.it=xMatch(row);row.ch=xChanges(row.it,row);if(row.it&&row.product){const nm=withLot(row.product,row.it.name,shipOf(row.it).title);if(nm.toLowerCase()!==(row.it.name||'').toLowerCase())row.ch.name=nm}row.sibs=row.it?xMatchAll(row).filter(o=>o!==row.it).map(o=>{const c=xChanges(o,row);return[o,Object.fromEntries(Object.entries(c).filter(([k])=>PKG.includes(k)))]}):[];if(row.sibs.length)delete row.ch.name;row.ok=!!row.it&&(Object.keys(row.ch).length>0||row.sibs.some(x=>Object.keys(x[1]).length));return row}).filter(r=>r.track1||r.track2||r.track3||r.order);
     const m=xRows.filter(r=>r.it).length;
     msg.textContent=xRows.length?`Encontré ${xRows.length} ${xRows.length===1?'paquete':'paquetes'}: ${m} ${m===1?'coincide':'coinciden'} con tu inventario por la guía.${r&&r.warning?' '+s(r.warning):''}`:'No encontré guías en lo que enviaste.';
     xRender();
@@ -2075,15 +2091,15 @@ async function attachShots(files,items){
   return n;
 }
 function xSave(){
-  let up=0,nw=0;const done=[],fs=[...xFiles];
+  let up=0,nw=0,sib=0;const done=[],fs=[...xFiles];
   for(const r of xRows.filter(r=>r.ok)){
     const vals=Object.fromEntries(SHIP_F.map(([k])=>[k,r[k]]).filter(([k,v])=>v&&k!=='shipNote'));
-    if(r.it){const {name,...ch}=r.ch;if(name&&!r.it.nameByUser){if(!shipOf(r.it).title)ch.title=r.it.name;r.it.name=name}r.it.ship={...shipOf(r.it),...ch};touch(r.it);done.push(r.it);up++}
+    if(r.it){const {name,...ch}=r.ch;if(name&&!r.it.nameByUser){if(!shipOf(r.it).title)ch.title=r.it.name;r.it.name=name}r.it.ship={...shipOf(r.it),...ch};touch(r.it);done.push(r.it);up++;for(const [o,c] of r.sibs||[])if(Object.keys(c).length){o.ship={...shipOf(o),...c};touch(o);sib++}}
     else{const it=newItem();it.name=r.product||r.description||('Paquete '+(r.track1||r.track2));it.status='disponible';it.ship=vals;S.items.unshift(it);touch(it);done.push(it);nw++}
     if(r.company)S.set.shipCo=r.company;
   }
   xRows=[];xRender();$('#xText').value='';xFiles=[];xKit.lbl();$('#xD').close();renderAll();attachShots(fs,done);
-  toast([up&&`${up} ${up===1?'artículo actualizado':'artículos actualizados'}`,nw&&`${nw} ${nw===1?'artículo nuevo':'artículos nuevos'}`].filter(Boolean).join(' · ')||'Nada que guardar');
+  toast([up&&`${up} ${up===1?'artículo actualizado':'artículos actualizados'}`,sib&&`📦 ${sib} más de la misma guía`,nw&&`${nw} ${nw===1?'artículo nuevo':'artículos nuevos'}`].filter(Boolean).join(' · ')||'Nada que guardar');
 }
 $('#xBtn').onclick=()=>{xRows=[];xRender();$('#xMsg').textContent='';$('#xD').showModal()};
 $('#xGo').onclick=xRead;
@@ -2143,7 +2159,7 @@ function eRender(){
   const b=$('#eRes');if(!eRows.length){b.innerHTML='';$('#eSave').classList.add('hide');return}
   b.innerHTML=`<p class="note" style="margin:4px 0">Revisa. Lo marcado se guarda en tu inventario (lo nuevo entra como artículo nuevo; lo que ya tenías se actualiza).</p>`+eRows.map((r,i)=>{
     const det=[r.itemNo&&`Artículo ${r.itemNo}`,r.order&&`Pedido ${r.order}`,r.usd&&`US$ ${r.usd}`,r.buyDate&&`comprado ${fdate(r.buyDate)}`,r.track1&&`envío ${r.carrier1?r.carrier1+' ':''}${r.track1}`,r.usDeliv?`✅ entregado en el casillero ${fdate(r.usDeliv)}`:(r.eta&&`llega aprox. ${fdate(r.eta)}`)].filter(Boolean).join(' · ');
-    return `<label class="chk" style="align-items:flex-start;border-top:1px solid var(--line);padding:10px 0"><input type="checkbox" data-ei="${i}" ${r.ok?'checked':''}><span><b>${r.it?'🔄 Ya está: ':'🆕 '}${esc(r.name||'Artículo sin título')}</b>${r.product&&r.product!==r.title?`<br><span class="note" style="margin:0">En eBay: ${esc(r.title)}</span>`:''}${r.it&&r.ch.name?`<br><span style="font-size:14px">Nombre nuevo (de la foto): <b>${esc(r.ch.name)}</b></span>`:''}<br><span class="note" style="margin:0">${esc(det||'sin datos')}${r.status?` · ${esc(r.status)}`:''}</span>${r.it&&!Object.keys(r.ch).length?'<br><span class="note" style="margin:0">Ya estaba al día.</span>':''}</span></label>`}).join('');
+    return `<label class="chk" style="align-items:flex-start;border-top:1px solid var(--line);padding:10px 0"><input type="checkbox" data-ei="${i}" ${r.ok?'checked':''}><span><b>${r.it?'🔄 Ya está: ':'🆕 '}${esc(r.name||'Artículo sin título')}</b>${r.product&&r.product!==r.title?`<br><span class="note" style="margin:0">En eBay: ${esc(r.title)}</span>`:''}${r.it&&r.ch.name?`<br><span style="font-size:14px">Nombre nuevo (de la foto): <b>${esc(r.ch.name)}</b></span>`:''}<br><span class="note" style="margin:0">${esc(det||'sin datos')}${r.status?` · ${esc(r.status)}`:''}</span>${r.it&&!Object.keys(r.ch).length?'<br><span class="note" style="margin:0">Ya estaba al día.</span>':''}${r.sib?`<br><span style="font-size:14px">📦 <b>Viene en la misma guía que «${esc(r.sib.name||'otro artículo')}».</b> Le copio los datos del casillero y del envío.</span>`:''}</span></label>`}).join('');
   $('#eSave').classList.remove('hide');
 }
 async function eRead(){
@@ -2171,7 +2187,7 @@ async function eRead(){
       row.ch={};for(const [k,v]of Object.entries(vals)){if(!v)continue;const cur0=row.it?shipOf(row.it)[k]:'';if(row.it&&cur0&&(k==='company'||(/^track/.test(k)&&normG(cur0)===normG(v))))continue;if(String(cur0??'')!==String(v))row.ch[k]=v}
       if(row.eta&&!row.usDeliv&&(!row.it||!shipOf(row.it).usDeliv))row.ch.eta=row.eta;
       if(row.it&&row.product&&row.product!==row.title&&row.name.toLowerCase()!==(row.it.name||'').toLowerCase())row.ch.name=row.name;
-      row.ok=!row.it||Object.keys(row.ch).length>0;return row}).filter(r=>r.title||r.itemNo||r.order);
+      row.sib=!row.it&&row.track1?S.items.find(o=>sameG(shipOf(o).track1,row.track1)||sameG(shipOf(o).track2,row.track1)):null;row.ok=!row.it||Object.keys(row.ch).length>0;return row}).filter(r=>r.title||r.itemNo||r.order);
     const n=eRows.filter(r=>!r.it).length;
     msg.textContent=eRows.length?`Encontré ${eRows.length} ${eRows.length===1?'artículo':'artículos'}: ${n} ${n===1?'nuevo':'nuevos'} y ${eRows.length-n} que ya tenías.${r&&r.warning?' '+s(r.warning):''}`:'No encontré compras en lo que enviaste.';
     eRender();
@@ -2186,6 +2202,7 @@ function eSave(){
     if(r.it){const {name,...ch}=r.ch;if(name&&!r.it.nameByUser)r.it.name=name;r.it.ship={...shipOf(r.it),...ch};if(r.ch.usDeliv)delete r.it.ship.eta;toCop(r.it);touch(r.it);done.push(r.it);up++}
     else{const it=newItem();it.name=r.name||('Artículo eBay '+r.itemNo);it.brand=r.brand;it.sizes=r.size;it.code=r.itemNo;{const cd=['Nuevo · Original','Nuevo con caja','Nuevo sin caja','Usado como nuevo','Usado'].find(c=>c.toLowerCase()===(r.condition||'').toLowerCase());if(cd)it.cond=cd}it.status='disponible';it.ship={...r.ch};toCop(it);S.items.unshift(it);touch(it);done.push(it);nw++}
   }
+  for(const it of done){const sb=guiaSibs(it);if(!sb.length)continue;for(const o of sb)syncGuia(o,true);syncGuia(it,true)}
   if(!S.set.shipCo){S.set.shipCo='Feniscargo';persist('settings')}
   eRows=[];eRender();$('#eText').value='';eFiles=[];eKit.lbl();$('#eD').close();renderAll();attachShots(fs,done);
   toast([nw&&`${nw} ${nw===1?'compra nueva':'compras nuevas'}`,up&&`${up} ${up===1?'actualizada':'actualizadas'}`].filter(Boolean).join(' · ')||'Nada que guardar');
