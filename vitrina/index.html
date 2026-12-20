@@ -842,7 +842,7 @@ function renderAll(){
 function renderHead(){
   const it=cur();
   $('#hName').textContent=it.name||'Artículo sin nombre';
-  $('#hMeta').textContent=[it.brand,it.gender,it.color,it.sizes&&('Tallas '+it.sizes)].filter(Boolean).join(' · ')||'Completa los datos o usa la IA';
+  $('#hMeta').textContent=genName(it)&&it.photos.length?'📷 La foto ya está guardada en la Vitrina. Toca «Analizar con IA» y leo el nombre del producto desde la foto.':[it.brand,it.gender,it.color,it.sizes&&('Tallas '+it.sizes)].filter(Boolean).join(' · ')||'Completa los datos o usa la IA';
   $('#hPrice').textContent=cop(it.price)||(shipOf(it).usd?`Ponle precio · te costó US$ ${shipOf(it).usd}`:'Ponle precio');
   $('#dCount').textContent=`(${(it.desc||'').length}/150 recomendado)`;
 }
@@ -855,7 +855,7 @@ function emptyGal(it){
 }
 function renderGal(){
   const it=cur();
-  $('#gal').innerHTML=it.photos.map((p,n)=>`<figure><img src="${esc(photoUrl(p))}" alt="Foto ${n+1}" data-i="${n}"><button class="x" data-rm="${n}" aria-label="Quitar foto ${n+1}">✕</button><span class="res" id="res${n}"></span><button class="sv" data-svp="${n}">Guardar foto</button></figure>`).join('')||emptyGal(it);
+  $('#gal').innerHTML=it.photos.map((p,n)=>`<figure><img src="${esc(photoUrl(p))}" alt="Foto ${n+1}" data-i="${n}"><button class="x" data-rm="${n}" aria-label="Quitar foto ${n+1}">✕</button><span class="res" id="res${n}"></span><button class="sv" data-svp="${n}">⬇ Descargar</button></figure>`).join('')||emptyGal(it);
   $('#thumbs').innerHTML=it.photos.map((p,n)=>`<button data-go="${n}" aria-label="Ver foto ${n+1}"><img src="${esc(photoUrl(p))}" alt=""></button>`).join('')+'<label class="add thumbs-add" for="file2" style="width:56px;height:56px;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;font-size:26px;cursor:pointer" aria-label="Agregar foto">+</label><span class="note" style="align-self:center">o pega una imagen copiada (Ctrl+V)</span>';
   $$('#gal img[data-i]').forEach(im=>{const show=()=>{const n=+im.dataset.i,p=it.photos[n];if(!p)return;const w=p.w||im.naturalWidth,h=p.h||im.naturalHeight;const q=Math.max(w,h)>=3000?'4K':Math.max(w,h)>=1800?'HD':Math.max(w,h)>=1000?'Buena':'Baja';const el=$('#res'+n);if(el){el.textContent=`${w}×${h} · ${q}`;el.dataset.q=q}};if(im.complete&&im.naturalWidth)show();else{im.onload=show;im.onerror=()=>{const el=$('#res'+im.dataset.i);if(el){el.textContent='No se puede mostrar esta foto: quítala con ✕ y súbela de nuevo';el.dataset.q='Baja'}}}});
 }
@@ -1155,7 +1155,7 @@ function prompt(it,withImg){
   return `Eres experto en moda, calzado y productos importados de EE. UU., y en ventas por WhatsApp, Instagram y Facebook en Colombia.
 ${withImg?"Mira las fotos del artículo":"No hay fotos: identifica el artículo a partir del nombre, la referencia o el código que escribió el vendedor"} que vende la tienda "${S.set.store}" (importa productos originales de EE. UU. y vende en Colombia, precios en pesos colombianos).
 Identifica el artículo lo más exacto posible (marca, línea, modelo, colorway) y prepara el material de venta. Escribe en español de Colombia, cercano y vendedor, sin exagerar ni inventar.
-Datos que ya escribió el vendedor (respétalos si existen): nombre="${it.name}", marca="${it.brand}", referencia="${it.model}", código="${it.code||""}", tallas="${it.sizes}", para="${it.gender}", precio=${it.price||'sin definir'} COP.
+Datos que ya escribió el vendedor (respétalos si existen): nombre="${genName(it)?'':it.name}", marca="${it.brand}", referencia="${it.model}", código="${it.code&&it.code!==shipOf(it).itemNo?it.code:""}", tallas="${it.sizes}", para="${it.gender}", precio=${it.price||'sin definir'} COP.
 Estilo de los detalles, tomado de una publicación real de la tienda:
 "• Estilo Clásico y Versátil: Silueta retro de perfil bajo con puntera en T y las icónicas 3 rayas dentadas, ideal para elevar cualquier outfit casual o urbano.
 • Suela de Goma Translúcida: Suela tipo gum semitransparente que envuelve ligeramente…"
@@ -1187,7 +1187,7 @@ async function analyze(){
     const t=S.items.find(x=>x.id===id);if(!t||!r||typeof r!=='object')throw{code:'invalid_json'};
     const A=k=>Array.isArray(r[k])?r[k]:[],s=v=>typeof v==='string'?v:'';
     t.ai={hook:s(r.hook),igCaption:s(r.igCaption),fbText:s(r.fbText),hashtags:A('hashtags').map(String).map(h=>h.startsWith('#')?h:'#'+h),tips:A('tips').map(String),angles:A('angles').map(String),reel:A('reel').map(x=>({s:s(x&&x.s),d:s(x&&x.d)})),times:s(r.times),audience:s(r.audience),videoIdeas:A('videoIdeas').map(String),searchQuery:s(r.searchQuery),facts:A('facts').map(x=>({k:s(x&&x.k),v:s(x&&x.v)})),usdRef:s(r.usdRef),tagPrice:s(r.tagPrice),identNote:s(r.identNote),confidence:s(r.confidence)};
-    if(!t.name)t.name=s(r.name);if(!t.brand)t.brand=s(r.brand);if(!t.model)t.model=s(r.model);if(!t.code)t.code=s(r.code);if(!t.gender&&['Dama','Caballero','Unisex','Niño','Niña'].includes(r.gender))t.gender=r.gender;if(!t.color)t.color=s(r.color);if(!t.sizes)t.sizes=s(r.sizes);
+    if((!t.name||genName(t))&&s(r.name).trim()){if(t.name&&!shipOf(t).title)t.ship={...shipOf(t),title:t.name};t.name=s(r.name).trim()}if(!t.brand)t.brand=s(r.brand);if(!t.model)t.model=s(r.model);if(!t.code)t.code=s(r.code);if(!t.gender&&['Dama','Caballero','Unisex','Niño','Niña'].includes(r.gender))t.gender=r.gender;if(!t.color)t.color=s(r.color);if(!t.sizes)t.sizes=s(r.sizes);
     if(!t.desc)t.desc=s(r.shortDesc);
     if(!t.details.trim())t.details=A('features').map(f=>`${s(f&&f.t)}: ${s(f&&f.d)}`).join('\n');
     t.post={};touch(t);
@@ -1911,7 +1911,7 @@ function openPics(ref){
 }
 function renderPics(){
   const ps=picRec.r.pics||[];
-  $('#picL').innerHTML=ps.map((p,i)=>`<figure style="margin:0"><img src="${esc(photoUrl(p))}" alt="Foto ${i+1} del comprobante" style="width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#fff"><div class="row" style="margin-top:6px"><button class="sm" type="button" data-pdl="${i}">Guardar foto</button><button class="sm" type="button" data-prm="${i}">Quitar</button></div></figure>`).join('')||'<p class="note">Todavía no tiene fotos. Agrega el recibo, la factura o el pantallazo del pago.</p>';
+  $('#picL').innerHTML=ps.map((p,i)=>`<figure style="margin:0"><img src="${esc(photoUrl(p))}" alt="Foto ${i+1} del comprobante" style="width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#fff"><div class="row" style="margin-top:6px"><button class="sm" type="button" data-pdl="${i}">⬇ Descargar</button><button class="sm" type="button" data-prm="${i}">Quitar</button></div></figure>`).join('')||'<p class="note">Todavía no tiene fotos. Agrega el recibo, la factura o el pantallazo del pago.</p>';
 }
 const picKey=()=>(picRec.kind==='s'?'sa-':'ga-')+picRec.r.id;
 $('#picIn').onchange=async e=>{const fs=[...e.target.files].slice(0,4);e.target.value='';if(!picRec||!fs.length)return;toast('Guardando foto…');
@@ -1936,6 +1936,8 @@ function trackUrl(c,t){const g=normG(t);if(!g)return'';
   if(c==='FedEx')return'https://www.fedex.com/fedextrack/?trknbr='+g;
   if(c==='DHL')return'https://www.dhl.com/us-en/home/tracking/tracking-express.html?tracking-id='+g;return''}
 const shipOf=it=>it.ship||{};
+// Nombre provisional (título de eBay, lote «#066 - …», «Paquete …»): la IA lo cambia por el nombre real que ve en la foto
+function genName(it){const n=(it.name||'').trim(),t=(shipOf(it).title||'').trim();return!n||(!!t&&n===t)||/^#\d+\s*-/.test(n)||/^(Paquete|Artículo eBay) /.test(n)}
 function shipStage(it){const s=shipOf(it);
   if(s.delivDate)return'Entregado';if(s.arrDate)return'En Colombia';if(s.shipDate)return'Despachado';if(s.recvDate)return'En la empresa de envíos';if(s.usDeliv)return'Entregado al casillero · sin confirmar';
   if(s.track1||s.buyDate||s.order||s.track2||s.itemNo)return'Comprado · va para la empresa de envíos';return''}
