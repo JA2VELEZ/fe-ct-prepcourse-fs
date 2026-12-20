@@ -356,16 +356,29 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
             <label class="f">Tienda donde lo compré<input type="text" list="shShops" placeholder="Amazon, Nike, Rothco…" data-sh="shop"></label>
             <label class="f">N.º de pedido<input type="text" data-sh="order"></label>
             <label class="f">N.º de artículo <em>(eBay)</em><input type="text" inputmode="numeric" data-sh="itemNo"></label>
-            <label class="f">Vendedor<input type="text" data-sh="seller"></label>
+            <label class="f">Vendedor <em>(usuario)</em><input type="text" data-sh="seller"></label>
+            <label class="f">Empresa vendedora<input type="text" data-sh="sellerName"></label>
+            <label class="f">Ciudad del vendedor<input type="text" data-sh="sellerLoc"></label>
             <label class="f">Fecha de compra<input type="date" data-sh="buyDate"></label>
-            <label class="f">Valor de compra (USD)<input type="number" inputmode="decimal" step="0.01" min="0" data-sh="usd"></label>
+            <label class="f">Hora de compra<input type="text" placeholder="12:55 p. m." data-sh="buyTime"></label>
+            <label class="f">Precio unitario (USD)<input type="number" inputmode="decimal" step="0.01" min="0" data-sh="itemUsd"></label>
+            <label class="f">Cantidad<input type="number" inputmode="numeric" min="1" data-sh="qty"></label>
+            <label class="f">Impuesto (USD)<input type="number" inputmode="decimal" step="0.01" min="0" data-sh="taxUsd"></label>
+            <label class="f">Envío en EE. UU. (USD)<input type="number" inputmode="decimal" step="0.01" min="0" data-sh="shipUsd"></label>
+            <label class="f">Total pagado (USD)<input type="number" inputmode="decimal" step="0.01" min="0" data-sh="usd"></label>
+            <label class="f">Medio de pago<input type="text" placeholder="PayPal" data-sh="payMethod"></label>
+            <label class="f">Fecha de pago<input type="date" data-sh="paidDate"></label>
+            <label class="f">Devoluciones<input type="text" placeholder="No se admiten devoluciones" data-sh="returns"></label>
             <label class="f">Valor del envío (COP)<input type="number" inputmode="numeric" min="0" data-sh="shipCop"></label>
             <label class="f">Transportadora en EE. UU.<select data-sh="carrier1"><option></option><option>USPS</option><option>UPS</option><option>FedEx</option><option>Amazon</option><option>DHL</option><option>OnTrac</option><option>Otra</option></select></label>
             <label class="f">Guía inicial <em>(la que da la tienda)</em><input type="text" autocomplete="off" data-sh="track1"></label>
+            <label class="f">Seguimiento disponible<input type="date" data-sh="trackDate"></label>
             <label class="f">Llegada estimada al casillero<input type="date" data-sh="eta"></label>
             <label class="f">Entregado al casillero <em>(según la tienda)</em><input type="date" data-sh="usDeliv"></label>
             <h4 class="full shiph">Empresa de envíos</h4>
             <label class="f">Empresa de envíos<input type="text" list="shCos" placeholder="Feniscargo" data-sh="company"></label>
+            <label class="f">Código de casillero<input type="text" placeholder="COJOH9943" data-sh="lockerCode"></label>
+            <label class="f">Dirección del casillero<input type="text" placeholder="7705 NW 46th St, Doral, FL" data-sh="shipTo"></label>
             <label class="f">Guía de la empresa de envíos<input type="text" autocomplete="off" data-sh="track2"></label>
             <label class="f">Recibido por la empresa de envíos<input type="date" data-sh="recvDate"></label>
             <label class="f">Peso (lb)<input type="number" inputmode="decimal" step="0.1" min="0" data-sh="weight"></label>
@@ -1779,9 +1792,9 @@ function buildWorkbook(){
      rows:S.clients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{const s=clStats(c.id);return[c.name,c.phone,c.city,s.ss.length,M$(s.total),M$(s.paid),M$(s.owe),c.note]})},
     {name:'Inventario y precios',head:['Artículo','Marca','Modelo','Código','Precio','Precio antes','Costo','Ganancia por unidad','Margen','Unidades','Estado','Precio común en Colombia','Precio sugerido IA','Precios buscados el'],widths:[34,14,22,16,13,13,13,15,9,9,11,18,16,16],
      rows:S.items.map(i=>{const p=toPesos(i.price),c=toPesos(i.cost),m=i.market||{};return[i.name,i.brand,i.model,i.code,p?M$(p):'',toPesos(i.oldPrice)?M$(i.oldPrice):'',c?M$(c):'',p&&c?M$(p-c):'',p&&c?{v:(p-c)/p,t:'%'}:'',i.stock===''||i.stock==null?'':+i.stock,i.status,m.typical?M$(m.typical):'',m.suggested?M$(m.suggested):'',m.at?D(new Date(m.at-5*36e5).toISOString().slice(0,10)):'']})},
-    {name:'Compras y envíos',head:['Artículo','Código','Estado del envío','⚠ Alerta','Tienda','N.º de pedido','N.º de artículo','Vendedor','Fecha de compra','Valor compra (USD)','Lo que me costó (COP)','Valor del envío (COP)','Transportadora EE. UU.','Guía inicial','Llegada estimada','Entregado al casillero (tienda)','Empresa de envíos','Guía empresa de envíos','Peso (lb)','Recibido por empresa de envíos','Despachado a Colombia','Llegó a Colombia','Guía nacional','Entregado','Días en llegar','Estado de venta','Nota del envío'],widths:[34,16,22,40,16,18,15,18,13,13,15,15,14,24,13,16,20,24,9,16,14,14,20,13,10,12,28],
+    {name:'Compras y envíos',head:['Artículo','Código','Condición','Estado del envío','⚠ Alerta','Tienda','N.º de pedido','N.º de artículo','Vendedor','Empresa vendedora','Ciudad del vendedor','Fecha de compra','Hora','Precio unitario (USD)','Cantidad','Impuesto (USD)','Envío EE. UU. (USD)','Total pagado (USD)','Medio de pago','Fecha de pago','Devoluciones','Lo que me costó (COP)','Valor del envío (COP)','Transportadora EE. UU.','Guía inicial','Seguimiento disponible','Llegada estimada','Entregado al casillero (tienda)','Empresa de envíos','Código de casillero','Dirección del casillero','Guía empresa de envíos','Peso (lb)','Recibido por empresa de envíos','Despachado a Colombia','Llegó a Colombia','Guía nacional','Entregado','Días en llegar','Estado de venta','Nota del envío'],widths:[34,16,16,22,40,10,18,16,18,22,20,13,10,13,9,12,13,13,14,13,24,15,15,14,26,14,13,16,16,14,28,22,9,16,14,14,20,13,10,12,28],
      rows:S.items.filter(i=>shipStage(i)).sort((a,b)=>(shipOf(a).buyDate||'').localeCompare(shipOf(b).buyDate||'')).map(i=>{const s=shipOf(i),n=v=>v===''||v==null||!isFinite(+v)?'':+v;
-       return[i.name,i.code,shipStage(i),(shipAlert(i)||{}).t||'',s.shop,s.order,s.itemNo,s.seller,D(s.buyDate),s.usd?{v:+s.usd,t:'usd'}:'',toPesos(i.cost)?M$(i.cost):'',toPesos(s.shipCop)?M$(s.shipCop):'',s.carrier1,s.track1,D(s.eta),D(s.usDeliv),s.company,s.track2,n(s.weight),D(s.recvDate),D(s.shipDate),D(s.arrDate),s.track3,D(s.delivDate),daysBetween(s.buyDate,s.delivDate),i.status,s.shipNote]})}
+       const U=v=>+v>0?{v:+v,t:'usd'}:'';return[i.name,i.code,i.cond,shipStage(i),(shipAlert(i)||{}).t||'',s.shop,s.order,s.itemNo,s.seller,s.sellerName,s.sellerLoc,D(s.buyDate),s.buyTime,U(s.itemUsd),n(s.qty),U(s.taxUsd),U(s.shipUsd),U(s.usd),s.payMethod,D(s.paidDate),s.returns,toPesos(i.cost)?M$(i.cost):'',toPesos(s.shipCop)?M$(s.shipCop):'',s.carrier1,s.track1,D(s.trackDate),D(s.eta),D(s.usDeliv),s.company,s.lockerCode,s.shipTo,s.track2,n(s.weight),D(s.recvDate),D(s.shipDate),D(s.arrDate),s.track3,D(s.delivDate),daysBetween(s.buyDate,s.delivDate),i.status,s.shipNote]})}
   ];
   return XL.book(sheets);
 }
@@ -1901,7 +1914,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pic]');if(
 
 /* ---------- compra y envío de cada artículo (tienda → casillero → Colombia → entregado) ---------- */
 const SHIP_F=[['shop','Tienda donde lo compré'],['order','N.º de pedido'],['itemNo','N.º de artículo (eBay)'],['seller','Vendedor'],['buyDate','Fecha de compra'],['usd','Valor de compra (USD)'],['shipCop','Valor del envío (COP)'],['carrier1','Transportadora en EE. UU.'],['track1','Guía inicial (de la tienda)'],['eta','Llegada estimada al casillero'],['usDeliv','Entregado al casillero (según la tienda)'],['company','Empresa de envíos'],['track2','Guía de la empresa de envíos'],['weight','Peso (lb)'],['recvDate','Recibido por la empresa de envíos'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['track3','Guía nacional (Colombia)'],['delivDate','Entregado (me llegó)'],['shipNote','Nota del envío']];
-const SHIP_DATES=['buyDate','eta','usDeliv','recvDate','shipDate','arrDate','delivDate'];
+SHIP_F.push(['sellerName','Empresa vendedora'],['sellerLoc','Ciudad del vendedor'],['buyTime','Hora de compra'],['itemUsd','Precio unitario (USD)'],['qty','Cantidad'],['taxUsd','Impuesto (USD)'],['shipUsd','Envío en EE. UU. (USD)'],['payMethod','Medio de pago'],['paidDate','Fecha de pago'],['returns','Devoluciones'],['trackDate','Seguimiento disponible'],['lockerCode','Código de casillero'],['shipTo','Dirección del casillero']);
+const SHIP_DATES=['buyDate','paidDate','trackDate','eta','usDeliv','recvDate','shipDate','arrDate','delivDate'];
+// Enlace para rastrear la guía inicial en la página de la transportadora
+function trackUrl(c,t){const g=normG(t);if(!g)return'';
+  if(c==='USPS'||/^9[2-5]\d{18,24}$/.test(g))return'https://tools.usps.com/go/TrackConfirmAction?tLabels='+g;
+  if(c==='UPS'||/^1Z/.test(g))return'https://www.ups.com/track?tracknum='+g;
+  if(c==='FedEx')return'https://www.fedex.com/fedextrack/?trknbr='+g;
+  if(c==='DHL')return'https://www.dhl.com/us-en/home/tracking/tracking-express.html?tracking-id='+g;return''}
 const shipOf=it=>it.ship||{};
 function shipStage(it){const s=shipOf(it);
   if(s.delivDate)return'Entregado';if(s.arrDate)return'En Colombia';if(s.shipDate)return'Despachado';if(s.recvDate)return'En la empresa de envíos';if(s.usDeliv)return'Entregado al casillero · sin confirmar';
@@ -1914,6 +1934,7 @@ function renderShip(){
   $$('[data-sh]').forEach(el=>{el.value=s[el.dataset.sh]??''});
   const g=shipStage(it),steps=['buyDate','usDeliv','recvDate','shipDate','arrDate','delivDate'],lab=['Comprado','Entregado al casillero (tienda)','Recibido en el casillero','Despachado','En Colombia','Entregado'];
   $('#shipStage').innerHTML=g?`<div class="shipbar">${steps.map((k,i)=>`<span class="${s[k]?'on':''}"><b>${lab[i]}</b>${s[k]?esc(fdate(s[k])):'—'}</span>`).join('')}</div>`+(s.buyDate&&s.delivDate?`<p class="note" style="margin:6px 0 0">Tardó ${daysBetween(s.buyDate,s.delivDate)} días desde la compra hasta que te llegó.</p>`:''):'<p class="note" style="margin:0">Llena lo que tengas: la guía inicial cuando compres, y las fechas a medida que avanza. También puedes cruzar el reporte de tu empresa de envíos y se llenan solas.</p>';
+  {const L=[trackUrl(s.carrier1,s.track1)&&`<a href="${esc(trackUrl(s.carrier1,s.track1))}" target="_blank" rel="noopener">🔗 Rastrear guía inicial</a>`,/^\d{9,15}$/.test(s.itemNo||'')&&`<a href="https://www.ebay.com/itm/${esc(s.itemNo)}" target="_blank" rel="noopener">🛒 Ver artículo en eBay</a>`].filter(Boolean);if(L.length)$('#shipStage').innerHTML+=`<p class="note" style="margin:8px 0 0;display:flex;gap:14px;flex-wrap:wrap">${L.join('')}</p>`}
   {const a=shipAlert(it);if(a)$('#shipStage').innerHTML+=`<p class="${a.lvl>=2?'debe':''}" style="margin:8px 0 0;font-weight:600">${a.lvl>=3?'🚨':'⚠️'} ${esc(a.t)}</p>`}
   $('#shipSum').textContent=g?`· ${g}`:'';
   $('#shCos').innerHTML=[...new Set([S.set.shipCo,...S.items.map(i=>shipOf(i).company)].filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
@@ -2031,8 +2052,8 @@ function ePrompt(text,nImg){
 ${nImg?`Mira ${nImg>1?'las fotos':'la foto'}: son pantallazos de eBay (historial de compras, detalle del pedido, correo de confirmación o de envío).`:''}
 ${text?`Texto copiado de eBay:\n"""${text.slice(0,14000)}"""`:''}
 Saca CADA artículo comprado. Responde SOLO con un objeto JSON:
-{"rows":[{"title":"título del artículo tal como aparece","brand":"marca si se ve","itemNo":"número de artículo de eBay (item number, normalmente 12 dígitos)","order":"número de pedido (order number, ej. 12-34567-89012)","seller":"vendedor","qty":1,"price":0,"shipping":0,"tax":0,"total":0,"buyDate":"fecha de compra","usDeliv":"fecha en que se ENTREGÓ en la dirección del casillero (solo si dice Delivered/Entregado)","eta":"fecha estimada de entrega si aún no se entrega","carrier1":"USPS|UPS|FedEx|DHL|OnTrac|otra","track1":"número de envío / tracking","status":"estado tal como aparece (Paid, Shipped, Delivered…)","size":"talla o variante"}],"warning":"frase corta si algo no se leía bien"}
-Valores en dólares (USD) con decimales. Fechas en formato AAAA-MM-DD (si no dice el año, usa el más reciente posible sin pasar de hoy). No inventes: lo que no aparezca va vacío o en 0.`;
+{"rows":[{"title":"título del artículo tal como aparece","brand":"marca si se ve","itemNo":"número de artículo de eBay (item number, normalmente 12 dígitos)","order":"número de pedido (order number, ej. 12-34567-89012)","seller":"usuario del vendedor en eBay","sellerName":"nombre de la empresa del vendedor (Información del vendedor)","sellerLoc":"ciudad y estado del vendedor","qty":1,"price":0,"shipping":0,"tax":0,"total":0,"buyDate":"fecha de compra (Tiempo colocado)","buyTime":"hora de compra, ej. 12:55 p. m.","paidDate":"fecha de pago","payMethod":"PayPal, tarjeta… (SIN correos ni números de tarjeta)","trackDate":"fecha en que quedó disponible el seguimiento","usDeliv":"fecha en que se ENTREGÓ en la dirección del casillero (solo si dice Delivered/Entregado)","eta":"fecha estimada de entrega si aún no se entrega","carrier1":"USPS|UPS|FedEx|DHL|OnTrac|otra","track1":"número de envío / tracking","status":"estado tal como aparece (Paid, Shipped, Delivered…)","size":"talla o variante","condition":"estado del artículo (ej. Nuevo con caja)","returns":"política de devoluciones si aparece","lockerCode":"código de cliente del casillero que va junto al nombre en la Dirección de envío (ej. COJOH9943)","shipTo":"dirección de envío SIN el nombre de la persona: calle, ciudad, estado"}],"warning":"frase corta si algo no se leía bien"}
+"price" es el precio unitario, "shipping" el envío, "tax" el impuesto y "total" el total del pedido; si el pedido tiene varios artículos, reparte el envío y el impuesto solo si el texto lo dice por artículo. Transportadora: número de 20 a 22 dígitos que empieza por 92, 93, 94 o 95 es USPS; si empieza por 1Z es UPS. Valores en dólares (USD) con decimales ("20,06 $" = 20.06). Fechas en formato AAAA-MM-DD (si no dice el año, usa el más reciente posible sin pasar de hoy). No inventes: lo que no aparezca va vacío o en 0.`;
 }
 function eMatch(r){
   const keys=[r.itemNo&&r.order?normG(r.order)+'#'+normG(r.itemNo):'',normG(r.track1)].filter(k=>k.length>=6);
@@ -2063,9 +2084,12 @@ async function eRead(){
     eRows=(r&&Array.isArray(r.rows)?r.rows:[]).slice(0,60).map(o=>{o=o||{};
       const price=usd(o.price),ship=usd(o.shipping),tax=usd(o.tax),total=usd(o.total)||Math.round((price*(+o.qty||1)+ship+tax)*100)/100;
       const row={title:s(o.title),brand:s(o.brand).slice(0,40),itemNo:s(o.itemNo).replace(/\D/g,'').slice(0,15),order:s(o.order).slice(0,40),seller:s(o.seller).slice(0,60),size:s(o.size).slice(0,40),
-        usd:total?String(total):'',buyDate:d(o.buyDate),usDeliv:d(o.usDeliv),eta:d(o.eta),carrier1:['USPS','UPS','FedEx','Amazon','DHL','OnTrac'].find(c=>c.toLowerCase()===s(o.carrier1).toLowerCase())||(s(o.carrier1)?'Otra':''),track1:s(o.track1).slice(0,40),status:s(o.status).slice(0,40)};
+        usd:total?String(total):'',buyDate:d(o.buyDate),usDeliv:d(o.usDeliv),eta:d(o.eta),carrier1:['USPS','UPS','FedEx','Amazon','DHL','OnTrac'].find(c=>c.toLowerCase()===s(o.carrier1).toLowerCase())||(s(o.carrier1)?'Otra':''),track1:s(o.track1).slice(0,40),status:s(o.status).slice(0,40),
+        sellerName:s(o.sellerName).slice(0,60),sellerLoc:s(o.sellerLoc).slice(0,60),buyTime:s(o.buyTime).slice(0,20),itemUsd:price?String(price):'',qty:+o.qty>0?String(Math.round(+o.qty)):'',taxUsd:tax?String(tax):'',shipUsd:ship?String(ship):'',
+        payMethod:s(o.payMethod).replace(/\S+@\S+/g,'').replace(/correo[^,;]*/i,'').trim().slice(0,30),paidDate:d(o.paidDate),trackDate:d(o.trackDate),returns:s(o.returns).slice(0,80),condition:s(o.condition).slice(0,40),lockerCode:s(o.lockerCode).replace(/[^A-Za-z0-9-]/g,'').slice(0,20),shipTo:s(o.shipTo).slice(0,120)};
+      if(!row.carrier1&&/^9[2-5]\d{18,24}$/.test(normG(row.track1)))row.carrier1='USPS';else if(!row.carrier1&&/^1Z/.test(normG(row.track1)))row.carrier1='UPS';
       row.it=eMatch(row);
-      const vals={shop:'eBay',itemNo:row.itemNo,order:row.order,seller:row.seller,usd:row.usd,buyDate:row.buyDate,usDeliv:row.usDeliv,carrier1:row.carrier1,track1:row.track1,company:S.set.shipCo||'Feniscargo'};
+      const vals={shop:'eBay',itemNo:row.itemNo,order:row.order,seller:row.seller,sellerName:row.sellerName,sellerLoc:row.sellerLoc,usd:row.usd,itemUsd:row.itemUsd,qty:row.qty,taxUsd:row.taxUsd,shipUsd:row.shipUsd,payMethod:row.payMethod,paidDate:row.paidDate,returns:row.returns,buyDate:row.buyDate,buyTime:row.buyTime,trackDate:row.trackDate,usDeliv:row.usDeliv,carrier1:row.carrier1,track1:row.track1,company:S.set.shipCo||'Feniscargo',lockerCode:row.lockerCode,shipTo:row.shipTo};
       row.ch={};for(const [k,v]of Object.entries(vals)){if(!v)continue;const cur0=row.it?shipOf(row.it)[k]:'';if(row.it&&cur0&&(k==='company'||(/^track/.test(k)&&normG(cur0)===normG(v))))continue;if(String(cur0??'')!==String(v))row.ch[k]=v}
       if(row.eta&&!row.usDeliv&&(!row.it||!shipOf(row.it).usDeliv))row.ch.eta=row.eta;
       row.ok=!row.it||Object.keys(row.ch).length>0;return row}).filter(r=>r.title||r.itemNo||r.order);
@@ -2081,7 +2105,7 @@ function eSave(){
   const toCop=it=>{const u=+shipOf(it).usd;if(trm&&u>0&&!toPesos(it.cost))it.cost=String(Math.round(u*trm))};
   for(const r of eRows.filter(r=>r.ok||(r.it&&trm&&!toPesos(r.it.cost)&&shipOf(r.it).usd))){
     if(r.it){r.it.ship={...shipOf(r.it),...r.ch};if(r.ch.usDeliv)delete r.it.ship.eta;toCop(r.it);touch(r.it);up++}
-    else{const it=newItem();it.name=r.title||('Artículo eBay '+r.itemNo);it.brand=r.brand;it.sizes=r.size;it.code=r.itemNo;it.status='disponible';it.ship={...r.ch};toCop(it);S.items.unshift(it);touch(it);nw++}
+    else{const it=newItem();it.name=r.title||('Artículo eBay '+r.itemNo);it.brand=r.brand;it.sizes=r.size;it.code=r.itemNo;{const cd=['Nuevo · Original','Nuevo con caja','Nuevo sin caja','Usado como nuevo','Usado'].find(c=>c.toLowerCase()===(r.condition||'').toLowerCase());if(cd)it.cond=cd}it.status='disponible';it.ship={...r.ch};toCop(it);S.items.unshift(it);touch(it);nw++}
   }
   if(!S.set.shipCo){S.set.shipCo='Feniscargo';persist('settings')}
   eRows=[];eRender();$('#eText').value='';eFiles=[];eKit.lbl();$('#eD').close();renderAll();
