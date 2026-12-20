@@ -757,7 +757,7 @@ function persist(key,now){
   const id=key;clearTimeout(timers[id]);
   timers[id]=setTimeout(()=>{
     if(C.mode==='local'){status(lsPut()?'Guardado en este navegador':'No se pudo guardar: poco espacio');return}
-    const it=docBody(key);
+    const it=docBody(key);if(it)it._w=Date.now();else(C.gone||(C.gone=new Set)).add(key);
     status('Guardando…');
     chains[id]=(chains[id]||Promise.resolve()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
       .then(()=>status('Guardado'),e=>status(e&&e.code==='quota_exceeded'?'Sin espacio para guardar':'Error al guardar, se reintenta al editar'));
@@ -781,6 +781,26 @@ async function load(){
   S.items.forEach(it=>{const n=withLot(it.name,(it.ship||{}).title);if(it.name&&n!==it.name.trim()){it.name=n;persist('it-'+it.id)}});
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
   renderAll();route();
+  if(C.mode==='db')liveSync();
+}
+// Sincroniza al instante todas las ventanas abiertas (celular, computador, otra pestaña):
+// si otra ventana guarda algo más nuevo, esta lo toma y así una copia vieja no borra tus cambios.
+function liveSync(){
+  if(!C.col||typeof C.col.onSnapshot!=='function')return;
+  const lists={it:()=>S.items,sa:()=>S.sales,cl:()=>S.clients,ga:()=>S.expenses};
+  let pend=false;
+  const busy=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,textarea,select')&&a.closest('#t-datos,#hShip,dialog[open]'))};
+  const apply=()=>{if(busy()){pend=true;return}pend=false;renderAll()};
+  document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend&&!busy())apply()},300)});
+  try{C.col.onSnapshot(snap=>{let ch=false;
+    for(const d of snap.docs){const r=d.data();if(!r)continue;const w=r._w||0;
+      if(d.id==='settings'){if(w>(S.set._w||0)){Object.assign(S.set,JSON.parse(JSON.stringify(r)));ch=true}continue}
+      const L=lists[d.id.slice(0,2)];if(!L)continue;const arr=L(),id=d.id.slice(3),loc=arr.find(x=>x.id===id);
+      if(!loc){if(!(C.gone&&C.gone.has(d.id))){arr.push(JSON.parse(JSON.stringify(r)));ch=true}continue}
+      if(w>(loc._w||0)){if(busy()&&S.cur===id){pend=true;continue}for(const k of Object.keys(loc))delete loc[k];Object.assign(loc,JSON.parse(JSON.stringify(r)));ch=true}
+    }
+    if(ch){if(S.cur&&!S.items.some(i=>i.id===S.cur))S.cur=null;apply();status('Sincronizado')}
+  },e=>console.warn('sync',e))}catch(e){console.warn('sync',e)}
 }
 function fromLocal(){const d=lsGet();if(d){S.items=d.items||[];S.sales=d.sales||[];S.clients=d.clients||[];S.expenses=d.expenses||[];Object.assign(S.set,d.set||{})}}
 
