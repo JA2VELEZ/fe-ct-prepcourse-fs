@@ -180,7 +180,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .gal .res[data-q="4K"]{background:#1f9d55}.gal .res[data-q="Baja"]{background:var(--red)}
 .gal .sv{position:absolute;right:8px;bottom:8px;border:0;border-radius:99px;background:var(--navy);color:#fff;font-weight:600;font-size:14px;padding:8px 14px;min-height:40px}
 .hdbox{border:2px solid var(--navy);border-radius:16px;padding:14px;background:var(--panel)}
-.caja{border:2px dashed #b45309;border-radius:14px;padding:6px;background:#fffbeb;display:grid;gap:8px}.cajah{font-size:13px;font-weight:700;color:#92400e;padding:2px 4px;overflow-wrap:anywhere}.cajah small{font-weight:400;display:block;color:#a16207}.itw{position:relative}.itw .it{width:100%;padding-right:52px}#list .it small.sl{white-space:normal;overflow-wrap:anywhere}#list .itw.cs .it{padding-right:72px;min-height:104px}.itw.cs .del{top:6px;transform:none}.sold{position:absolute;right:6px;bottom:6px;width:60px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;font-size:11.5px;padding:5px 2px;line-height:1.15;cursor:pointer}.sold:hover{filter:brightness(1.1)}
+.caja{border:2px dashed #b45309;border-radius:14px;padding:6px;background:#fffbeb;display:grid;gap:8px}.cajah{font-size:13px;font-weight:700;color:#92400e;padding:2px 4px;overflow-wrap:anywhere}.cajat{display:block;font-size:15px;color:#14532d;margin-top:2px}.cajah small{font-weight:400;display:block;color:#a16207}.itw{position:relative}.itw .it{width:100%;padding-right:52px}#list .it small.sl{white-space:normal;overflow-wrap:anywhere}#list .itw.cs .it{padding-right:72px;min-height:104px}.itw.cs .del{top:6px;transform:none}.sold{position:absolute;right:6px;bottom:6px;width:60px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;font-size:11.5px;padding:5px 2px;line-height:1.15;cursor:pointer}.sold:hover{filter:brightness(1.1)}
 .del{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--mute);display:grid;place-items:center}
 .del:hover,.del:focus-visible{background:light-dark(#fde8eb,#3a1830);color:var(--red)}
 .gal figure.emp{aspect-ratio:auto;padding:22px 16px;text-align:center;background:var(--bg)}
@@ -862,7 +862,7 @@ function renderList(){
     while(q.length){const x=q.shift();for(const o of guiaSibs(x))if(!seen.has(o.id)&&rows.includes(o)){seen.add(o.id);grp.push(o);q.push(o)}}
     if(grp.length<2){parts.push(rowH(i));continue}
     const g=grp.map(shipOf),gu=(g.find(x=>x.track2)||{}).track2||(g.find(x=>x.track1)||{}).track1||'',co=(g.find(x=>x.track2&&x.company)||{}).company,st=shipStage(grp[0]);
-    parts.push(`<div class="caja"><div class="cajah">📦 Vienen juntos en una caja · ${grp.length} artículos<small>Guía ${esc(co&&g.some(x=>x.track2)?co+' ':'')}${esc(gu)}${st?' · '+esc(st.split(' · ')[0]):''}</small></div>${grp.map(rowH).join('')}</div>`)}
+    const tt=cajaTotal(grp);parts.push(`<div class="caja"><div class="cajah">📦 Vienen juntos en una caja · ${grp.length} artículos${tt?`<span class="cajat">💵 Total compra: ${esc(tt)}</span>`:''}<small>Guía ${esc(co&&g.some(x=>x.track2)?co+' ':'')}${esc(gu)}${st?' · '+esc(st.split(' · ')[0]):''}</small></div>${grp.map(rowH).join('')}</div>`)}
   $('#list').innerHTML=parts.join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
 }
 function select(id){S.cur=id;hEdit=false;{const m=$('#saveMsg');if(m)m.textContent='Lo que cambies (nombre, precio, guías, fechas…) se guarda al tocar este botón.'}renderAll();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})}
@@ -902,7 +902,7 @@ function renderHShip(it){
   // Todas las fechas del viaje del paquete, en orden
   const DL=[['buyDate','Comprado','buyTime'],['paidDate','Pagado'],['trackDate','Guía disponible'],['eta','Llegada estimada al casillero'],['usDeliv','Entregado al casillero (tienda)'],['recvDate','Recibido en el casillero','recvTime'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['billDate','Facturado'],['releaseDate','Liberado'],['handDate','Entregado a transportadora nacional'],['delivDate','Entregado (me llegó)']].filter(d=>s[d[0]]);
   const tot=s.buyDate&&s.delivDate?`<div class="ed note" style="margin:0">⏱ Tardó ${daysBetween(s.buyDate,s.delivDate)} días desde la compra hasta que te llegó.</div>`:'';
-  const sb=guiaSibs(it),sbH=sb.length?`<div class="ed" style="font-size:14px">📦 <b>En esta misma guía vienen ${sb.length+1} artículos.</b> Los otros: ${sb.map(o=>`<a href="#" data-goit="${esc(o.id)}">${esc(o.name||'Artículo')}</a>`).join(', ')}</div>`:'';
+  const sb=guiaSibs(it),sbH=sb.length?`<div class="ed" style="font-size:14px">📦 <b>En esta misma guía vienen ${sb.length+1} artículos.</b>${(t=>t?` <b>💵 Total compra de la caja: ${esc(t)}</b>.`:'')(cajaTotal([it,...sb]))} Los otros: ${sb.map(o=>`<a href="#" data-goit="${esc(o.id)}">${esc(o.name||'Artículo')}</a>`).join(', ')}</div>`:'';
   const cell=([l,v])=>`<div><small>${esc(l)}</small><button class="cp" data-cp="${esc(v)}" title="Copiar">${esc(v)}</button></div>`;
   $('#hShip').innerHTML=`<h4>📦 Compra y guías</h4>`+F.map(cell).join('')+sbH+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:'')])).join('')+tot:'')+`<div class="row2"><button class="btn red" data-hedit>✏️ Editar aquí</button><button class="btn ghost" data-shopen>${F.length?'Ver todos los datos':'➕ Agregar guía y datos de compra'}</button></div>`;
 }
@@ -2055,6 +2055,9 @@ Fechas en formato AAAA-MM-DD. Valores como número (USD con decimales, pesos ent
 // Varios artículos en una misma guía = vienen en el mismo paquete: comparten los datos del envío
 const PKG=['carrier1','track1','trackDate','eta','usDeliv','company','track2','weight','recvDate','recvTime','hawbGroup','coStatus','content','shipDate','arrDate','consol','master','billDate','releaseDate','carrier3','track3','handDate','delivDate','hist','lockerCode','shipTo'];
 const sameG=(a,b)=>{a=normG(a);b=normG(b);return a.length>=6&&b.length>=6&&(a===b||(Math.min(a.length,b.length)>=10&&(a.endsWith(b)||b.endsWith(a))))};
+// Total de compra de los artículos de una caja: dólares pagados y lo que costaron en pesos
+function cajaTotal(grp){const u=grp.reduce((a,i)=>a+(+shipOf(i).usd||0),0),c=grp.reduce((a,i)=>a+(toPesos(i.cost)||0),0),f=grp.filter(i=>!(+shipOf(i).usd>0)).length;
+  return [u>0&&'US$ '+(Math.round(u*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),c>0&&cop(String(c))].filter(Boolean).join(' · ')+(f&&u>0?` (falta el valor de ${f})`:'')}
 function guiaSibs(it){const s=shipOf(it);return S.items.filter(o=>{if(o===it)return false;const t=shipOf(o);return sameG(s.track1,t.track1)||sameG(s.track2,t.track2)||sameG(s.track1,t.track2)||sameG(s.track2,t.track1)})}
 // Copia los datos del paquete de «it» a los demás artículos de la misma guía (fill: solo llena lo vacío)
 function syncGuia(it,fill){let n=0;const s=shipOf(it);
