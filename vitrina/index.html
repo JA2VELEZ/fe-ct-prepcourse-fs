@@ -300,6 +300,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       </div>
       <div class="head">
         <h2 id="hName">Artículo sin nombre</h2>
+        <button type="button" class="btn ghost" id="hNameEd" style="padding:6px 12px;font-size:14px;margin:4px 0 6px">✏️ Cambiar nombre y datos</button>
         <p class="meta" id="hMeta"></p>
         <div class="price" id="hPrice">$0 COP</div>
         <div class="hship" id="hShip"></div>
@@ -876,7 +877,7 @@ function renderHShip(it){
   $('#hShip').innerHTML=`<h4>📦 Compra y guías</h4>`+F.map(cell).join('')+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:'')])).join('')+tot:'')+`<div class="row2"><button class="btn red" data-hedit>✏️ Editar aquí</button><button class="btn ghost" data-shopen>${F.length?'Ver todos los datos':'➕ Agregar guía y datos de compra'}</button></div>`;
 }
 const hEditOn=focusName=>{const it=cur();if(!it)return;hEdit=true;renderHEdit(it);$('#hShip').scrollIntoView({behavior:'smooth',block:'start'});if(focusName)setTimeout(()=>{const n=$('#hShip [data-hk=name]');if(n)n.focus()},300)};
-$('#hName').title='Toca para editar';$('#hName').onclick=()=>hEditOn(true);
+$('#hName').title='Toca para editar';$('#hName').onclick=()=>hEditOn(true);$('#hNameEd').onclick=()=>hEditOn(true);
 $('#hShip').oninput=e=>{const it=cur(),el=e.target;if(!it)return;
   if(el.dataset.hk){const k=el.dataset.hk;it[k]=el.value;it.post={};const d=$(`#t-datos [data-k="${k}"]`);if(d)d.value=el.value;if(k==='name')$('#hName').textContent=el.value||'Artículo sin nombre'}
   else if(el.dataset.hs){const k=el.dataset.hs;it.ship={...shipOf(it),[k]:el.value.trim()?el.value:''};const d=$(`#shipBox [data-sh="${k}"]`);if(d)d.value=el.value}
