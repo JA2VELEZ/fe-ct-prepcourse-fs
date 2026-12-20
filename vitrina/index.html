@@ -97,6 +97,7 @@ label.f em{font-style:normal;font-weight:400;color:var(--mute)}
 .shiph{margin:10px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .shipbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.shipbar span{font-size:12px;padding:6px;border-radius:8px;background:#eef0f4;color:var(--mute);line-height:1.3}.shipbar span b{display:block;font-size:12px}.shipbar span.on{background:var(--navy);color:#fff}
 .t-envio{background:#e8f0ff;color:var(--navy)}
+.pths{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.pths:empty{display:none}.pth{position:relative}.pth img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}.pth button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-size:16px;line-height:1;cursor:pointer}
 @media (max-width:520px){.shipbar{grid-template-columns:repeat(3,1fr)}}
 .box ol,.box ul{margin:0;padding-left:20px}.box li{margin:4px 0}
 .hash{display:flex;flex-wrap:wrap;gap:6px}
@@ -588,7 +589,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <h2 style="font-size:30px;margin-bottom:6px">Capturar con IA</h2>
   <p class="note" style="margin:0 0 12px">Toma foto a un recibo, tu cuaderno de ventas o un pantallazo de Nequi o WhatsApp, o pega el texto. La IA arma los registros, tú los revisas y los guardas. La foto queda guardada como comprobante.</p>
   <label class="f">Texto <em>(opcional)</em><textarea id="capText" rows="4" placeholder="Ej. Le vendí a Juan Pérez 3001234567 un morral Rothco en 280.000, me abonó 100.000 por Nequi. Pagué envío 15.000."></textarea></label>
-  <div class="row" style="margin:8px 0"><label class="btn ghost" style="cursor:pointer">📷 Agregar foto<input type="file" id="capPhoto" accept="image/*" multiple hidden></label><span class="note" id="capFilesL"></span></div>
+  <div class="row" style="margin:8px 0"><label class="btn ghost" style="cursor:pointer">📷 Agregar foto<input type="file" id="capPhoto" accept="image/*" multiple hidden></label><button type="button" class="btn ghost" id="capPaste">📋 Pegar</button><span class="note" id="capFilesL"></span></div>
+  <div class="pths" id="capThumbs"></div>
+  <p class="note" style="margin:0 0 8px">¿Usas Recortes? Haz el recorte y toca <b>📋 Pegar</b>, o pega con Ctrl+V (en el celular: mantén presionado el cuadro de texto → Pegar).</p>
   <div class="row"><button class="btn red" type="button" id="capGo">Leer con IA</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
   <p class="note" id="capMsg" role="status" style="margin:10px 0 0"></p>
   <div id="capRes"></div>
@@ -599,7 +602,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <h2 style="font-size:28px;margin-bottom:6px">Cruzar con mi empresa de envíos</h2>
   <p class="note" style="margin:0 0 12px">Pega aquí el reporte de tu casillero (cópialo de su página, del correo o de su Excel) o súbele foto o pantallazo. La IA busca cada guía en tu inventario y llena las fechas: recibido, despachado, llegó a Colombia y entregado.</p>
   <label class="f">Reporte <em>(texto)</em><textarea id="xText" rows="5" placeholder="Ej. 1Z999AA10123456784 · Recibido 12/12/2026 · 3,2 lb · Despachado 15/12/2026"></textarea></label>
-  <div class="row" style="margin:8px 0"><label class="btn ghost" style="cursor:pointer">📷 Agregar foto<input type="file" id="xPhoto" accept="image/*" multiple hidden></label><span class="note" id="xFilesL"></span></div>
+  <div class="row" style="margin:8px 0"><label class="btn ghost" style="cursor:pointer">📷 Agregar foto<input type="file" id="xPhoto" accept="image/*" multiple hidden></label><button type="button" class="btn ghost" id="xPaste">📋 Pegar</button><span class="note" id="xFilesL"></span></div>
+  <div class="pths" id="xThumbs"></div>
+  <p class="note" style="margin:0 0 8px">¿Usas Recortes? Haz el recorte del reporte y toca <b>📋 Pegar</b>, o pega con Ctrl+V (en el celular: mantén presionado el cuadro de texto → Pegar).</p>
   <div class="row"><button class="btn red" type="button" id="xGo">Leer y cruzar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
   <p class="note" id="xMsg" role="status" style="margin:10px 0 0"></p>
   <div id="xRes"></div>
@@ -609,7 +614,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <dialog id="picD">
   <h2 style="font-size:26px;margin-bottom:10px" id="picH">Comprobante</h2>
   <div id="picL" style="display:grid;gap:14px"></div>
-  <div class="row" style="margin-top:12px"><label class="btn ghost" style="cursor:pointer">📷 Agregar foto<input type="file" id="picIn" accept="image/*" multiple hidden></label><button class="btn ghost" type="button" data-close>Cerrar</button></div>
+  <div class="row" style="margin-top:12px"><label class="btn ghost" style="cursor:pointer">📷 Agregar foto<input type="file" id="picIn" accept="image/*" multiple hidden></label><button type="button" class="btn ghost" id="picPaste">📋 Pegar</button><button class="btn ghost" type="button" data-close>Cerrar</button></div>
 </dialog>
 
 <dialog id="gD">
@@ -1829,12 +1834,11 @@ async function capSave(){
         const it=s.stockApplied&&S.items.find(i=>i.id===s.itemId);if(it&&oweOf(s)===0&&it.status==='separado'){it.status='vendido';touch(it)}}
       if(left<r.amount)n++;else skip++}
   }
-  capRecs=[];capRender();$('#capText').value='';capFiles=[];$('#capFilesL').textContent='';
+  capRecs=[];capRender();$('#capText').value='';capFiles=[];capKit.lbl();
   btn.disabled=false;$('#capD').close();refresh();toast(`${n} ${n===1?'movimiento guardado':'movimientos guardados'}${skip?` · ${skip} sin aplicar`:''}`);
 }
 $('#capBtn').onclick=()=>{capRecs=[];capRender();$('#capMsg').textContent='';$('#capD').showModal()};
 $('#capBtn2').onclick=()=>$('#capBtn').click();
-$('#capPhoto').onchange=e=>{capFiles=[...e.target.files].slice(0,4);e.target.value='';$('#capFilesL').textContent=capFiles.length?`${capFiles.length} ${capFiles.length===1?'foto lista':'fotos listas'}`:''};
 $('#capGo').onclick=capRead;
 $('#capRes').onchange=e=>{const i=e.target.dataset.ci;if(i!=null)capRecs[+i].ok=e.target.checked&&!capRecs[+i].problem,e.target.checked=capRecs[+i].ok};
 $('#capSave').onclick=capSave;
@@ -1948,14 +1952,52 @@ function xSave(){
     else{const it=newItem();it.name=r.description||('Paquete '+(r.track1||r.track2));it.status='disponible';it.ship=vals;S.items.unshift(it);touch(it);nw++}
     if(r.company)S.set.shipCo=r.company;
   }
-  xRows=[];xRender();$('#xText').value='';xFiles=[];$('#xFilesL').textContent='';$('#xD').close();renderAll();
+  xRows=[];xRender();$('#xText').value='';xFiles=[];xKit.lbl();$('#xD').close();renderAll();
   toast([up&&`${up} ${up===1?'artículo actualizado':'artículos actualizados'}`,nw&&`${nw} ${nw===1?'artículo nuevo':'artículos nuevos'}`].filter(Boolean).join(' · ')||'Nada que guardar');
 }
 $('#xBtn').onclick=()=>{xRows=[];xRender();$('#xMsg').textContent='';$('#xD').showModal()};
-$('#xPhoto').onchange=e=>{xFiles=[...e.target.files].slice(0,4);e.target.value='';$('#xFilesL').textContent=xFiles.length?`${xFiles.length} ${xFiles.length===1?'foto lista':'fotos listas'}`:''};
 $('#xGo').onclick=xRead;
 $('#xRes').onchange=e=>{const i=e.target.dataset.xi;if(i!=null)xRows[+i].ok=e.target.checked};
 $('#xSave').onclick=xSave;
+
+/* ---------- pegar recortes (Ctrl+V o «Pegar») en Capturar, Cruzar y Comprobante ---------- */
+const clipImgs=e=>[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);
+async function readClip(){
+  // Lee lo copiado con el botón; si el navegador no deja, se usa Ctrl+V o mantener presionado → Pegar
+  const items=await navigator.clipboard.read(),fs=[];let txt='';
+  for(const it of items){const im=it.types.find(t=>t.startsWith('image/'));
+    if(im){const b=await it.getType(im);fs.push(new File([b],'recorte.'+(im.split('/')[1]||'png'),{type:im}))}
+    else if(it.types.includes('text/plain'))txt+=await(await it.getType('text/plain')).text()}
+  return{fs,txt};
+}
+const CLIP_NO='Tu navegador no dejó leer lo copiado. Mantén presionado el cuadro de texto y elige Pegar (en computador: Ctrl+V).';
+function pasteKit(o){
+  let urls=[];
+  const lbl=()=>{const fs=o.get();urls.forEach(u=>URL.revokeObjectURL(u));urls=fs.map(f=>URL.createObjectURL(f));
+    $(o.label).textContent=fs.length?`${fs.length} ${fs.length===1?'foto lista':'fotos listas'}`:'';
+    $(o.thumbs).innerHTML=fs.map((f,i)=>`<span class="pth"><img src="${urls[i]}" alt="Foto ${i+1}"><button type="button" data-prmv="${i}" aria-label="Quitar foto ${i+1}">×</button></span>`).join('')};
+  const add=(fs,msg)=>{if(!fs.length)return;const all=[...o.get(),...fs];o.set(all.slice(0,4));lbl();toast(all.length>4?'Máximo 4 fotos':msg||(fs.length===1?'Foto pegada':'Fotos pegadas'))};
+  $(o.thumbs).onclick=e=>{const b=e.target.closest('[data-prmv]');if(!b)return;const fs=o.get().slice();fs.splice(+b.dataset.prmv,1);o.set(fs);lbl()};
+  $(o.btn).onclick=async()=>{
+    try{const {fs,txt}=await readClip();
+      if(txt){const ta=$(o.ta);ta.value=(ta.value.trim()?ta.value+'\n':'')+txt}
+      if(fs.length)add(fs);else toast(txt?'Texto pegado':'No hay nada copiado. Haz el recorte y vuelve a tocar Pegar.')}
+    catch(e){toast(CLIP_NO);$(o.ta).focus()}};
+  return{lbl,add,onPaste:e=>{const fs=clipImgs(e);if(!fs.length)return;if(!e.clipboardData.getData('text/plain'))e.preventDefault();add(fs)}};
+}
+const capKit=pasteKit({ta:'#capText',btn:'#capPaste',label:'#capFilesL',thumbs:'#capThumbs',get:()=>capFiles,set:v=>{capFiles=v}});
+const xKit=pasteKit({ta:'#xText',btn:'#xPaste',label:'#xFilesL',thumbs:'#xThumbs',get:()=>xFiles,set:v=>{xFiles=v}});
+$('#capPhoto').onchange=e=>{const fs=[...e.target.files];e.target.value='';capKit.add(fs,fs.length===1?'Foto agregada':'Fotos agregadas')};
+$('#xPhoto').onchange=e=>{const fs=[...e.target.files];e.target.value='';xKit.add(fs,fs.length===1?'Foto agregada':'Fotos agregadas')};
+async function picAdd(fs){if(!picRec||!fs.length)return;toast('Guardando foto…');
+  for(const f of fs.slice(0,4)){const p=await storePic(f);if(p)(picRec.r.pics=picRec.r.pics||[]).push(p)}
+  persist(picKey());renderPics();refresh();toast('Foto guardada')}
+$('#picPaste').onclick=async()=>{try{const {fs}=await readClip();if(fs.length)picAdd(fs);else toast('No hay ninguna foto copiada. Haz el recorte y vuelve a tocar Pegar.')}catch(e){toast('Tu navegador no dejó leer lo copiado. En computador usa Ctrl+V con esta ventana abierta.')}};
+document.addEventListener('paste',e=>{
+  if($('#capD').open)capKit.onPaste(e);
+  else if($('#xD').open)xKit.onPaste(e);
+  else if($('#picD').open){const fs=clipImgs(e);if(fs.length){e.preventDefault();picAdd(fs)}}
+});
 
 load();
 }
