@@ -46,7 +46,7 @@ textarea{resize:vertical;line-height:1.45}
 .it .ph{display:grid;place-items:center;color:var(--mute);font-size:12px;background:var(--panel)}
 .it b{display:block;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it small{color:var(--mute);white-space:nowrap}
-.price.np{font-size:clamp(22px,4vw,30px);white-space:normal}.savebar{position:sticky;bottom:0;z-index:5;background:var(--bg,#fff);border-top:1px solid var(--line);padding:10px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hship{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px}.hship h4{grid-column:1/-1;margin:0;font-size:15px}.hship div{min-width:0}.hship small{display:block;color:var(--mute);font-size:12px}.hship button.cp{all:unset;cursor:pointer;font-weight:700;overflow-wrap:anywhere;font-size:14px}.hship button.cp:hover{text-decoration:underline}.hship .ed{grid-column:1/-1}.it small.sl{display:block;font-size:11.5px;color:var(--mute);word-break:break-all}
+.price.np{font-size:clamp(22px,4vw,30px);white-space:normal}.savebar{position:sticky;bottom:0;z-index:5;background:var(--bg,#fff);border-top:1px solid var(--line);padding:10px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hship label{display:block;min-width:0}.hship input,.hship select{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:2px}.hship .wide{grid-column:1/-1}.hship .row2{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}#hName{cursor:pointer}.hship{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px}.hship h4{grid-column:1/-1;margin:0;font-size:15px}.hship div{min-width:0}.hship small{display:block;color:var(--mute);font-size:12px}.hship button.cp{all:unset;cursor:pointer;font-weight:700;overflow-wrap:anywhere;font-size:14px}.hship button.cp:hover{text-decoration:underline}.hship .ed{grid-column:1/-1}.it small.sl{display:block;font-size:11.5px;color:var(--mute);word-break:break-all}
 .tag{font-size:12px;border-radius:6px;padding:1px 6px;margin-left:4px;font-weight:600}
 .t-vendido{background:#999;color:#fff}.t-separado{background:#f0b429;color:#222}.t-disponible{background:#1f9d55;color:#fff}
 main{padding:clamp(14px,2.5vw,32px);display:flex;flex-direction:column;gap:18px}
@@ -835,7 +835,7 @@ function renderList(){
   $('#count').textContent=S.items.length?`${S.items.length} artículos · ${disp.length} disponibles · ${cop(disp.reduce((s,i)=>s+(+i.price||0),0))||'$0'} en vitrina`:'Aún no hay artículos.';
   $('#list').innerHTML=rows.map(i=>`<div class="itw"><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const s=shipOf(i),t=[s.order&&'Pedido '+s.order,(s.track2||s.track1)&&'Guía '+(s.track2||s.track1)].filter(Boolean).join(' · ');return t?`<small class="sl">${esc(t)}</small>`:''})()}${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
 }
-function select(id){S.cur=id;{const m=$('#saveMsg');if(m)m.textContent='Lo que cambies (nombre, precio, guías, fechas…) se guarda al tocar este botón.'}renderAll();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})}
+function select(id){S.cur=id;hEdit=false;{const m=$('#saveMsg');if(m)m.textContent='Lo que cambies (nombre, precio, guías, fechas…) se guarda al tocar este botón.'}renderAll();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})}
 function renderAll(){
   renderList();$('#storeName').textContent=S.set.store;
   const it=cur();$('#empty').classList.toggle('hide',!!it);$('#ed').classList.toggle('hide',!it);
@@ -852,7 +852,19 @@ function renderHead(){
   renderHShip(it);
 }
 // Ficha de compra y guías, siempre a la vista (toca un dato para copiarlo)
+// Modo edición dentro de la ficha: todos los espacios se pueden cambiar aquí mismo
+let hEdit=false;
+const H_TXT=[['order','N.º de pedido'],['itemNo','N.º de artículo'],['shop','Tienda'],['seller','Vendedor'],['usd','Pagado (US$)'],['carrier1','Transportadora en EE. UU.'],['track1','Guía inicial'],['company','Empresa de envíos'],['track2','Guía del casillero'],['hawbGroup','Guía agrupada'],['carrier3','Transportadora nacional'],['track3','Guía nacional'],['weight','Peso (lb)'],['lockerCode','Código de casillero']];
+const H_DT=[['buyDate','Comprado'],['buyTime','Hora de compra','t'],['paidDate','Pagado'],['trackDate','Guía disponible'],['eta','Llegada estimada al casillero'],['usDeliv','Entregado al casillero (tienda)'],['recvDate','Recibido en el casillero'],['recvTime','Hora de recibido','t'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['billDate','Facturado'],['releaseDate','Liberado'],['handDate','Entregado a transportadora nacional'],['delivDate','Entregado (me llegó)']];
+function renderHEdit(it){
+  const s=shipOf(it),inp=(a,v,l,t,w)=>`<label${w?' class="wide"':''}><small>${esc(l)}</small><input type="${t||'text'}" ${a} value="${esc(v??'')}"></label>`;
+  $('#hShip').innerHTML=`<h4>✏️ Editando este artículo</h4>`+inp('data-hk="name"',it.name,'Nombre del artículo','text',1)+inp('data-hk="price" inputmode="numeric"',it.price,'Precio de venta (COP)','number')+inp('data-hk="cost" inputmode="numeric"',it.cost,'Lo que me costó (COP)','number')+inp('data-hk="brand"',it.brand,'Marca')+inp('data-hk="code"',it.code,'Código')+inp('data-hk="sizes"',it.sizes,'Tallas')+inp('data-hk="stock" inputmode="numeric"',it.stock,'Unidades','number')
+    +`<h4>📦 Compra y guías</h4>`+H_TXT.map(([k,l])=>inp(`data-hs="${k}"`,s[k],l)).join('')
+    +`<h4>📅 Fechas</h4>`+H_DT.map(([k,l,t])=>inp(`data-hs="${k}"`,s[k],l,t?'text':'date')).join('')
+    +`<div class="row2"><button class="btn red" data-hdone>💾 Guardar y cerrar</button><button class="btn ghost" data-shopen>Ver más datos</button></div>`;
+}
 function renderHShip(it){
+  if(hEdit){if(!$('#hShip').contains(document.activeElement))renderHEdit(it);return}
   const s=shipOf(it),U=v=>+v>0?'US$ '+v:'';
   const F=[['N.º de pedido',s.order],['N.º de artículo',s.itemNo],['Tienda',s.shop],['Vendedor',s.seller],['Pagado',U(s.usd)],
     ['Guía inicial'+(s.carrier1?' ('+s.carrier1+')':''),s.track1],['Guía '+(s.company||'casillero'),s.track2],['Guía agrupada',s.hawbGroup],['Guía nacional'+(s.carrier3?' ('+s.carrier3+')':''),s.track3],
@@ -861,9 +873,17 @@ function renderHShip(it){
   const DL=[['buyDate','Comprado','buyTime'],['paidDate','Pagado'],['trackDate','Guía disponible'],['eta','Llegada estimada al casillero'],['usDeliv','Entregado al casillero (tienda)'],['recvDate','Recibido en el casillero','recvTime'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['billDate','Facturado'],['releaseDate','Liberado'],['handDate','Entregado a transportadora nacional'],['delivDate','Entregado (me llegó)']].filter(d=>s[d[0]]);
   const tot=s.buyDate&&s.delivDate?`<div class="ed note" style="margin:0">⏱ Tardó ${daysBetween(s.buyDate,s.delivDate)} días desde la compra hasta que te llegó.</div>`:'';
   const cell=([l,v])=>`<div><small>${esc(l)}</small><button class="cp" data-cp="${esc(v)}" title="Copiar">${esc(v)}</button></div>`;
-  $('#hShip').innerHTML=`<h4>📦 Compra y guías</h4>`+F.map(cell).join('')+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:'')])).join('')+tot:'')+`<div class="ed"><button class="btn ghost" data-shopen>${F.length?'✏️ Ver y editar todos los datos':'➕ Agregar guía, n.º de pedido y datos de compra'}</button></div>`;
+  $('#hShip').innerHTML=`<h4>📦 Compra y guías</h4>`+F.map(cell).join('')+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:'')])).join('')+tot:'')+`<div class="row2"><button class="btn red" data-hedit>✏️ Editar aquí</button><button class="btn ghost" data-shopen>${F.length?'Ver todos los datos':'➕ Agregar guía y datos de compra'}</button></div>`;
 }
+const hEditOn=focusName=>{const it=cur();if(!it)return;hEdit=true;renderHEdit(it);$('#hShip').scrollIntoView({behavior:'smooth',block:'start'});if(focusName)setTimeout(()=>{const n=$('#hShip [data-hk=name]');if(n)n.focus()},300)};
+$('#hName').title='Toca para editar';$('#hName').onclick=()=>hEditOn(true);
+$('#hShip').oninput=e=>{const it=cur(),el=e.target;if(!it)return;
+  if(el.dataset.hk){const k=el.dataset.hk;it[k]=el.value;it.post={};const d=$(`#t-datos [data-k="${k}"]`);if(d)d.value=el.value;if(k==='name')$('#hName').textContent=el.value||'Artículo sin nombre'}
+  else if(el.dataset.hs){const k=el.dataset.hs;it.ship={...shipOf(it),[k]:el.value.trim()?el.value:''};const d=$(`#shipBox [data-sh="${k}"]`);if(d)d.value=el.value}
+  else return;touch(it);clearTimeout(hEditOn._t);hEditOn._t=setTimeout(renderList,400)};
 $('#hShip').onclick=e=>{const c=e.target.closest('[data-cp]');if(c){copy(c.dataset.cp);return}
+  if(e.target.closest('[data-hedit]')){hEditOn(false);return}
+  if(e.target.closest('[data-hdone]')){const it=cur();hEdit=false;if(it){it.updated=Date.now();persist('it-'+it.id,true)}renderAll();toast('✅ Cambios guardados');return}
   if(e.target.closest('[data-shopen]')){const x=$('#shipBox');x.open=true;x.scrollIntoView({behavior:'smooth',block:'start'})}};
 function emptyGal(it){
   const q=[it.brand&&!(it.name||'').toLowerCase().includes(it.brand.toLowerCase())?it.brand:'',it.name||it.model||it.code].filter(Boolean).join(' ').trim(),e=encodeURIComponent;
