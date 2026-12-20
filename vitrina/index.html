@@ -94,6 +94,10 @@ label.f em{font-style:normal;font-weight:400;color:var(--mute)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .box{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
 .box h3{font-size:22px;margin-bottom:8px}
+.shiph{margin:10px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.shipbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.shipbar span{font-size:12px;padding:6px;border-radius:8px;background:#eef0f4;color:var(--mute);line-height:1.3}.shipbar span b{display:block;font-size:12px}.shipbar span.on{background:var(--navy);color:#fff}
+.t-envio{background:#e8f0ff;color:var(--navy)}
+@media (max-width:520px){.shipbar{grid-template-columns:repeat(3,1fr)}}
 .box ol,.box ul{margin:0;padding-left:20px}.box li{margin:4px 0}
 .hash{display:flex;flex-wrap:wrap;gap:6px}
 .hash span{background:var(--panel);border-radius:6px;padding:2px 8px;font-size:14px}
@@ -260,7 +264,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <button class="chip" data-f="disponible" aria-pressed="false">Disponibles</button>
     <button class="chip" data-f="separado" aria-pressed="false">Separados</button>
     <button class="chip" data-f="vendido" aria-pressed="false">Vendidos</button>
+    <button class="chip" data-f="camino" aria-pressed="false">📦 En camino</button>
   </div>
+  <button type="button" class="btn ghost" id="xBtn" style="width:100%;margin:6px 0">📦 Cruzar con mi empresa de envíos</button>
   <div class="note" id="count"></div>
   <div class="list" id="list"></div>
 </aside>
@@ -339,6 +345,32 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
           <div class="links" id="links"></div>
           <div><button class="btn ghost" id="addLink" style="margin-top:8px">+ Agregar enlace</button></div>
         </div>
+                <details class="full box" id="shipBox">
+          <summary style="cursor:pointer;font-weight:700;font-size:17px">📦 Compra y envío <span class="note" id="shipSum" style="font-weight:400"></span></summary>
+          <div id="shipStage" style="margin:12px 0"></div>
+          <div class="grid2">
+            <h4 class="full shiph">Compra</h4>
+            <label class="f">Tienda donde lo compré<input type="text" list="shShops" placeholder="Amazon, Nike, Rothco…" data-sh="shop"></label>
+            <label class="f">N.º de pedido<input type="text" data-sh="order"></label>
+            <label class="f">Fecha de compra<input type="date" data-sh="buyDate"></label>
+            <label class="f">Valor de compra (USD)<input type="number" inputmode="decimal" step="0.01" min="0" data-sh="usd"></label>
+            <label class="f">Valor del envío (COP)<input type="number" inputmode="numeric" min="0" data-sh="shipCop"></label>
+            <label class="f">Transportadora en EE. UU.<select data-sh="carrier1"><option></option><option>USPS</option><option>UPS</option><option>FedEx</option><option>Amazon</option><option>DHL</option><option>OnTrac</option><option>Otra</option></select></label>
+            <label class="f">Guía inicial <em>(la que da la tienda)</em><input type="text" autocomplete="off" data-sh="track1"></label>
+            <h4 class="full shiph">Empresa de envíos</h4>
+            <label class="f">Empresa de envíos<input type="text" list="shCos" placeholder="Nombre de tu casillero" data-sh="company"></label>
+            <label class="f">Guía de la empresa de envíos<input type="text" autocomplete="off" data-sh="track2"></label>
+            <label class="f">Recibido por la empresa de envíos<input type="date" data-sh="recvDate"></label>
+            <label class="f">Peso (lb)<input type="number" inputmode="decimal" step="0.1" min="0" data-sh="weight"></label>
+            <label class="f">Despachado a Colombia<input type="date" data-sh="shipDate"></label>
+            <label class="f">Llegó a Colombia<input type="date" data-sh="arrDate"></label>
+            <h4 class="full shiph">Entrega</h4>
+            <label class="f">Guía nacional <em>(Servientrega, Inter…)</em><input type="text" autocomplete="off" data-sh="track3"></label>
+            <label class="f">Entregado (me llegó)<input type="date" data-sh="delivDate"></label>
+            <label class="f full">Nota del envío<input type="text" data-sh="shipNote"></label>
+          </div>
+          <datalist id="shCos"></datalist><datalist id="shShops"></datalist>
+        </details>
         <div class="full box hide" id="facts"></div>
       </div>
     </div>
@@ -563,6 +595,17 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div class="row" style="margin-top:10px"><button class="btn red hide" type="button" id="capSave">Guardar seleccionados</button></div>
 </dialog>
 
+<dialog id="xD">
+  <h2 style="font-size:28px;margin-bottom:6px">Cruzar con mi empresa de envíos</h2>
+  <p class="note" style="margin:0 0 12px">Pega aquí el reporte de tu casillero (cópialo de su página, del correo o de su Excel) o súbele foto o pantallazo. La IA busca cada guía en tu inventario y llena las fechas: recibido, despachado, llegó a Colombia y entregado.</p>
+  <label class="f">Reporte <em>(texto)</em><textarea id="xText" rows="5" placeholder="Ej. 1Z999AA10123456784 · Recibido 12/12/2026 · 3,2 lb · Despachado 15/12/2026"></textarea></label>
+  <div class="row" style="margin:8px 0"><label class="btn ghost" style="cursor:pointer">📷 Agregar foto<input type="file" id="xPhoto" accept="image/*" multiple hidden></label><span class="note" id="xFilesL"></span></div>
+  <div class="row"><button class="btn red" type="button" id="xGo">Leer y cruzar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
+  <p class="note" id="xMsg" role="status" style="margin:10px 0 0"></p>
+  <div id="xRes"></div>
+  <div class="row" style="margin-top:10px"><button class="btn red hide" type="button" id="xSave">Guardar en mi inventario</button></div>
+</dialog>
+
 <dialog id="picD">
   <h2 style="font-size:26px;margin-bottom:10px" id="picH">Comprobante</h2>
   <div id="picL" style="display:grid;gap:14px"></div>
@@ -724,10 +767,10 @@ const cur=()=>S.items.find(x=>x.id===S.cur);
 function touch(it){it.updated=Date.now();persist('it-'+it.id)}
 function renderList(){
   const q=S.q.toLowerCase();
-  const rows=S.items.filter(i=>(!S.filter||i.status===S.filter)&&(!q||[i.name,i.brand,i.model,i.sizes].join(' ').toLowerCase().includes(q)));
+  const rows=S.items.filter(i=>(!S.filter||(S.filter==='camino'?shipOpen(i):i.status===S.filter))&&(!q||[i.name,i.brand,i.model,i.sizes,i.code,shipOf(i).track1,shipOf(i).track2,shipOf(i).track3,shipOf(i).order].join(' ').toLowerCase().includes(q)));
   const disp=S.items.filter(i=>i.status==='disponible');
   $('#count').textContent=S.items.length?`${S.items.length} artículos · ${disp.length} disponibles · ${cop(disp.reduce((s,i)=>s+(+i.price||0),0))||'$0'} en vitrina`:'Aún no hay artículos.';
-  $('#list').innerHTML=rows.map(i=>`<div class="itw"><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||'Sin precio')}</small>${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span></span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
+  $('#list').innerHTML=rows.map(i=>`<div class="itw"><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||'Sin precio')}</small>${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
 }
 function select(id){S.cur=id;renderAll();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})}
 function renderAll(){
@@ -735,7 +778,7 @@ function renderAll(){
   const it=cur();$('#empty').classList.toggle('hide',!!it);$('#ed').classList.toggle('hide',!it);
   if(!it)return;
   $$('[data-k]').forEach(el=>{el.value=it[el.dataset.k]??''});
-  $('#st').value=it.status;renderHead();renderGal();renderLinks();renderFacts();renderMkt();renderTab();
+  $('#st').value=it.status;renderHead();renderGal();renderLinks();renderFacts();renderMkt();renderShip();renderTab();
 }
 function renderHead(){
   const it=cur();
@@ -1624,13 +1667,13 @@ const XL=(()=>{
   const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
   const serial=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(Date.UTC(+m[1],+m[2]-1,+m[3])-Date.UTC(1899,11,30))/864e5:null};
   // Estilos: 0 normal · 1 encabezado · 2 pesos · 3 fecha · 4 total (negrita) · 5 pesos en negrita · 6 porcentaje · 7 título
-  const STY=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="0%"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14245E"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="2" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const STY=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="4"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="0%"/><numFmt numFmtId="167" formatCode="&quot;US$&quot;#,##0.00"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14245E"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="2" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   // Una celda: número, texto, o {v, t:'$'|'d'|'%'|'b'|'b$'|'h'}
   function cell(v,r,c){
     const ref=col(c)+r;let t='',s=0;
     if(v&&typeof v==='object'){t=v.t;v=v.v}
     if(t==='d'){const n=serial(v);if(n==null)return v?`<c r="${ref}" t="inlineStr"><is><t>${x(v)}</t></is></c>`:'';return `<c r="${ref}" s="3"><v>${n}</v></c>`}
-    if(t==='$'||t==='b$'||t==='%'){s=t==='$'?2:t==='b$'?5:6;const n=+v;return v===''||v==null||!isFinite(n)?'':`<c r="${ref}" s="${s}"><v>${n}</v></c>`}
+    if(t==='$'||t==='b$'||t==='%'||t==='usd'){s=t==='$'?2:t==='b$'?5:t==='usd'?8:6;const n=+v;return v===''||v==null||!isFinite(n)?'':`<c r="${ref}" s="${s}"><v>${n}</v></c>`}
     if(t==='b')s=4;if(t==='h')s=7;
     if(typeof v==='number'&&isFinite(v))return `<c r="${ref}"${s?` s="${s}"`:''}><v>${v}</v></c>`;
     if(v===''||v==null)return '';
@@ -1700,7 +1743,10 @@ function buildWorkbook(){
     {name:'Clientes',head:['Cliente','Teléfono','Ciudad','Compras','Total comprado','Pagado','Te debe','Nota'],widths:[24,15,14,9,15,13,13,30],
      rows:S.clients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{const s=clStats(c.id);return[c.name,c.phone,c.city,s.ss.length,M$(s.total),M$(s.paid),M$(s.owe),c.note]})},
     {name:'Inventario y precios',head:['Artículo','Marca','Modelo','Código','Precio','Precio antes','Costo','Ganancia por unidad','Margen','Unidades','Estado','Precio común en Colombia','Precio sugerido IA','Precios buscados el'],widths:[34,14,22,16,13,13,13,15,9,9,11,18,16,16],
-     rows:S.items.map(i=>{const p=toPesos(i.price),c=toPesos(i.cost),m=i.market||{};return[i.name,i.brand,i.model,i.code,p?M$(p):'',toPesos(i.oldPrice)?M$(i.oldPrice):'',c?M$(c):'',p&&c?M$(p-c):'',p&&c?{v:(p-c)/p,t:'%'}:'',i.stock===''||i.stock==null?'':+i.stock,i.status,m.typical?M$(m.typical):'',m.suggested?M$(m.suggested):'',m.at?D(new Date(m.at-5*36e5).toISOString().slice(0,10)):'']})}
+     rows:S.items.map(i=>{const p=toPesos(i.price),c=toPesos(i.cost),m=i.market||{};return[i.name,i.brand,i.model,i.code,p?M$(p):'',toPesos(i.oldPrice)?M$(i.oldPrice):'',c?M$(c):'',p&&c?M$(p-c):'',p&&c?{v:(p-c)/p,t:'%'}:'',i.stock===''||i.stock==null?'':+i.stock,i.status,m.typical?M$(m.typical):'',m.suggested?M$(m.suggested):'',m.at?D(new Date(m.at-5*36e5).toISOString().slice(0,10)):'']})},
+    {name:'Compras y envíos',head:['Artículo','Código','Estado del envío','Tienda','N.º de pedido','Fecha de compra','Valor compra (USD)','Lo que me costó (COP)','Valor del envío (COP)','Transportadora EE. UU.','Guía inicial','Empresa de envíos','Guía empresa de envíos','Peso (lb)','Recibido por empresa de envíos','Despachado a Colombia','Llegó a Colombia','Guía nacional','Entregado','Días en llegar','Estado de venta','Nota del envío'],widths:[34,16,22,16,18,13,13,15,15,14,24,20,24,9,16,14,14,20,13,10,12,28],
+     rows:S.items.filter(i=>shipStage(i)).sort((a,b)=>(shipOf(a).buyDate||'').localeCompare(shipOf(b).buyDate||'')).map(i=>{const s=shipOf(i),n=v=>v===''||v==null||!isFinite(+v)?'':+v;
+       return[i.name,i.code,shipStage(i),s.shop,s.order,D(s.buyDate),s.usd?{v:+s.usd,t:'usd'}:'',toPesos(i.cost)?M$(i.cost):'',toPesos(s.shipCop)?M$(s.shipCop):'',s.carrier1,s.track1,s.company,s.track2,n(s.weight),D(s.recvDate),D(s.shipDate),D(s.arrDate),s.track3,D(s.delivDate),daysBetween(s.buyDate,s.delivDate),i.status,s.shipNote]})}
   ];
   return XL.book(sheets);
 }
@@ -1818,6 +1864,98 @@ $('#picL').onclick=async e=>{const t=e.target.closest('[data-pdl],[data-prm]');i
   const b=await photoBlob(ps[+t.dataset.pdl]);if(!b||!C.dl){toast('No se pudo guardar la foto');return}
   try{await C.dl.save({filename:`comprobante-${today()}.jpg`,data:b});toast('Foto guardada')}catch(err){if(err&&err.code!=='declined')toast('No se pudo guardar la foto')}};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-pic]');if(t)openPics(t.dataset.pic)});
+
+/* ---------- compra y envío de cada artículo (tienda → casillero → Colombia → entregado) ---------- */
+const SHIP_F=[['shop','Tienda donde lo compré'],['order','N.º de pedido'],['buyDate','Fecha de compra'],['usd','Valor de compra (USD)'],['shipCop','Valor del envío (COP)'],['carrier1','Transportadora en EE. UU.'],['track1','Guía inicial (de la tienda)'],['company','Empresa de envíos'],['track2','Guía de la empresa de envíos'],['weight','Peso (lb)'],['recvDate','Recibido por la empresa de envíos'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['track3','Guía nacional (Colombia)'],['delivDate','Entregado (me llegó)'],['shipNote','Nota del envío']];
+const SHIP_DATES=['buyDate','recvDate','shipDate','arrDate','delivDate'];
+const shipOf=it=>it.ship||{};
+function shipStage(it){const s=shipOf(it);
+  if(s.delivDate)return'Entregado';if(s.arrDate)return'En Colombia';if(s.shipDate)return'Despachado';if(s.recvDate)return'En la empresa de envíos';
+  if(s.track1||s.buyDate||s.order||s.track2)return'Comprado · va para la empresa de envíos';return''}
+const shipOpen=it=>{const g=shipStage(it);return!!g&&g!=='Entregado'};
+const daysBetween=(a,b)=>a&&b?Math.round((Date.parse(b)-Date.parse(a))/864e5):'';
+const normG=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function renderShip(){
+  const it=cur();if(!it)return;const s=shipOf(it);
+  $$('[data-sh]').forEach(el=>{el.value=s[el.dataset.sh]??''});
+  const g=shipStage(it),steps=['buyDate','recvDate','shipDate','arrDate','delivDate'],lab=['Comprado','Empresa de envíos','Despachado','En Colombia','Entregado'];
+  $('#shipStage').innerHTML=g?`<div class="shipbar">${steps.map((k,i)=>`<span class="${s[k]?'on':''}"><b>${lab[i]}</b>${s[k]?esc(fdate(s[k])):'—'}</span>`).join('')}</div>`+(s.buyDate&&s.delivDate?`<p class="note" style="margin:6px 0 0">Tardó ${daysBetween(s.buyDate,s.delivDate)} días desde la compra hasta que te llegó.</p>`:''):'<p class="note" style="margin:0">Llena lo que tengas: la guía inicial cuando compres, y las fechas a medida que avanza. También puedes cruzar el reporte de tu empresa de envíos y se llenan solas.</p>';
+  $('#shipSum').textContent=g?`· ${g}`:'';
+  $('#shCos').innerHTML=[...new Set([S.set.shipCo,...S.items.map(i=>shipOf(i).company)].filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+  $('#shShops').innerHTML=[...new Set(S.items.map(i=>shipOf(i).shop).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+}
+$('#shipBox').addEventListener('input',e=>{const k=e.target.dataset.sh,it=cur();if(!k||!it)return;
+  it.ship={...shipOf(it),[k]:e.target.value.trim()?e.target.value:''};if(k==='company'&&e.target.value.trim())S.set.shipCo=e.target.value.trim();
+  touch(it);clearTimeout(renderShip._t);renderShip._t=setTimeout(()=>{renderShipLite();renderList()},400)});
+function renderShipLite(){const it=cur();if(!it)return;const keep=document.activeElement;renderShip();if(keep&&keep.dataset&&keep.dataset.sh)keep.focus()}
+
+/* ---------- cruzar con el reporte de la empresa de envíos ---------- */
+let xRows=[],xFiles=[];
+function xPrompt(text,nImg){
+  return `Eres el asistente de una tienda en Colombia que compra en EE. UU. y trae los paquetes con una empresa de envíos (casillero). Hoy es ${today()}.
+${nImg?`Mira ${nImg>1?'las fotos':'la foto'}: es un reporte, pantallazo o correo de la empresa de envíos o de la tienda.`:''}
+${text?`Reporte que pegó el dueño:\n"""${text.slice(0,12000)}"""`:''}
+Saca CADA paquete que aparezca. Responde SOLO con un objeto JSON:
+{"rows":[{"track1":"guía de la tienda o transportadora de EE. UU. (USPS, UPS, FedEx, Amazon…)","track2":"guía o número de la empresa de envíos","track3":"guía nacional en Colombia si aparece","company":"nombre de la empresa de envíos","carrier1":"","shop":"tienda","order":"número de pedido","description":"qué contiene","weight":0,"usd":0,"shipCop":0,"buyDate":"","recvDate":"fecha en que la empresa de envíos lo recibió","shipDate":"fecha en que lo despacharon a Colombia","arrDate":"fecha en que llegó a Colombia","delivDate":"fecha de entrega final","status":"estado tal como aparece"}],"warning":"frase corta si algo no se leía bien"}
+Fechas en formato AAAA-MM-DD. Valores como número (USD con decimales, pesos enteros). No inventes: lo que no aparezca va vacío o en 0.`;
+}
+function xMatch(r){
+  const gs=[r.track1,r.track2,r.track3].map(normG).filter(g=>g.length>=6);if(!gs.length)return null;
+  return S.items.find(it=>{const s=shipOf(it),mine=[s.track1,s.track2,s.track3,s.order].map(normG).filter(g=>g.length>=6);
+    return mine.some(m=>gs.some(g=>g===m||(Math.min(g.length,m.length)>=10&&(g.endsWith(m)||m.endsWith(g)))))})||null;
+}
+function xChanges(it,r){const s=it?shipOf(it):{},ch={};
+  for(const [k]of SHIP_F){if(k==='shipNote')continue;const v=r[k];if(v===''||v==null||v===0)continue;if(String(s[k]??'')===String(v)||(/^track/.test(k)&&normG(s[k])===normG(v)))continue;ch[k]=v}
+  return ch}
+function xRender(){
+  const b=$('#xRes');if(!xRows.length){b.innerHTML='';$('#xSave').classList.add('hide');return}
+  const lab=Object.fromEntries(SHIP_F);
+  b.innerHTML=`<p class="note" style="margin:4px 0">Revisa. Lo marcado se guarda en tu inventario.</p>`+xRows.map((r,i)=>{
+    const keys=Object.keys(r.ch),g=[r.track1,r.track2].filter(Boolean).join(' · ');
+    const head=r.it?`<b>📦 ${esc(r.it.name||'Artículo')}</b>`:`<b>❓ No está en tu inventario</b> <span class="note" style="margin:0">${esc(r.description||'')}</span>`;
+    const body=r.it?(keys.length?keys.map(k=>`${esc(lab[k])}: <b>${esc(SHIP_DATES.includes(k)?fdate(r.ch[k]):r.ch[k])}</b>`).join('<br>'):'Ya estaba al día.'):'Márcalo para crearlo como artículo nuevo con estos datos.';
+    return `<label class="chk" style="align-items:flex-start;border-top:1px solid var(--line);padding:10px 0"><input type="checkbox" data-xi="${i}" ${r.ok?'checked':''} ${r.it&&!keys.length?'disabled':''}><span>${head}<br><span class="note" style="margin:0">Guía: ${esc(g||'sin guía')}${r.status?` · ${esc(r.status)}`:''}</span><br><span style="font-size:14px">${body}</span></span></label>`}).join('');
+  $('#xSave').classList.toggle('hide',!xRows.some(r=>r.it?Object.keys(r.ch).length:true));
+}
+async function xRead(){
+  const msg=$('#xMsg'),text=$('#xText').value.trim();msg.classList.remove('err');
+  if(!text&&!xFiles.length){msg.textContent='Pega el reporte o agrega una foto o pantallazo.';return}
+  if(!C.sample){msg.textContent='La IA no está disponible en esta vista. Abre la Vitrina en claude.ai.';msg.classList.add('err');return}
+  let images=[];
+  if(xFiles.length){const lim=await C.sample.limits().catch(()=>null);
+    if(!lim||!lim.images){if(!text){msg.textContent=AI_ERR.images_unavailable;msg.classList.add('err');return}}
+    else for(const f of xFiles.slice(0,Math.min(4,lim.images.maxCount||4))){try{images.push(await toJpeg(await decode(f),1800,0.85))}catch(e){}}}
+  const btn=$('#xGo');btn.disabled=true;msg.textContent='Leyendo el reporte… puede tardar hasta un minuto.';
+  try{
+    const r=await C.sample.json(xPrompt(text,images.length),images.length?{images}:{});
+    const s=v=>typeof v==='string'?v.trim().slice(0,80):(typeof v==='number'&&v?String(v):''),d=v=>/^\d{4}-\d{2}-\d{2}$/.test(s(v))?s(v):'';
+    const num=v=>{const n=parseFloat(String(v??'').replace(/[^\d.,]/g,'').replace(',','.'));return isFinite(n)&&n>0?String(n):''};
+    xRows=(r&&Array.isArray(r.rows)?r.rows:[]).slice(0,80).map(o=>{o=o||{};
+      const row={track1:s(o.track1),track2:s(o.track2),track3:s(o.track3),company:s(o.company),carrier1:s(o.carrier1),shop:s(o.shop),order:s(o.order),description:s(o.description),
+        weight:num(o.weight),usd:num(o.usd),shipCop:toPesos(o.shipCop)?String(toPesos(o.shipCop)):'',buyDate:d(o.buyDate),recvDate:d(o.recvDate),shipDate:d(o.shipDate),arrDate:d(o.arrDate),delivDate:d(o.delivDate),status:s(o.status)};
+      row.it=xMatch(row);row.ch=xChanges(row.it,row);row.ok=!!row.it&&Object.keys(row.ch).length>0;return row}).filter(r=>r.track1||r.track2||r.track3||r.order);
+    const m=xRows.filter(r=>r.it).length;
+    msg.textContent=xRows.length?`Encontré ${xRows.length} ${xRows.length===1?'paquete':'paquetes'}: ${m} ${m===1?'coincide':'coinciden'} con tu inventario por la guía.${r&&r.warning?' '+s(r.warning):''}`:'No encontré guías en lo que enviaste.';
+    xRender();
+  }catch(e){msg.textContent=(AI_ERR[e&&e.code]||'Algo falló al leer el reporte. Inténtalo de nuevo.')+(e&&e.code?` (código: ${String(e.code).slice(0,40)})`:'');msg.classList.add('err')}
+  finally{btn.disabled=false}
+}
+function xSave(){
+  let up=0,nw=0;
+  for(const r of xRows.filter(r=>r.ok)){
+    const vals=Object.fromEntries(SHIP_F.map(([k])=>[k,r[k]]).filter(([k,v])=>v&&k!=='shipNote'));
+    if(r.it){r.it.ship={...shipOf(r.it),...r.ch};touch(r.it);up++}
+    else{const it=newItem();it.name=r.description||('Paquete '+(r.track1||r.track2));it.status='disponible';it.ship=vals;S.items.unshift(it);touch(it);nw++}
+    if(r.company)S.set.shipCo=r.company;
+  }
+  xRows=[];xRender();$('#xText').value='';xFiles=[];$('#xFilesL').textContent='';$('#xD').close();renderAll();
+  toast([up&&`${up} ${up===1?'artículo actualizado':'artículos actualizados'}`,nw&&`${nw} ${nw===1?'artículo nuevo':'artículos nuevos'}`].filter(Boolean).join(' · ')||'Nada que guardar');
+}
+$('#xBtn').onclick=()=>{xRows=[];xRender();$('#xMsg').textContent='';$('#xD').showModal()};
+$('#xPhoto').onchange=e=>{xFiles=[...e.target.files].slice(0,4);e.target.value='';$('#xFilesL').textContent=xFiles.length?`${xFiles.length} ${xFiles.length===1?'foto lista':'fotos listas'}`:''};
+$('#xGo').onclick=xRead;
+$('#xRes').onchange=e=>{const i=e.target.dataset.xi;if(i!=null)xRows[+i].ok=e.target.checked};
+$('#xSave').onclick=xSave;
 
 load();
 }
