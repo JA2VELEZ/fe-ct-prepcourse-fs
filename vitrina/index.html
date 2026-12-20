@@ -775,7 +775,8 @@ async function load(){
     }catch(e){status('Sin conexión con el guardado; uso este navegador');fromLocal()}
   }else{fromLocal();status('Guardado solo en este navegador')}
   if(!sample){$('#aiBtn').title='La IA no está disponible en esta vista'}
-  
+  // Artículos de subasta ya guardados sin el #: se lo agrego al inicio
+  S.items.forEach(it=>{const n=withLot(it.name,(it.ship||{}).title);if(it.name&&n!==it.name.trim()){it.name=n;persist('it-'+it.id)}});
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
   renderAll();route();
 }
@@ -1200,7 +1201,7 @@ async function analyze(){
     const t=S.items.find(x=>x.id===id);if(!t||!r||typeof r!=='object')throw{code:'invalid_json'};
     const A=k=>Array.isArray(r[k])?r[k]:[],s=v=>typeof v==='string'?v:'';
     t.ai={hook:s(r.hook),igCaption:s(r.igCaption),fbText:s(r.fbText),hashtags:A('hashtags').map(String).map(h=>h.startsWith('#')?h:'#'+h),tips:A('tips').map(String),angles:A('angles').map(String),reel:A('reel').map(x=>({s:s(x&&x.s),d:s(x&&x.d)})),times:s(r.times),audience:s(r.audience),videoIdeas:A('videoIdeas').map(String),searchQuery:s(r.searchQuery),facts:A('facts').map(x=>({k:s(x&&x.k),v:s(x&&x.v)})),usdRef:s(r.usdRef),tagPrice:s(r.tagPrice),identNote:s(r.identNote),confidence:s(r.confidence)};
-    if((!t.name||genName(t))&&s(r.name).trim()){if(t.name&&!shipOf(t).title)t.ship={...shipOf(t),title:t.name};t.name=s(r.name).trim()}if(!t.brand)t.brand=s(r.brand);if(!t.model)t.model=s(r.model);if(!t.code)t.code=s(r.code);if(!t.gender&&['Dama','Caballero','Unisex','Niño','Niña'].includes(r.gender))t.gender=r.gender;if(!t.color)t.color=s(r.color);if(!t.sizes)t.sizes=s(r.sizes);
+    if((!t.name||genName(t))&&s(r.name).trim()){if(t.name&&!shipOf(t).title)t.ship={...shipOf(t),title:t.name};t.name=withLot(s(r.name),t.name,shipOf(t).title)}if(!t.brand)t.brand=s(r.brand);if(!t.model)t.model=s(r.model);if(!t.code)t.code=s(r.code);if(!t.gender&&['Dama','Caballero','Unisex','Niño','Niña'].includes(r.gender))t.gender=r.gender;if(!t.color)t.color=s(r.color);if(!t.sizes)t.sizes=s(r.sizes);
     if(!t.desc)t.desc=s(r.shortDesc);
     if(!t.details.trim())t.details=A('features').map(f=>`${s(f&&f.t)}: ${s(f&&f.d)}`).join('\n');
     t.post={};touch(t);
@@ -1950,6 +1951,9 @@ function trackUrl(c,t){const g=normG(t);if(!g)return'';
   if(c==='DHL')return'https://www.dhl.com/us-en/home/tracking/tracking-express.html?tracking-id='+g;return''}
 const shipOf=it=>it.ship||{};
 // Nombre provisional (título de eBay, lote «#066 - …», «Paquete …»): la IA lo cambia por el nombre real que ve en la foto
+// Subasta: si el título de eBay empieza con #066, el nombre conserva ese # al inicio
+const lotOf=(...t)=>{for(const x of t){const m=String(x||'').match(/^\s*#\s*(\d+)/);if(m)return '#'+m[1]}return ''};
+const withLot=(n,...t)=>{n=String(n||'').trim();const l=lotOf(...t);return !n||!l||/^#\s*\d/.test(n)?n:l+' '+n};
 function genName(it){const n=(it.name||'').trim(),t=(shipOf(it).title||'').trim();return!n||(!!t&&n===t)||/^#\d+\s*-/.test(n)||/^(Paquete|Artículo eBay) /.test(n)}
 function shipStage(it){const s=shipOf(it);
   if(s.delivDate)return'Entregado';if(s.arrDate)return'En Colombia';if(s.shipDate)return'Despachado';if(s.recvDate)return'En la empresa de envíos';if(s.usDeliv)return'Entregado al casillero · sin confirmar';
@@ -2019,7 +2023,7 @@ async function xRead(){
       const row={track1:cleanTrack(s(o.track1)),track2:s(o.track2),hawbGroup:s(o.hawbGroup).slice(0,40),coStatus:s(o.status).slice(0,40),content:s(o.content).slice(0,80),recvTime:s(o.recvTime).slice(0,20),consol:s(o.consol).slice(0,40),master:s(o.master).slice(0,40),billDate:d(o.billDate),releaseDate:d(o.releaseDate),carrier3:s(o.carrier3).slice(0,40),handDate:d(o.handDate),
         hist:Array.isArray(o.history)?o.history.slice(0,40).map(h=>[s(h&&h.date),s(h&&h.status),s(h&&h.note)].filter(Boolean).join(' · ')).filter(Boolean).join('\n').slice(0,3000):'',track3:s(o.track3),company:s(o.company),carrier1:s(o.carrier1),shop:s(o.shop),order:s(o.order),description:s(o.description),
         weight:num(o.weight),usd:num(o.usd),shipCop:toPesos(o.shipCop)?String(toPesos(o.shipCop)):'',buyDate:d(o.buyDate),recvDate:d(o.recvDate),shipDate:d(o.shipDate),arrDate:d(o.arrDate),delivDate:d(o.delivDate),status:s(o.status)};
-      row.product=s(o.product).slice(0,120);row.it=xMatch(row);row.ch=xChanges(row.it,row);if(row.it&&row.product&&row.product.toLowerCase()!==(row.it.name||'').toLowerCase())row.ch.name=row.product;row.ok=!!row.it&&Object.keys(row.ch).length>0;return row}).filter(r=>r.track1||r.track2||r.track3||r.order);
+      row.product=s(o.product).slice(0,120);row.it=xMatch(row);row.ch=xChanges(row.it,row);if(row.it&&row.product){const nm=withLot(row.product,row.it.name,shipOf(row.it).title);if(nm.toLowerCase()!==(row.it.name||'').toLowerCase())row.ch.name=nm}row.ok=!!row.it&&Object.keys(row.ch).length>0;return row}).filter(r=>r.track1||r.track2||r.track3||r.order);
     const m=xRows.filter(r=>r.it).length;
     msg.textContent=xRows.length?`Encontré ${xRows.length} ${xRows.length===1?'paquete':'paquetes'}: ${m} ${m===1?'coincide':'coinciden'} con tu inventario por la guía.${r&&r.warning?' '+s(r.warning):''}`:'No encontré guías en lo que enviaste.';
     xRender();
@@ -2129,11 +2133,11 @@ async function eRead(){
         sellerName:s(o.sellerName).slice(0,60),sellerLoc:s(o.sellerLoc).slice(0,60),buyTime:s(o.buyTime).slice(0,20),itemUsd:price?String(price):'',qty:+o.qty>0?String(Math.round(+o.qty)):'',taxUsd:tax?String(tax):'',shipUsd:ship?String(ship):'',
         payMethod:s(o.payMethod).replace(/\S+@\S+/g,'').replace(/correo[^,;]*/i,'').trim().slice(0,30),paidDate:d(o.paidDate),trackDate:d(o.trackDate),returns:s(o.returns).slice(0,80),condition:s(o.condition).slice(0,40),lockerCode:s(o.lockerCode).replace(/[^A-Za-z0-9-]/g,'').slice(0,20),shipTo:s(o.shipTo).slice(0,120)};
       if(!row.carrier1&&/^9[2-5]\d{18,24}$/.test(normG(row.track1)))row.carrier1='USPS';else if(!row.carrier1&&/^1Z/.test(normG(row.track1)))row.carrier1='UPS';
-      row.it=eMatch(row);row.name=row.product||row.title;
+      row.it=eMatch(row);row.name=withLot(row.product||row.title,row.title);
       const vals={title:row.title,shop:'eBay',itemNo:row.itemNo,order:row.order,seller:row.seller,sellerName:row.sellerName,sellerLoc:row.sellerLoc,usd:row.usd,itemUsd:row.itemUsd,qty:row.qty,taxUsd:row.taxUsd,shipUsd:row.shipUsd,payMethod:row.payMethod,paidDate:row.paidDate,returns:row.returns,buyDate:row.buyDate,buyTime:row.buyTime,trackDate:row.trackDate,usDeliv:row.usDeliv,carrier1:row.carrier1,track1:row.track1,company:S.set.shipCo||'Feniscargo',lockerCode:row.lockerCode,shipTo:row.shipTo};
       row.ch={};for(const [k,v]of Object.entries(vals)){if(!v)continue;const cur0=row.it?shipOf(row.it)[k]:'';if(row.it&&cur0&&(k==='company'||(/^track/.test(k)&&normG(cur0)===normG(v))))continue;if(String(cur0??'')!==String(v))row.ch[k]=v}
       if(row.eta&&!row.usDeliv&&(!row.it||!shipOf(row.it).usDeliv))row.ch.eta=row.eta;
-      if(row.it&&row.product&&row.product!==row.title&&row.product.toLowerCase()!==(row.it.name||'').toLowerCase())row.ch.name=row.product;
+      if(row.it&&row.product&&row.product!==row.title&&row.name.toLowerCase()!==(row.it.name||'').toLowerCase())row.ch.name=row.name;
       row.ok=!row.it||Object.keys(row.ch).length>0;return row}).filter(r=>r.title||r.itemNo||r.order);
     const n=eRows.filter(r=>!r.it).length;
     msg.textContent=eRows.length?`Encontré ${eRows.length} ${eRows.length===1?'artículo':'artículos'}: ${n} ${n===1?'nuevo':'nuevos'} y ${eRows.length-n} que ya tenías.${r&&r.warning?' '+s(r.warning):''}`:'No encontré compras en lo que enviaste.';
