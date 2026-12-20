@@ -611,7 +611,8 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div class="row" style="margin:8px 0"><label class="btn ghost" style="cursor:pointer">📷 Agregar foto<input type="file" id="ePhoto" accept="image/*" multiple hidden></label><button type="button" class="btn ghost" id="ePaste">📋 Pegar</button><span class="note" id="eFilesL"></span></div>
   <div class="pths" id="eThumbs"></div>
   <p class="note" style="margin:0 0 8px">¿Usas Recortes? Haz el recorte y toca <b>📋 Pegar</b>, o pega con Ctrl+V (en el celular: mantén presionado el cuadro de texto → Pegar).</p>
-  <div class="row"><button class="btn red" type="button" id="eGo">Leer compras</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
+  <label class="f">Dólar hoy (TRM) <em>(para pasar lo que pagaste a pesos en «Lo que me costó»)</em><input type="number" id="eTrm" inputmode="numeric" min="0" placeholder="Ej. 4100"></label>
+  <div class="row" style="margin-top:10px"><button class="btn red" type="button" id="eGo">Leer compras</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
   <p class="note" id="eMsg" role="status" style="margin:10px 0 0"></p>
   <div id="eRes"></div>
   <div class="row" style="margin-top:10px"><button class="btn red hide" type="button" id="eSave">Guardar en mi inventario</button></div>
@@ -804,7 +805,7 @@ function renderList(){
   const rows=S.items.filter(i=>(!S.filter||(S.filter==='camino'?shipOpen(i):i.status===S.filter))&&(!q||[i.name,i.brand,i.model,i.sizes,i.code,shipOf(i).track1,shipOf(i).track2,shipOf(i).track3,shipOf(i).order].join(' ').toLowerCase().includes(q)));
   const disp=S.items.filter(i=>i.status==='disponible');
   $('#count').textContent=S.items.length?`${S.items.length} artículos · ${disp.length} disponibles · ${cop(disp.reduce((s,i)=>s+(+i.price||0),0))||'$0'} en vitrina`:'Aún no hay artículos.';
-  $('#list').innerHTML=rows.map(i=>`<div class="itw"><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||'Sin precio')}</small>${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
+  $('#list').innerHTML=rows.map(i=>`<div class="itw"><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
 }
 function select(id){S.cur=id;renderAll();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})}
 function renderAll(){
@@ -818,7 +819,7 @@ function renderHead(){
   const it=cur();
   $('#hName').textContent=it.name||'Artículo sin nombre';
   $('#hMeta').textContent=[it.brand,it.gender,it.color,it.sizes&&('Tallas '+it.sizes)].filter(Boolean).join(' · ')||'Completa los datos o usa la IA';
-  $('#hPrice').textContent=cop(it.price)||'Ponle precio';
+  $('#hPrice').textContent=cop(it.price)||(shipOf(it).usd?`Ponle precio · te costó US$ ${shipOf(it).usd}`:'Ponle precio');
   $('#dCount').textContent=`(${(it.desc||'').length}/150 recomendado)`;
 }
 function emptyGal(it){
@@ -2075,17 +2076,19 @@ async function eRead(){
   finally{btn.disabled=false}
 }
 function eSave(){
-  let up=0,nw=0;
-  for(const r of eRows.filter(r=>r.ok)){
-    if(r.it){r.it.ship={...shipOf(r.it),...r.ch};if(r.ch.usDeliv)delete r.it.ship.eta;touch(r.it);up++}
-    else{const it=newItem();it.name=r.title||('Artículo eBay '+r.itemNo);it.brand=r.brand;it.sizes=r.size;it.code=r.itemNo;it.status='disponible';it.ship={...r.ch};S.items.unshift(it);touch(it);nw++}
+  let up=0,nw=0;const trm=toPesos($('#eTrm').value);if(trm&&trm!==S.set.trm){S.set.trm=trm;persist('settings')}
+  // Lo pagado en dólares pasa a «Lo que me costó» en pesos (si no lo habías escrito tú)
+  const toCop=it=>{const u=+shipOf(it).usd;if(trm&&u>0&&!toPesos(it.cost))it.cost=String(Math.round(u*trm))};
+  for(const r of eRows.filter(r=>r.ok||(r.it&&trm&&!toPesos(r.it.cost)&&shipOf(r.it).usd))){
+    if(r.it){r.it.ship={...shipOf(r.it),...r.ch};if(r.ch.usDeliv)delete r.it.ship.eta;toCop(r.it);touch(r.it);up++}
+    else{const it=newItem();it.name=r.title||('Artículo eBay '+r.itemNo);it.brand=r.brand;it.sizes=r.size;it.code=r.itemNo;it.status='disponible';it.ship={...r.ch};toCop(it);S.items.unshift(it);touch(it);nw++}
   }
   if(!S.set.shipCo){S.set.shipCo='Feniscargo';persist('settings')}
   eRows=[];eRender();$('#eText').value='';eFiles=[];eKit.lbl();$('#eD').close();renderAll();
   toast([nw&&`${nw} ${nw===1?'compra nueva':'compras nuevas'}`,up&&`${up} ${up===1?'actualizada':'actualizadas'}`].filter(Boolean).join(' · ')||'Nada que guardar');
 }
 const eKit=pasteKit({ta:'#eText',btn:'#ePaste',label:'#eFilesL',thumbs:'#eThumbs',get:()=>eFiles,set:v=>{eFiles=v}});
-$('#ebBtn').onclick=()=>{eRows=[];eRender();$('#eMsg').textContent='';$('#eD').showModal()};
+$('#ebBtn').onclick=()=>{eRows=[];eRender();$('#eMsg').textContent='';$('#eTrm').value=S.set.trm||'';$('#eD').showModal()};
 $('#ePhoto').onchange=e=>{const fs=[...e.target.files];e.target.value='';eKit.add(fs,fs.length===1?'Foto agregada':'Fotos agregadas')};
 $('#eGo').onclick=eRead;
 $('#eRes').onchange=e=>{const i=e.target.dataset.ei;if(i!=null)eRows[+i].ok=e.target.checked};
