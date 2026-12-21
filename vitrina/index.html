@@ -814,13 +814,16 @@ function liveSync(){
   const busy=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,textarea,select')&&a.closest('#t-datos,#hShip,dialog[open]'))};
   const apply=()=>{if(busy()){pend=true;return}pend=false;renderAll()};
   document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend&&!busy())apply()},300)});
-  try{C.col.onSnapshot(snap=>{let ch=false;
+  try{C.col.onSnapshot(snap=>{let ch=false,healed=0;
     for(const d of snap.docs){const r=d.data();if(!r)continue;const w=r._w||0;
       if(d.id==='settings'){if(w>(S.set._w||0)){Object.assign(S.set,JSON.parse(JSON.stringify(r)));ch=true}continue}
       const L=lists[d.id.slice(0,2)];if(!L)continue;const arr=L(),id=d.id.slice(3),loc=arr.find(x=>x.id===id);
       if(!loc){if(!(C.gone&&C.gone.has(d.id))){arr.push(JSON.parse(JSON.stringify(r)));ch=true}continue}
+      // Una ventana vieja guardó una copia anterior encima: vuelvo a guardar la versión más nueva que tengo aquí
+      if(loc._w&&w<loc._w){persist(d.id,true);if(!w||loc._w-w>60000)healed++;continue}
       if(w>(loc._w||0)){if(busy()&&S.cur===id){pend=true;continue}for(const k of Object.keys(loc))delete loc[k];Object.assign(loc,JSON.parse(JSON.stringify(r)));ch=true}
     }
+    if(healed)toast('⚠️ Otra ventana vieja de la Vitrina intentó borrar tus cambios. Los volví a guardar. Cierra la Vitrina en los otros lugares donde la tengas abierta.');
     if(ch){if(S.cur&&!S.items.some(i=>i.id===S.cur))S.cur=null;apply();status('Sincronizado')}
   },e=>console.warn('sync',e))}catch(e){console.warn('sync',e)}
 }
