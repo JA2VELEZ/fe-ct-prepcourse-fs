@@ -801,6 +801,7 @@ async function load(){
   if(!sample){$('#aiBtn').title='La IA no está disponible en esta vista'}
   // Artículos de subasta ya guardados sin el #: se lo agrego al inicio
   S.items.forEach(it=>{const n=withLot(it.name,(it.ship||{}).title);if(it.name&&n!==it.name.trim()){it.name=n;persist('it-'+it.id)}});
+  {const seen=new Set();for(const it of S.items){const o=normG((it.ship||{}).order);if(o.length>=6&&!seen.has(o)){seen.add(o);splitOrder(it)}}}
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
   renderAll();route();
   if(C.mode==='db')liveSync();
@@ -909,7 +910,7 @@ function renderHead(){
 // Ficha de compra y guías, siempre a la vista (toca un dato para copiarlo)
 // Modo edición dentro de la ficha: todos los espacios se pueden cambiar aquí mismo
 let hEdit=false;
-const H_TXT=[['order','N.º de pedido'],['itemNo','N.º de artículo'],['shop','Tienda'],['seller','Vendedor'],['usd','Pagado en total (US$)'],['itemUsd','Precio del artículo (US$)'],['shipUsd','Envío en EE. UU. (US$)'],['taxUsd','Impuesto (US$)'],['shipCop','Envío a Colombia (COP)'],['carrier1','Transportadora en EE. UU.'],['track1','Guía inicial'],['company','Empresa de envíos'],['track2','Guía del casillero'],['hawbGroup','Guía agrupada'],['carrier3','Transportadora nacional'],['track3','Guía nacional'],['weight','Peso (lb)'],['lockerCode','Código de casillero']];
+const H_TXT=[['order','N.º de pedido'],['itemNo','N.º de artículo'],['shop','Tienda'],['seller','Vendedor'],['usd','Lo que pagué por este artículo (US$)'],['orderUsd','Total del pedido (US$)'],['itemUsd','Precio del artículo (US$)'],['shipUsd','Envío en EE. UU. (US$)'],['taxUsd','Impuesto (US$)'],['shipCop','Envío a Colombia (COP)'],['carrier1','Transportadora en EE. UU.'],['track1','Guía inicial'],['company','Empresa de envíos'],['track2','Guía del casillero'],['hawbGroup','Guía agrupada'],['carrier3','Transportadora nacional'],['track3','Guía nacional'],['weight','Peso (lb)'],['lockerCode','Código de casillero']];
 const H_DT=[['buyDate','Comprado'],['buyTime','Hora de compra','t'],['paidDate','Pagado'],['trackDate','Guía disponible'],['eta','Llegada estimada al casillero'],['usDeliv','Entregado al casillero (tienda)'],['recvDate','Recibido en el casillero'],['recvTime','Hora de recibido','t'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['billDate','Facturado'],['releaseDate','Liberado'],['handDate','Entregado a transportadora nacional'],['delivDate','Entregado (me llegó)']];
 function renderHEdit(it){
   const s=shipOf(it),inp=(a,v,l,t,w)=>`<label${w?' class="wide"':''}><small>${esc(l)}</small><input type="${t||'text'}" ${a} value="${esc(v??'')}"></label>`;
@@ -930,7 +931,7 @@ function renderHShip(it){
   const sb=guiaSibs(it),sbH=sb.length?`<div class="ed" style="font-size:14px">📦 <b>En esta misma guía vienen ${sb.length+1} artículos.</b>${(t=>t?` <b>💵 Total compra de la caja: ${esc(t)}</b>.`:'')(cajaTotal([it,...sb]))} Los otros: ${sb.map(o=>`<a href="#" data-goit="${esc(o.id)}">${esc(o.name||'Artículo')}</a>`).join(', ')}</div>`:'';
   // Toca un dato para cambiarlo; 📋 lo copia
   const cell=([l,v,k])=>k?`<div><small>${esc(l)}</small><button class="cp" data-ef="${esc(k)}" title="Toca para cambiarlo">${esc(v)}</button><button class="cpy" data-cp="${esc(v)}" title="Copiar" aria-label="Copiar ${esc(l)}">📋</button></div>`:`<div><small>${esc(l)}</small><button class="cp" data-cp="${esc(v)}" title="Copiar">${esc(v)}</button></div>`;
-  $('#hShip').innerHTML=`<h4>📦 Compra y guías <button class="btn ghost hed" data-hedit>✏️ Editar todo</button></h4>`+F.map(cell).join('')+sbH+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:''),k])).join('')+tot:'')+`<div class="row2"><button class="btn red" data-hedit>✏️ Editar todo (precio, valores, guías, fechas)</button><button class="btn ghost" data-shopen>${F.length?'Ver todos los datos':'➕ Agregar guía y datos de compra'}</button></div>`;
+  $('#hShip').innerHTML=`<h4>📦 Compra y guías <button class="btn ghost hed" data-hedit>✏️ Editar todo</button></h4>`+F.map(cell).join('')+orderNote(it)+sbH+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:''),k])).join('')+tot:'')+`<div class="row2"><button class="btn red" data-hedit>✏️ Editar todo (precio, valores, guías, fechas)</button><button class="btn ghost" data-shopen>${F.length?'Ver todos los datos':'➕ Agregar guía y datos de compra'}</button></div>`;
 }
 const hEditOn=f=>{const it=cur();if(!it)return;hEdit=true;renderHEdit(it);const sel=f===true?'[data-hk=name]':typeof f==='string'?f:'';const n=sel&&$('#hShip '+sel);(n||$('#hShip')).scrollIntoView({behavior:'smooth',block:n?'center':'start'});if(n)setTimeout(()=>{n.focus();if(n.select&&n.type!=='date')try{n.select()}catch(e){}},350)};
 $('#hPrice').title='Toca para cambiar el precio';$('#hPrice').onclick=()=>hEditOn('[data-hk=price]');
@@ -938,7 +939,7 @@ $('#hName').title='Toca para editar';$('#hName').onclick=()=>hEditOn(true);$('#h
 $('#hShip').oninput=e=>{const it=cur(),el=e.target;if(!it)return;
   if(el.dataset.hk){const k=el.dataset.hk;it[k]=el.value;it.post={};if(k==='name')it.nameByUser=true;const d=$(`#t-datos [data-k="${k}"]`);if(d)d.value=el.value;if(k==='name')$('#hName').textContent=el.value||'Artículo sin nombre'}
   else if(el.dataset.hs){const k=el.dataset.hs;it.ship={...shipOf(it),[k]:el.value.trim()?el.value:''};const d=$(`#shipBox [data-sh="${k}"]`);if(d)d.value=el.value}
-  else return;touch(it);clearTimeout(hEditOn._t);hEditOn._t=setTimeout(renderList,400)};
+  else return;touch(it);const sp=['itemUsd','orderUsd'].includes(el.dataset.hs);clearTimeout(hEditOn._t);hEditOn._t=setTimeout(()=>{if(sp)splitOrder(it);renderList()},400)};
 $('#hShip').onclick=e=>{const c=e.target.closest('[data-cp]');if(c){copy(c.dataset.cp);return}
   {const f=e.target.closest('[data-ef]');if(f){hEditOn(`[data-hs="${f.dataset.ef}"]`);return}}
   {const g=e.target.closest('[data-goit]');if(g){e.preventDefault();select(g.dataset.goit);return}}
@@ -2107,7 +2108,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pic]');if(
 
 /* ---------- compra y envío de cada artículo (tienda → casillero → Colombia → entregado) ---------- */
 const SHIP_F=[['shop','Tienda donde lo compré'],['order','N.º de pedido'],['itemNo','N.º de artículo (eBay)'],['seller','Vendedor'],['buyDate','Fecha de compra'],['usd','Valor de compra (USD)'],['shipCop','Valor del envío (COP)'],['carrier1','Transportadora en EE. UU.'],['track1','Guía inicial (de la tienda)'],['eta','Llegada estimada al casillero'],['usDeliv','Entregado al casillero (según la tienda)'],['company','Empresa de envíos'],['track2','Guía de la empresa de envíos'],['weight','Peso (lb)'],['recvDate','Recibido por la empresa de envíos'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['track3','Guía nacional (Colombia)'],['delivDate','Entregado (me llegó)'],['shipNote','Nota del envío']];
-SHIP_F.push(['sellerName','Empresa vendedora'],['sellerLoc','Ciudad del vendedor'],['buyTime','Hora de compra'],['itemUsd','Precio unitario (USD)'],['qty','Cantidad'],['taxUsd','Impuesto (USD)'],['shipUsd','Envío en EE. UU. (USD)'],['payMethod','Medio de pago'],['paidDate','Fecha de pago'],['returns','Devoluciones'],['trackDate','Seguimiento disponible'],['lockerCode','Código de casillero'],['shipTo','Dirección del casillero'],['hawbGroup','Guía agrupada (AGRUPA)'],['coStatus','Estado en el casillero'],['content','Contenido declarado'],['recvTime','Hora de recibido'],['consol','Consolidado'],['master','Guía master'],['billDate','Facturado'],['releaseDate','Liberado / desbloqueado'],['carrier3','Transportadora nacional'],['handDate','Entregado a transportadora nacional'],['hist','Historial del casillero'],['title','Título en eBay']);
+SHIP_F.push(['orderUsd','Total del pedido (USD)'],['extraUsd','Envío e impuestos repartidos (USD)'],['sellerName','Empresa vendedora'],['sellerLoc','Ciudad del vendedor'],['buyTime','Hora de compra'],['itemUsd','Precio unitario (USD)'],['qty','Cantidad'],['taxUsd','Impuesto (USD)'],['shipUsd','Envío en EE. UU. (USD)'],['payMethod','Medio de pago'],['paidDate','Fecha de pago'],['returns','Devoluciones'],['trackDate','Seguimiento disponible'],['lockerCode','Código de casillero'],['shipTo','Dirección del casillero'],['hawbGroup','Guía agrupada (AGRUPA)'],['coStatus','Estado en el casillero'],['content','Contenido declarado'],['recvTime','Hora de recibido'],['consol','Consolidado'],['master','Guía master'],['billDate','Facturado'],['releaseDate','Liberado / desbloqueado'],['carrier3','Transportadora nacional'],['handDate','Entregado a transportadora nacional'],['hist','Historial del casillero'],['title','Título en eBay']);
 // Quita el prefijo 420 + código postal que algunos casilleros le ponen a la guía de USPS
 const cleanTrack=t=>{const m=normG(t).match(/^420\d{5}(?:\d{4})?(9[2-5]\d{18,24})$/);return m?m[1]:t};
 const SHIP_DATES=['buyDate','paidDate','trackDate','eta','usDeliv','recvDate','shipDate','arrDate','billDate','releaseDate','handDate','delivDate'];
@@ -2142,7 +2143,7 @@ function renderShip(){
 }
 $('#shipBox').addEventListener('input',e=>{const k=e.target.dataset.sh,it=cur();if(!k||!it)return;
   it.ship={...shipOf(it),[k]:e.target.value.trim()?e.target.value:''};if(k==='company'&&e.target.value.trim())S.set.shipCo=e.target.value.trim();
-  touch(it);clearTimeout(renderShip._t);renderShip._t=setTimeout(()=>{renderShipLite();renderList();renderHShip(it)},400)});
+  touch(it);clearTimeout(renderShip._t);renderShip._t=setTimeout(()=>{if(['itemUsd','orderUsd'].includes(k))splitOrder(it);renderShipLite();renderList();renderHShip(it)},400)});
 function renderShipLite(){const it=cur();if(!it)return;const keep=document.activeElement;renderShip();if(keep&&keep.dataset&&keep.dataset.sh)keep.focus()}
 
 /* ---------- cruzar con el reporte de la empresa de envíos ---------- */
@@ -2162,6 +2163,19 @@ const sameG=(a,b)=>{a=normG(a);b=normG(b);return a.length>=6&&b.length>=6&&(a===
 // Total de compra de los artículos de una caja: dólares pagados y lo que costaron en pesos
 function cajaTotal(grp){const u=grp.reduce((a,i)=>a+(+shipOf(i).usd||0),0),c=grp.reduce((a,i)=>a+(toPesos(i.cost)||0),0),f=grp.filter(i=>!(+shipOf(i).usd>0)).length;
   return [u>0&&'US$ '+(Math.round(u*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),c>0&&cop(String(c))].filter(Boolean).join(' · ')+(f&&u>0?` (falta el valor de ${f})`:'')}
+// Pedido con varios artículos pagados juntos: cada uno queda con su precio + su parte igual del envío y los impuestos
+const orderSibs=it=>{const o=normG(shipOf(it).order);return o.length<6?[]:S.items.filter(i=>normG(shipOf(i).order)===o)};
+function splitOrder(it){const G=orderSibs(it);if(G.length<2)return 0;
+  const s0=shipOf(G[0]),tot=+(G.map(i=>shipOf(i).orderUsd).find(v=>+v>0)||(G.every(i=>shipOf(i).usd===s0.usd)?s0.usd:0));if(!(tot>0))return 0;
+  const P=G.map(i=>+shipOf(i).itemUsd||0);
+  if(P.some(p=>!(p>0))){G.forEach(i=>{if(shipOf(i).orderUsd!==String(tot)){i.ship={...shipOf(i),orderUsd:String(tot)};touch(i)}});return -1}
+  const ex=tot-P.reduce((a,b)=>a+b,0);if(ex<-0.009)return -2;const per=Math.round(ex/G.length*100)/100;let acc=0;
+  G.forEach((i,n)=>{const s=shipOf(i),u=n<G.length-1?Math.round((P[n]+per)*100)/100:Math.round((tot-acc)*100)/100;acc+=u;const us=u.toFixed(2),pe=per.toFixed(2);
+    if(s.usd!==us||s.extraUsd!==pe||s.orderUsd!==String(tot)){i.ship={...s,orderUsd:String(tot),extraUsd:pe,usd:us};touch(i)}});
+  return G.length}
+function orderNote(it){const G=orderSibs(it);if(G.length<2)return '';const s=shipOf(it),tot=s.orderUsd||'',miss=G.filter(i=>!(+shipOf(i).itemUsd>0));
+  const lk=i=>i===it?'<b>este</b>':`<a href="#" data-goit="${esc(i.id)}">${esc(i.name||'Artículo')}</a>`;
+  return `<div class="ed" style="font-size:14px">🧾 <b>Este pedido trae ${G.length} artículos${tot?` por US$ ${esc(tot)} en total`:''}.</b> `+(miss.length?`Para repartir el envío y los impuestos, toca <b>Editar todo</b> y pon el <b>Precio del artículo (US$)</b> de: ${miss.map(lk).join(', ')}.`:`Cada uno tiene su precio + US$ ${esc(s.extraUsd||'0')} de envío e impuestos repartidos.`)+`</div>`}
 function guiaSibs(it){const s=shipOf(it);return S.items.filter(o=>{if(o===it)return false;const t=shipOf(o);return sameG(s.track1,t.track1)||sameG(s.track2,t.track2)||sameG(s.track1,t.track2)||sameG(s.track2,t.track1)})}
 // Copia los datos del paquete de «it» a los demás artículos de la misma guía (fill: solo llena lo vacío)
 function syncGuia(it,fill){let n=0;const s=shipOf(it);
@@ -2338,6 +2352,7 @@ function eSave(){
     if(r.it){const {name,...ch}=r.ch;if(name&&!r.it.nameByUser)r.it.name=name;r.it.ship={...shipOf(r.it),...ch};if(r.ch.usDeliv)delete r.it.ship.eta;toCop(r.it);touch(r.it);done.push(r.it);up++}
     else{const it=newItem();it.name=r.name||('Artículo eBay '+r.itemNo);it.brand=r.brand;it.sizes=r.size;it.code=r.itemNo;{const cd=['Nuevo · Original','Nuevo con caja','Nuevo sin caja','Usado como nuevo','Usado'].find(c=>c.toLowerCase()===(r.condition||'').toLowerCase());if(cd)it.cond=cd}it.status='disponible';it.ship={...r.ch};toCop(it);S.items.unshift(it);touch(it);done.push(it);nw++}
   }
+  {const seen=new Set();for(const it of done){const o=normG(shipOf(it).order);if(o&&!seen.has(o)){seen.add(o);splitOrder(it)}}}
   for(const it of done){const sb=guiaSibs(it);if(!sb.length)continue;for(const o of sb)syncGuia(o,true);syncGuia(it,true)}
   if(!S.set.shipCo){S.set.shipCo='Feniscargo';persist('settings')}
   eRows=[];eRender();$('#eText').value='';eFiles=[];eKit.lbl();$('#eD').close();renderAll();attachShots(fs,done);
