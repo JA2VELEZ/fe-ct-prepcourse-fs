@@ -783,7 +783,8 @@ function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e
 function lsPut(){try{localStorage.setItem(LS,JSON.stringify({items:S.items,sales:S.sales,clients:S.clients,expenses:S.expenses,set:S.set}));return true}catch(e){return false}}
 const chains={},timers={};
 function docBody(key){if(key==='settings')return S.set;const p=key.slice(0,2),id=key.slice(3);return(p==='it'?S.items:p==='sa'?S.sales:p==='ga'?S.expenses:S.clients).find(x=>x.id===id)}
-const PJ={};
+const PJ={},BK={};
+function bkFix(it){const c=BK[it.id];if(!c||!((+c._w||0)>(+it._w||0)))return false;for(const k of Object.keys(it))delete it[k];Object.assign(it,JSON.parse(JSON.stringify(c)));return true}
 function pjFix(it){const j=PJ[it.id];if(!j||!(j._w>=(+it._w||0)))return false;const s=JSON.stringify(j.photos||[]);if(JSON.stringify(it.photos||[])===s)return false;it.photos=JSON.parse(s);return true}
 function persist(key,now){
   if(C.off)return;const id=key;clearTimeout(timers[id]);
@@ -794,7 +795,9 @@ function persist(key,now){
     // Copia aparte de las fotos (ph-…): si una Vitrina vieja guarda el artículo sin fotos, aquí se recuperan
     let pj=null;if(key.startsWith('it-')){const pid=key.slice(3);if(!it){if(PJ[pid]){delete PJ[pid];pj=()=>C.col.doc('ph-'+pid).delete()}}
       else{const ps=JSON.stringify(it.photos||[]);if(!PJ[pid]||JSON.stringify(PJ[pid].photos)!==ps||PJ[pid]._w<it._w){const j={id:pid,photos:JSON.parse(ps),_w:it._w};PJ[pid]=j;pj=()=>C.col.doc('ph-'+pid).set(j)}}}
-    chains[id]=(chains[id]||Promise.resolve()).then(()=>pj&&pj()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
+    // Respaldo completo (bk-…): una Vitrina vieja no lo toca; si guarda una copia vieja del artículo, se restaura
+    let bk=null;if(key.startsWith('it-')){const bid=key.slice(3);if(!it){if(BK[bid]){delete BK[bid];bk=()=>C.col.doc('bk-'+bid).delete()}}else{const c=JSON.parse(JSON.stringify(it));BK[bid]=c;bk=()=>C.col.doc('bk-'+bid).set(c)}}
+    chains[id]=(chains[id]||Promise.resolve()).then(()=>bk&&bk()).then(()=>pj&&pj()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
       .then(()=>status('Guardado'),e=>status(e&&e.code==='quota_exceeded'?'Sin espacio para guardar':'Error al guardar, se reintenta al editar'));
   },now?0:700);
 }
@@ -807,14 +810,14 @@ async function load(){
     try{
       const snap=await Promise.race([C.col.get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);
       C.mode='db';
-      snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id.startsWith('ph-'))PJ[d.id.slice(3)]=v;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
+      snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id.startsWith('ph-'))PJ[d.id.slice(3)]=v;else if(d.id.startsWith('bk-'))BK[d.id.slice(3)]=v;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
       status(S.items.length?'Sincronizado':'Listo');
     }catch(e){status('Sin conexión con el guardado; uso este navegador');fromLocal()}
   }else{fromLocal();status('Guardado solo en este navegador')}
   if(!sample){$('#aiBtn').title='La IA no está disponible en esta vista'}
   // Artículos de subasta ya guardados sin el #: se lo agrego al inicio
   S.items.forEach(it=>{const n=withLot(it.name,(it.ship||{}).title);if(it.name&&n!==it.name.trim()){it.name=n;persist('it-'+it.id)}});
-  S.items.forEach(it=>{if(pjFix(it))persist('it-'+it.id)});
+  {let n=0;S.items.forEach(it=>{if(bkFix(it)|pjFix(it)){n++;persist('it-'+it.id)}});if(n)setTimeout(()=>toast(`⚠️ Una Vitrina vieja había borrado cambios en ${n===1?'1 artículo':n+' artículos'}. Ya los recuperé.`),1500)}
   {const seen=new Set();for(const it of S.items){const o=normG((it.ship||{}).order);if(o.length>=6&&!seen.has(o)){seen.add(o);splitOrder(it)}}}
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
   renderAll();route();
@@ -837,6 +840,7 @@ function liveSync(){
   document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend&&!busy())apply()},300)});
   try{C.col.onSnapshot(snap=>{let ch=false,healed=0;
     const vw=snap.docs.find(d=>d.id==='ventana');if(vw){const r=vw.data()||{};if(r.sid&&r.sid!==C.vSid){C.vSid=r.sid;if(r.sid!==C.sid)goOff()}}
+    for(const d of snap.docs)if(d.id.startsWith('bk-')){const r=d.data(),b=d.id.slice(3);if(r&&(!BK[b]||(+r._w||0)>(+BK[b]._w||0)))BK[b]=r}
     for(const d of snap.docs)if(d.id.startsWith('ph-')){const r=d.data();if(r&&(!PJ[d.id.slice(3)]||(r._w||0)>(PJ[d.id.slice(3)]._w||0)))PJ[d.id.slice(3)]=r}
     for(const d of snap.docs){const r=d.data();if(!r)continue;const w=r._w||0;
       if(d.id==='settings'){if(w>(S.set._w||0)){Object.assign(S.set,JSON.parse(JSON.stringify(r)));ch=true}continue}
@@ -846,7 +850,7 @@ function liveSync(){
       if(loc._w&&w<loc._w){persist(d.id,true);if(!w||loc._w-w>60000)healed++;continue}
       if(w>(loc._w||0)){if(busy()&&S.cur===id){pend=true;continue}for(const k of Object.keys(loc))delete loc[k];Object.assign(loc,JSON.parse(JSON.stringify(r)));ch=true}
     }
-    for(const it of S.items)if(pjFix(it)){persist('it-'+it.id,true);ch=true;healed++}
+    for(const it of S.items)if(bkFix(it)|pjFix(it)){persist('it-'+it.id,true);ch=true;healed++}
     if(healed)toast('⚠️ Otra ventana vieja de la Vitrina intentó borrar tus cambios. Los volví a guardar. Cierra la Vitrina en los otros lugares donde la tengas abierta.');
     if(ch){if(S.cur&&!S.items.some(i=>i.id===S.cur))S.cur=null;apply();status('Sincronizado')}
   },e=>console.warn('sync',e))}catch(e){console.warn('sync',e)}
@@ -904,7 +908,7 @@ function renderList(){
   const rows=S.items.filter(i=>(!S.filter||(S.filter==='camino'?shipOpen(i):i.status===S.filter))&&(!q||[i.name,i.brand,i.model,i.sizes,i.code,shipOf(i).track1,shipOf(i).track2,shipOf(i).track3,shipOf(i).order].join(' ').toLowerCase().includes(q)));
   const disp=S.items.filter(i=>i.status==='disponible');
   $('#count').textContent=S.items.length?`${S.items.length} artículos · ${disp.length} disponibles · ${cop(disp.reduce((s,i)=>s+(+i.price||0),0))||'$0'} en vitrina`:'Aún no hay artículos.';
-  const rowH=i=>`<div class="itw${i.status!=='vendido'?' cs':''}${SEL.has(i.id)?' on':''}"><label class="pick" title="Seleccionar"><input type="checkbox" data-pick="${esc(i.id)}"${SEL.has(i.id)?' checked':''} aria-label="Seleccionar ${esc(i.name||'artículo')}"></label><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const s=shipOf(i),L=[s.order&&'Pedido '+s.order,s.track1&&'Guía tienda '+s.track1,s.track2&&'Guía '+(s.company||'casillero')+' '+s.track2,s.track3&&'Guía nacional '+s.track3].filter(Boolean);return L.map(t=>`<small class="sl">${esc(t)}</small>`).join('')})()}${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>${i.status!=='vendido'?`<button class="sold" data-sold="${esc(i.id)}" aria-label="Registrar venta de ${esc(i.name||'artículo')}">✅<br>Vendido</button>`:''}</div>`;
+  const rowH=i=>`<div class="itw${i.status!=='vendido'?' cs':''}${SEL.has(i.id)?' on':''}"><label class="pick" title="Seleccionar"><input type="checkbox" data-pick="${esc(i.id)}"${SEL.has(i.id)?' checked':''} aria-label="Seleccionar ${esc(i.name||'artículo')}"></label><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const s=shipOf(i),L=[s.order&&'Pedido '+s.order,s.track1&&'Guía tienda '+s.track1,s.track2?'Guía '+(s.company||'casillero')+' '+s.track2:(s.order||s.track1)&&'Guía '+(s.company||S.set.shipCo||'Feniscargo')+': falta',s.track3&&'Guía nacional '+s.track3].filter(Boolean);return L.map(t=>`<small class="sl">${esc(t)}</small>`).join('')})()}${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>${i.status!=='vendido'?`<button class="sold" data-sold="${esc(i.id)}" aria-label="Registrar venta de ${esc(i.name||'artículo')}">✅<br>Vendido</button>`:''}</div>`;
   // Artículos con la misma guía: van juntos en un cuadro (vienen en la misma caja)
   const seen=new Set(),parts=[];
   for(const i of rows){if(seen.has(i.id))continue;
@@ -966,14 +970,14 @@ function renderHShip(it){
   if(hEdit){if(!$('#hShip').contains(document.activeElement))renderHEdit(it);return}
   const s=shipOf(it),U=v=>+v>0?'US$ '+v:'';
   const F=[['N.º de pedido',s.order,'order'],['N.º de artículo',s.itemNo,'itemNo'],['Tienda',s.shop,'shop'],['Vendedor',s.seller,'seller'],['Pagado',U(s.usd),'usd'],
-    ['Guía inicial'+(s.carrier1?' ('+s.carrier1+')':''),s.track1,'track1'],['Guía '+(s.company||'casillero'),s.track2,'track2'],['Guía agrupada',s.hawbGroup,'hawbGroup'],['Guía nacional'+(s.carrier3?' ('+s.carrier3+')':''),s.track3,'track3'],
-    ['Estado del envío',shipStage(it)],['Peso',s.weight&&s.weight+' lb','weight'],['Código de casillero',s.lockerCode,'lockerCode']].filter(f=>f[1]);
+    ['Guía inicial'+(s.carrier1?' ('+s.carrier1+')':''),s.track1,'track1'],['Guía '+(s.company||S.set.shipCo||'Feniscargo'),s.track2,'track2'],['Guía agrupada',s.hawbGroup,'hawbGroup'],['Guía nacional'+(s.carrier3?' ('+s.carrier3+')':''),s.track3,'track3'],
+    ['Estado del envío',shipStage(it)],['Peso',s.weight&&s.weight+' lb','weight'],['Código de casillero',s.lockerCode,'lockerCode']].filter(f=>f[1]||f[2]==='track2'||f[2]==='track3');
   // Todas las fechas del viaje del paquete, en orden
   const DL=[['buyDate','Comprado','buyTime'],['paidDate','Pagado'],['trackDate','Guía disponible'],['eta','Llegada estimada al casillero'],['usDeliv','Entregado al casillero (tienda)'],['recvDate','Recibido en el casillero','recvTime'],['shipDate','Despachado a Colombia'],['arrDate','Llegó a Colombia'],['billDate','Facturado'],['releaseDate','Liberado'],['handDate','Entregado a transportadora nacional'],['delivDate','Entregado (me llegó)']].filter(d=>s[d[0]]);
   const tot=s.buyDate&&s.delivDate?`<div class="ed note" style="margin:0">⏱ Tardó ${daysBetween(s.buyDate,s.delivDate)} días desde la compra hasta que te llegó.</div>`:'';
   const sb=guiaSibs(it),sbH=sb.length?`<div class="ed" style="font-size:14px">📦 <b>En esta misma guía vienen ${sb.length+1} artículos.</b>${(t=>t?` <b>💵 Total compra de la caja: ${esc(t)}</b>.`:'')(cajaTotal([it,...sb]))} Los otros: ${sb.map(o=>`<a href="#" data-goit="${esc(o.id)}">${esc(o.name||'Artículo')}</a>`).join(', ')}</div>`:'';
   // Toca un dato para cambiarlo; 📋 lo copia
-  const cell=([l,v,k])=>k?`<div><small>${esc(l)}</small><button class="cp" data-ef="${esc(k)}" title="Toca para cambiarlo">${esc(v)}</button><button class="cpy" data-cp="${esc(v)}" title="Copiar" aria-label="Copiar ${esc(l)}">📋</button></div>`:`<div><small>${esc(l)}</small><button class="cp" data-cp="${esc(v)}" title="Copiar">${esc(v)}</button></div>`;
+  const cell=([l,v,k])=>k&&!v?`<div><small>${esc(l)}</small><button class="cp" data-ef="${esc(k)}" title="Toca para escribirla" style="color:#b45309">✏️ Falta · toca para escribirla</button></div>`:k?`<div><small>${esc(l)}</small><button class="cp" data-ef="${esc(k)}" title="Toca para cambiarlo">${esc(v)}</button><button class="cpy" data-cp="${esc(v)}" title="Copiar" aria-label="Copiar ${esc(l)}">📋</button></div>`:`<div><small>${esc(l)}</small><button class="cp" data-cp="${esc(v)}" title="Copiar">${esc(v)}</button></div>`;
   $('#hShip').innerHTML=`<h4>📦 Compra y guías <button class="btn ghost hed" data-hedit>✏️ Editar todo</button></h4>`+F.map(cell).join('')+orderNote(it)+sbH+(DL.length?`<h4>📅 Fechas</h4>`+DL.map(([k,l,t])=>cell([l,fdate(s[k])+(t&&s[t]?' · '+s[t]:''),k])).join('')+tot:'')+`<div class="row2"><button class="btn red" data-hedit>✏️ Editar todo (precio, valores, guías, fechas)</button><button class="btn ghost" data-shopen>${F.length?'Ver todos los datos':'➕ Agregar guía y datos de compra'}</button></div>`;
 }
 const hEditOn=f=>{const it=cur();if(!it)return;hEdit=true;renderHEdit(it);const sel=f===true?'[data-hk=name]':typeof f==='string'?f:'';const n=sel&&$('#hShip '+sel);(n||$('#hShip')).scrollIntoView({behavior:'smooth',block:n?'center':'start'});if(n)setTimeout(()=>{n.focus();if(n.select&&n.type!=='date')try{n.select()}catch(e){}},350)};
