@@ -779,7 +779,7 @@ function persist(key,now){
   const id=key;clearTimeout(timers[id]);
   timers[id]=setTimeout(()=>{
     if(C.mode==='local'){status(lsPut()?'Guardado en este navegador':'No se pudo guardar: poco espacio');return}
-    const it=docBody(key);if(it)it._w=Date.now();else(C.gone||(C.gone=new Set)).add(key);
+    const it=docBody(key);if(it)it._w=Math.max(Date.now(),(+it._w||0)+1);else(C.gone||(C.gone=new Set)).add(key);
     status('Guardando…');
     chains[id]=(chains[id]||Promise.resolve()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
       .then(()=>status('Guardado'),e=>status(e&&e.code==='quota_exceeded'?'Sin espacio para guardar':'Error al guardar, se reintenta al editar'));
