@@ -775,13 +775,18 @@ function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e
 function lsPut(){try{localStorage.setItem(LS,JSON.stringify({items:S.items,sales:S.sales,clients:S.clients,expenses:S.expenses,set:S.set}));return true}catch(e){return false}}
 const chains={},timers={};
 function docBody(key){if(key==='settings')return S.set;const p=key.slice(0,2),id=key.slice(3);return(p==='it'?S.items:p==='sa'?S.sales:p==='ga'?S.expenses:S.clients).find(x=>x.id===id)}
+const PJ={};
+function pjFix(it){const j=PJ[it.id];if(!j||!(j._w>=(+it._w||0)))return false;const s=JSON.stringify(j.photos||[]);if(JSON.stringify(it.photos||[])===s)return false;it.photos=JSON.parse(s);return true}
 function persist(key,now){
   if(C.off)return;const id=key;clearTimeout(timers[id]);
   timers[id]=setTimeout(()=>{
     if(C.mode==='local'){status(lsPut()?'Guardado en este navegador':'No se pudo guardar: poco espacio');return}
     const it=docBody(key);if(it)it._w=Math.max(Date.now(),(+it._w||0)+1);else(C.gone||(C.gone=new Set)).add(key);
     status('Guardando…');
-    chains[id]=(chains[id]||Promise.resolve()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
+    // Copia aparte de las fotos (ph-…): si una Vitrina vieja guarda el artículo sin fotos, aquí se recuperan
+    let pj=null;if(key.startsWith('it-')){const pid=key.slice(3);if(!it){if(PJ[pid]){delete PJ[pid];pj=()=>C.col.doc('ph-'+pid).delete()}}
+      else{const ps=JSON.stringify(it.photos||[]);if(!PJ[pid]||JSON.stringify(PJ[pid].photos)!==ps||PJ[pid]._w<it._w){const j={id:pid,photos:JSON.parse(ps),_w:it._w};PJ[pid]=j;pj=()=>C.col.doc('ph-'+pid).set(j)}}}
+    chains[id]=(chains[id]||Promise.resolve()).then(()=>pj&&pj()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
       .then(()=>status('Guardado'),e=>status(e&&e.code==='quota_exceeded'?'Sin espacio para guardar':'Error al guardar, se reintenta al editar'));
   },now?0:700);
 }
@@ -794,13 +799,14 @@ async function load(){
     try{
       const snap=await Promise.race([C.col.get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);
       C.mode='db';
-      snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
+      snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id.startsWith('ph-'))PJ[d.id.slice(3)]=v;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
       status(S.items.length?'Sincronizado':'Listo');
     }catch(e){status('Sin conexión con el guardado; uso este navegador');fromLocal()}
   }else{fromLocal();status('Guardado solo en este navegador')}
   if(!sample){$('#aiBtn').title='La IA no está disponible en esta vista'}
   // Artículos de subasta ya guardados sin el #: se lo agrego al inicio
   S.items.forEach(it=>{const n=withLot(it.name,(it.ship||{}).title);if(it.name&&n!==it.name.trim()){it.name=n;persist('it-'+it.id)}});
+  S.items.forEach(it=>{if(pjFix(it))persist('it-'+it.id)});
   {const seen=new Set();for(const it of S.items){const o=normG((it.ship||{}).order);if(o.length>=6&&!seen.has(o)){seen.add(o);splitOrder(it)}}}
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
   renderAll();route();
@@ -824,6 +830,7 @@ function liveSync(){
   try{C.col.onSnapshot(snap=>{let ch=false,healed=0;
     if(C.off)return;
     const vw=snap.docs.find(d=>d.id==='ventana');if(vw){const r=vw.data()||{};if(r.sid&&r.sid!==C.vSid){C.vSid=r.sid;if(r.sid!==C.sid){goOff();return}}}
+    for(const d of snap.docs)if(d.id.startsWith('ph-')){const r=d.data();if(r&&(!PJ[d.id.slice(3)]||(r._w||0)>(PJ[d.id.slice(3)]._w||0)))PJ[d.id.slice(3)]=r}
     for(const d of snap.docs){const r=d.data();if(!r)continue;const w=r._w||0;
       if(d.id==='settings'){if(w>(S.set._w||0)){Object.assign(S.set,JSON.parse(JSON.stringify(r)));ch=true}continue}
       const L=lists[d.id.slice(0,2)];if(!L)continue;const arr=L(),id=d.id.slice(3),loc=arr.find(x=>x.id===id);
@@ -832,6 +839,7 @@ function liveSync(){
       if(loc._w&&w<loc._w){persist(d.id,true);if(!w||loc._w-w>60000)healed++;continue}
       if(w>(loc._w||0)){if(busy()&&S.cur===id){pend=true;continue}for(const k of Object.keys(loc))delete loc[k];Object.assign(loc,JSON.parse(JSON.stringify(r)));ch=true}
     }
+    for(const it of S.items)if(pjFix(it)){persist('it-'+it.id,true);ch=true;healed++}
     if(healed)toast('⚠️ Otra ventana vieja de la Vitrina intentó borrar tus cambios. Los volví a guardar. Cierra la Vitrina en los otros lugares donde la tengas abierta.');
     if(ch){if(S.cur&&!S.items.some(i=>i.id===S.cur))S.cur=null;apply();status('Sincronizado')}
   },e=>console.warn('sync',e))}catch(e){console.warn('sync',e)}
