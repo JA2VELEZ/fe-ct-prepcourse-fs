@@ -794,7 +794,7 @@ async function load(){
     try{
       const snap=await Promise.race([C.col.get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);
       C.mode='db';
-      snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
+      snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
       status(S.items.length?'Sincronizado':'Listo');
     }catch(e){status('Sin conexión con el guardado; uso este navegador');fromLocal()}
   }else{fromLocal();status('Guardado solo en este navegador')}
@@ -804,14 +804,14 @@ async function load(){
   {const seen=new Set();for(const it of S.items){const o=normG((it.ship||{}).order);if(o.length>=6&&!seen.has(o)){seen.add(o);splitOrder(it)}}}
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
   renderAll();route();
-  if(C.mode==='db'){liveSync();claimWin()}
+  if(C.mode==='db'){liveSync();C.sid=uid8()+uid8();const own=()=>{if(!C.off&&!C.own)claimWin()};
+    ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,e=>{if(C.off){e.preventDefault();e.stopPropagation();location.reload();return}own()},true))}
 }
-// Una sola ventana abierta: la última que se abre queda activa y las demás se bloquean solas
-function claimWin(){C.sid=uid8()+uid8();C.claimAt=Date.now();try{C.col.doc('ventana').set({sid:C.sid,at:C.claimAt})}catch(e){}}
-function goOff(){if(C.off)return;C.off=true;for(const k in timers)clearTimeout(timers[k]);document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(e){}});
-  const o=document.createElement('div');o.id='offWin';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(15,15,20,.94);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:18px;line-height:1.45';
-  o.innerHTML='<div style="max-width:420px"><div style="font-size:48px">🔒</div><b style="font-size:22px">La Vitrina se abrió en otro lugar</b><p>Esta ventana se cerró sola para que no se borren tus cambios ni tus fotos. Ya puedes cerrarla.</p><button class="btn" id="offHere" style="font-size:17px;padding:12px 18px">Usar la Vitrina aquí</button><p style="font-size:14px;opacity:.8">Si la usas aquí, se cierra la otra.</p></div>';
-  document.body.append(o);o.querySelector('#offHere').onclick=()=>location.reload();try{window.close()}catch(e){}}
+// Una sola ventana activa: la que tú tocas. Las otras dejan de guardar y al tocarlas se recargan con lo último
+function claimWin(){C.own=true;C.vSid=C.sid;try{C.col.doc('ventana').set({sid:C.sid,at:Date.now()})}catch(e){}}
+function goOff(){if(C.off)return;C.off=true;C.own=false;for(const k in timers)clearTimeout(timers[k]);
+  const o=document.createElement('div');o.id='offWin';o.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#1d3a8a;color:#fff;padding:12px 16px;text-align:center;font-size:16px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.3)';
+  o.textContent='Estás usando la Vitrina en otro lugar. Toca cualquier parte para seguir aquí.';document.body.append(o)}
 // Sincroniza al instante todas las ventanas abiertas (celular, computador, otra pestaña):
 // si otra ventana guarda algo más nuevo, esta lo toma y así una copia vieja no borra tus cambios.
 function liveSync(){
@@ -823,7 +823,7 @@ function liveSync(){
   document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend&&!busy())apply()},300)});
   try{C.col.onSnapshot(snap=>{let ch=false,healed=0;
     if(C.off)return;
-    const vw=snap.docs.find(d=>d.id==='ventana');if(vw){const r=vw.data()||{};if(C.sid&&r.sid&&r.sid!==C.sid&&(+r.at||0)>=(C.claimAt||0)){goOff();return}}
+    const vw=snap.docs.find(d=>d.id==='ventana');if(vw){const r=vw.data()||{};if(r.sid&&r.sid!==C.vSid){C.vSid=r.sid;if(r.sid!==C.sid){goOff();return}}}
     for(const d of snap.docs){const r=d.data();if(!r)continue;const w=r._w||0;
       if(d.id==='settings'){if(w>(S.set._w||0)){Object.assign(S.set,JSON.parse(JSON.stringify(r)));ch=true}continue}
       const L=lists[d.id.slice(0,2)];if(!L)continue;const arr=L(),id=d.id.slice(3),loc=arr.find(x=>x.id===id);
