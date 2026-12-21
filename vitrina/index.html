@@ -295,7 +295,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <g><rect x="365" y="120" width="85" height="110" rx="10" fill="#fff" stroke="#14245e" stroke-width="3"/><circle cx="380" cy="135" r="7" fill="#14245e"/><rect x="373" y="150" width="69" height="45" fill="#eef0f4"/><rect x="373" y="203" width="55" height="7" rx="3" fill="#566080"/></g>
     </svg>
     <h2>Sube la foto y la vitrina hace el resto</h2>
-    <p>También puedes empezar sin foto: escribe el nombre, la referencia o el código en el cuadro "¿Sin foto?". La app reconoce el artículo, escribe la descripción y los detalles, arma tus publicaciones para el canal de WhatsApp, Instagram y Facebook, crea las imágenes con tu precio y te da los enlaces para buscar videos y precios.</p>
+    <p>También puedes empezar sin foto: escribe el nombre, la referencia o el código en el cuadro "¿Sin foto?". La app reconoce el artículo, escribe la descripción y los detalles, arma tus publicaciones para Facebook, Instagram, el canal y el estado de WhatsApp y TikTok, crea las imágenes con tu precio y te da los enlaces para buscar videos y precios.</p>
     <label class="btn red" for="file">Subir foto del artículo</label>
   </section>
 
@@ -458,22 +458,25 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       </div>
       <p class="note" style="margin:0 0 16px">En el iPhone, <b>Guardar</b> abre el menú Compartir del teléfono: desde ahí lo envías directo a WhatsApp, Instagram, Facebook o TikTok. En Android y en el computador queda en Descargas o en la Galería.</p>
       <section class="route">
-        <div class="rh"><h3>Publicar en mis 4 canales</h3><span id="pubCount" class="note"></span></div>
+        <div class="rh"><h3>Publicar en mis 5 canales</h3><span id="pubCount" class="note"></span></div>
         <p class="note" style="margin:2px 0 12px">Sigue cada tarjeta en orden: guarda, copia, abre y pega. Al terminar marca "Ya lo publiqué" para llevar el control.</p>
         <div class="rgrid">
           <article class="rc net-fb"><div class="rt"><b>1</b><div><h4>Página de Facebook</h4><span class="fmt">Imagen 4:5 · texto con negrillas</span></div></div>
-            <div class="acts2"><button class="btn" data-dl="cFe" data-n="facebook">Guardar imagen</button><button class="btn ghost" data-copy="fbT">Copiar texto</button><a class="btn go" href="https://business.facebook.com/latest/composer" target="_blank" rel="noopener">Abrir Meta Business ↗</a></div>
+            <div class="acts2"><button class="btn" data-dl="cFe" data-n="facebook">Guardar imagen</button><button class="btn ghost" data-copy="fbT">Copiar texto</button><a class="btn go" href="https://business.facebook.com/latest/composer" target="_blank" rel="noopener">Abrir Meta Business ↗</a><a class="btn ghost" id="fbGo" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.facebook.com/" target="_blank" rel="noopener">Ver mi página ↗</a></div>
             <button class="done" data-done="fb">Ya lo publiqué</button></article>
           <article class="rc net-ig"><div class="rt"><b>2</b><div><h4>Instagram</h4><span class="fmt">Imagen 4:5 · texto y hashtags</span></div></div>
             <div class="acts2"><button class="btn" data-dl="cFe" data-n="instagram">Guardar imagen</button><button class="btn ghost" data-copy="igT">Copiar texto</button><a class="btn go" href="https://www.instagram.com/" target="_blank" rel="noopener">Abrir Instagram ↗</a></div>
             <button class="done" data-done="ig">Ya lo publiqué</button></article>
           <article class="rc net-wa"><div class="rt"><b>3</b><div><h4>Canal de WhatsApp</h4><span class="fmt">Imagen cuadrada · texto con *negrilla*</span></div></div>
-            <div class="acts2"><button class="btn" data-dl="cSq" data-n="canal">Guardar imagen</button><button class="btn ghost" data-copy="waT">Copiar texto</button><a class="btn go" href="https://wa.me/" target="_blank" rel="noopener">Abrir WhatsApp ↗</a></div>
+            <div class="acts2"><button class="btn" data-dl="cSq" data-n="canal">Guardar imagen</button><button class="btn ghost" data-copy="waT">Copiar texto</button><a class="btn go" id="canalGo" href="https://wa.me/" target="_blank" rel="noopener">Abrir mi canal ↗</a></div>
             <button class="done" data-done="wc">Ya lo publiqué</button></article>
           <article class="rc net-wa"><div class="rt"><b>4</b><div><h4>Estado de WhatsApp</h4><span class="fmt">Imagen vertical 9:16 · texto corto</span></div></div>
             <textarea id="stT" rows="3" aria-label="Texto corto para el estado"></textarea>
             <div class="acts2"><button class="btn" data-dl="cSt" data-n="estado">Guardar imagen</button><button class="btn ghost" data-copy="stT">Copiar texto</button><a class="btn go" href="https://wa.me/" target="_blank" rel="noopener">Abrir WhatsApp ↗</a></div>
             <button class="done" data-done="ws">Ya lo publiqué</button></article>
+          <article class="rc net-tt"><div class="rt"><b>5</b><div><h4>TikTok</h4><span class="fmt">Video o foto vertical 9:16 · texto corto con hashtags</span></div></div>
+            <div class="acts2"><button class="btn" data-vdl>Guardar video</button><button class="btn ghost" data-dl="cSt" data-n="tiktok">Guardar foto 9:16</button><button class="btn ghost" data-copy="ttT">Copiar texto</button><a class="btn go" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">Abrir TikTok ↗</a></div>
+            <button class="done" data-done="tt">Ya lo publiqué</button></article>
         </div>
         <p class="note" style="margin:12px 0 0"><b>Truco:</b> en Meta Business Suite marca tu página de Facebook y tu Instagram a la vez: publicas en los dos con un solo envío, y puedes programar la hora.</p>
       </section>
@@ -742,10 +745,15 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
 <dialog id="setD">
   <h2 style="font-size:30px;margin-bottom:12px">Mi tienda</h2>
+  <p class="note" style="margin:-6px 0 4px">Estos datos salen en los textos y las imágenes de todas las publicaciones. Se guardan para todo el equipo.</p>
   <form id="setF" style="display:flex;flex-direction:column;gap:12px">
     <label class="f">Nombre de la tienda<input type="text" name="store"></label>
     <label class="f">WhatsApp <em>(con indicativo, ej. 573001234567)</em><input type="text" name="wa" inputmode="tel"></label>
-    <label class="f">Usuario de Instagram<input type="text" name="ig" placeholder="@directo_usa_store"></label>
+    <label class="f">Usuario de Instagram<input type="text" name="ig" placeholder="@directo_usastore1"></label>
+    <label class="f">Página web<input type="text" name="web" placeholder="directousastore.com"></label>
+    <label class="f">Enlace de mi canal de WhatsApp<input type="url" name="canal" placeholder="https://whatsapp.com/channel/..."></label>
+    <label class="f">Enlace de mi página de Facebook<input type="url" name="fb" placeholder="https://www.facebook.com/..."></label>
+    <label class="f">Usuario de TikTok<input type="text" name="tt" placeholder="@directousastore"></label>
     <label class="f">Frase de cierre<input type="text" name="foot" placeholder="Envíos a toda Colombia 🇨🇴"></label>
     <label class="chk"><input type="checkbox" name="chrome"> Abrir los enlaces siempre en Chrome (celulares Android)</label>
     <p class="note" style="margin:-6px 0 0">Si al activarlo un enlace no abre, desactívalo: algunos celulares no lo permiten desde aquí.</p>
@@ -769,6 +777,8 @@ const safeUrl=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
 const cop=n=>n?'$'+Number(n).toLocaleString('es-CO')+' COP':'';
 const uid8=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const S={items:[],sales:[],clients:[],expenses:[],cur:null,filter:'',q:'',tab:'datos',style:(()=>{try{return localStorage.getItem('vitrina-style2')||'grande'}catch(e){return'grande'}})(),set:{store:'Directo USA Store',wa:'',ig:'',foot:'Envíos a toda Colombia 🇨🇴'}};
+const DEF={store:'Directo USA Store',wa:'573164395101',ig:'@directo_usastore1',web:'directousastore.com',canal:'https://whatsapp.com/channel/0029VbEDh3JBPzjcJhmsGY2e',tt:'@directousastore',fb:'https://www.facebook.com/profile.php?id=61594872812674',foot:'Envíos a toda Colombia 🇨🇴'};
+const fillDef=()=>{for(const k in DEF)if(!S.set[k])S.set[k]=DEF[k]};
 const C={db:null,col:null,assets:null,sample:null,dl:null,mode:'local'};
 const imgCache=new Map();
 let ctl=null;
@@ -798,7 +808,7 @@ function persist(key,now){
     // Respaldo completo (bk-…): una Vitrina vieja no lo toca; si guarda una copia vieja del artículo, se restaura
     let bk=null;if(key.startsWith('it-')){const bid=key.slice(3);if(!it){if(BK[bid]){delete BK[bid];bk=()=>C.col.doc('bk-'+bid).delete()}}else{const c=JSON.parse(JSON.stringify(it));BK[bid]=c;bk=()=>C.col.doc('bk-'+bid).set(c)}}
     chains[id]=(chains[id]||Promise.resolve()).then(()=>bk&&bk()).then(()=>pj&&pj()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
-      .then(()=>status('Guardado'),e=>status(e&&e.code==='quota_exceeded'?'Sin espacio para guardar':'Error al guardar, se reintenta al editar'));
+      .then(()=>status('Guardado para el equipo'),e=>status(e&&e.code==='quota_exceeded'?'Sin espacio para guardar':'Error al guardar, se reintenta al editar'));
   },now?0:700);
 }
 async function load(){
@@ -806,14 +816,19 @@ async function load(){
   C.assets=assets;C.sample=sample;C.dl=dl;
   let id=null;try{id=user?await user.id():null}catch(e){}
   if(db&&id){
-    C.db=db;C.col=db.collection('data/users/'+id);
+    // Un solo inventario para todo el equipo: colección compartida "tienda" (dueño y editores de la página)
+    C.db=db;C.col=db.collection('tienda');
+    const tl=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);
     try{
-      const snap=await Promise.race([C.col.get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);
+      let snap=await tl(C.col.get());
       C.mode='db';
+      // La copia del inventario privado viejo ya se hizo. No se repite: si el inventario llegaba vacío un momento, volvía a pegar datos viejos encima de los nuevos
+      if(!snap.docs.length){await new Promise(r=>setTimeout(r,1500));snap=await tl(C.col.get())}
       snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id.startsWith('ph-'))PJ[d.id.slice(3)]=v;else if(d.id.startsWith('bk-'))BK[d.id.slice(3)]=v;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
-      status(S.items.length?'Sincronizado':'Listo');
-    }catch(e){status('Sin conexión con el guardado; uso este navegador');fromLocal()}
+      status(S.items.length?'Sincronizado con el equipo':'Listo');
+    }catch(e){status('Sin acceso al inventario del equipo (pide acceso de edición al dueño); uso este navegador');fromLocal()}
   }else{fromLocal();status('Guardado solo en este navegador')}
+  fillDef();
   if(!sample){$('#aiBtn').title='La IA no está disponible en esta vista'}
   // Artículos de subasta ya guardados sin el #: se lo agrego al inicio
   S.items.forEach(it=>{const n=withLot(it.name,(it.ship||{}).title);if(it.name&&n!==it.name.trim()){it.name=n;persist('it-'+it.id)}});
@@ -854,6 +869,14 @@ function liveSync(){
     if(healed)toast('⚠️ Otra ventana vieja de la Vitrina intentó borrar tus cambios. Los volví a guardar. Cierra la Vitrina en los otros lugares donde la tengas abierta.');
     if(ch){if(S.cur&&!S.items.some(i=>i.id===S.cur))S.cur=null;apply();status('Sincronizado')}
   },e=>console.warn('sync',e))}catch(e){console.warn('sync',e)}
+}
+/* Copia una sola vez lo que había guardado en privado (o en este navegador) al inventario compartido */
+async function migrate(db,id){
+  let docs=[];
+  try{docs=(await db.collection('data/users/'+id).get()).docs.map(d=>[d.id,d.data()]).filter(x=>x[1])}catch(e){}
+  if(!docs.length){const d=lsGet();if(d){(d.items||[]).forEach(v=>docs.push(['it-'+v.id,v]));(d.sales||[]).forEach(v=>docs.push(['sa-'+v.id,v]));(d.clients||[]).forEach(v=>docs.push(['cl-'+v.id,v]));if(d.set)docs.push(['settings',d.set])}}
+  let n=0;for(const [k,v] of docs){try{await C.col.doc(k).set(JSON.parse(JSON.stringify(v)));n++}catch(e){}}
+  return n;
 }
 function fromLocal(){const d=lsGet();if(d){S.items=d.items||[];S.sales=d.sales||[];S.clients=d.clients||[];S.expenses=d.expenses||[];Object.assign(S.set,d.set||{})}}
 
@@ -908,7 +931,7 @@ function renderList(){
   const rows=S.items.filter(i=>(!S.filter||(S.filter==='camino'?shipOpen(i):i.status===S.filter))&&(!q||[i.name,i.brand,i.model,i.sizes,i.code,shipOf(i).track1,shipOf(i).track2,shipOf(i).track3,shipOf(i).order].join(' ').toLowerCase().includes(q)));
   const disp=S.items.filter(i=>i.status==='disponible');
   $('#count').textContent=S.items.length?`${S.items.length} artículos · ${disp.length} disponibles · ${cop(disp.reduce((s,i)=>s+(+i.price||0),0))||'$0'} en vitrina`:'Aún no hay artículos.';
-  const rowH=i=>`<div class="itw${i.status!=='vendido'?' cs':''}${SEL.has(i.id)?' on':''}"><label class="pick" title="Seleccionar"><input type="checkbox" data-pick="${esc(i.id)}"${SEL.has(i.id)?' checked':''} aria-label="Seleccionar ${esc(i.name||'artículo')}"></label><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const s=shipOf(i),L=[s.order&&'Pedido '+s.order,s.track1&&'Guía tienda '+s.track1,s.track2?'Guía '+(s.company||'casillero')+' '+s.track2:(s.order||s.track1)&&'Guía '+(s.company||S.set.shipCo||'Feniscargo')+': falta',s.track3&&'Guía nacional '+s.track3].filter(Boolean);return L.map(t=>`<small class="sl">${esc(t)}</small>`).join('')})()}${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/4 redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>${i.status!=='vendido'?`<button class="sold" data-sold="${esc(i.id)}" aria-label="Registrar venta de ${esc(i.name||'artículo')}">✅<br>Vendido</button>`:''}</div>`;
+  const rowH=i=>`<div class="itw${i.status!=='vendido'?' cs':''}${SEL.has(i.id)?' on':''}"><label class="pick" title="Seleccionar"><input type="checkbox" data-pick="${esc(i.id)}"${SEL.has(i.id)?' checked':''} aria-label="Seleccionar ${esc(i.name||'artículo')}"></label><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const s=shipOf(i),L=[s.order&&'Pedido '+s.order,s.track1&&'Guía tienda '+s.track1,s.track2?'Guía '+(s.company||'casillero')+' '+s.track2:(s.order||s.track1)&&'Guía '+(s.company||S.set.shipCo||'Feniscargo')+': falta',s.track3&&'Guía nacional '+s.track3].filter(Boolean);return L.map(t=>`<small class="sl">${esc(t)}</small>`).join('')})()}${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/${NCH} redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>${i.status!=='vendido'?`<button class="sold" data-sold="${esc(i.id)}" aria-label="Registrar venta de ${esc(i.name||'artículo')}">✅<br>Vendido</button>`:''}</div>`;
   // Artículos con la misma guía: van juntos en un cuadro (vienen en la misma caja)
   const seen=new Set(),parts=[];
   for(const i of rows){if(seen.has(i.id))continue;
@@ -1019,6 +1042,7 @@ function renderFacts(){
 /* ---------- textos ---------- */
 function detailLines(it){return String(it.details||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^([^:]{2,60}):\s*(.+)$/);return m?{t:m[1],d:m[2]}:{t:'',d:s}})}
 function linkLines(it){return it.links.filter(l=>safeUrl(l.url)).map(l=>`🔗 ${l.label||'Más info'}: ${l.url}`)}
+function webLine(){return S.set.web?`🛒 Cotiza lo que quieras de USA en ${S.set.web.replace(/^https?:\/\//,'')}`:''}
 function waLine(){return S.set.wa?`📲 Escríbenos: wa.me/${S.set.wa.replace(/\D/g,'')}`:'📲 Escríbenos para separar el tuyo'}
 function B(s){return[...String(s).normalize('NFD')].map(ch=>{const c=ch.codePointAt(0);if(c>=65&&c<=90)return String.fromCodePoint(0x1D5D4+c-65);if(c>=97&&c<=122)return String.fromCodePoint(0x1D5EE+c-97);if(c>=48&&c<=57)return String.fromCodePoint(0x1D7EC+c-48);return ch}).join('').normalize('NFC')}
 const toUni=t=>t.replace(/\*([^*\n]+)\*/g,(m,a)=>B(a));
@@ -1026,13 +1050,13 @@ function gen(kind,it){
   const ai=it.ai||{},price=cop(it.price),old=it.oldPrice?`Antes ${cop(it.oldPrice)}`:'';
   const det=detailLines(it),tags=ai.hashtags||[],head=[price,it.name].filter(Boolean).join(' ');
   const clean=a=>a.filter(l=>l!=null&&l!==false).join('\n').replace(/\n{3,}/g,'\n\n').trim();
-  if(kind==='wa')return clean([head&&`💰 *${head}*`,old&&`🔥 ~${old}~`,'',it.desc,'',...(det.length?['✨ *Detalles:*','',...det.map(d=>d.t?`• *${d.t}:* ${d.d}`:`• ${d.d}`)]:[]),'',it.sizes&&`📏 *Tallas:* ${it.sizes}`,it.color&&`🎨 *Color:* ${it.color}`,it.cond&&`✅ ${it.cond}`,'',waLine(),...linkLines(it),S.set.foot]);
-  if(kind==='ig')return toUni(clean([`*${ai.hook||it.name||'Nuevo en la tienda'}*`,'',ai.igCaption||it.desc,'',...det.slice(0,4).map(d=>`✔️ ${d.t?`*${d.t}*`:d.d}`),'',price&&`💰 *${price}*`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,'',`📩 Escríbenos por DM${S.set.wa?' o WhatsApp':''} para separar el tuyo`,S.set.foot,'',tags.join(' ')]));
-  if(kind==='fb')return toUni(clean([`*${ai.hook||'¡Nuevo en la tienda!'}* ${it.name}`.trim(),'',ai.fbText||it.desc,'',...det.map(d=>d.t?`👉 *${d.t}:* ${d.d}`:`👉 ${d.d}`),'',price&&`💰 *Precio: ${price}*`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,it.cond&&`✅ ${it.cond}`,'',waLine(),...linkLines(it),S.set.foot]));
-  if(kind==='tt')return toUni(clean([`*${ai.hook||it.name||'Nuevo en la tienda'}*`,[it.name,price].filter(Boolean).join(' · '),it.sizes&&`Tallas: ${it.sizes}`,'Escríbenos para separarlo 📩','',[...tags.slice(0,5),'#fyp'].join(' ')]));
+  if(kind==='wa')return clean([head&&`💰 *${head}*`,old&&`🔥 ~${old}~`,'',it.desc,'',...(det.length?['✨ *Detalles:*','',...det.map(d=>d.t?`• *${d.t}:* ${d.d}`:`• ${d.d}`)]:[]),'',it.sizes&&`📏 *Tallas:* ${it.sizes}`,it.color&&`🎨 *Color:* ${it.color}`,it.cond&&`✅ ${it.cond}`,'',waLine(),webLine(),...linkLines(it),S.set.foot]);
+  if(kind==='ig')return toUni(clean([`*${ai.hook||it.name||'Nuevo en la tienda'}*`,'',ai.igCaption||it.desc,'',...det.slice(0,4).map(d=>`✔️ ${d.t?`*${d.t}*`:d.d}`),'',price&&`💰 *${price}*`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,'',`📩 Escríbenos por DM${S.set.wa?' o WhatsApp':''} para separar el tuyo`,S.set.web&&'🔗 Más productos: link en la bio',S.set.foot,'',tags.join(' ')]));
+  if(kind==='fb')return toUni(clean([`*${ai.hook||'¡Nuevo en la tienda!'}* ${it.name}`.trim(),'',ai.fbText||it.desc,'',...det.map(d=>d.t?`👉 *${d.t}:* ${d.d}`:`👉 ${d.d}`),'',price&&`💰 *Precio: ${price}*`,old&&`🔥 ${old}`,it.sizes&&`📏 Tallas: ${it.sizes}`,it.cond&&`✅ ${it.cond}`,'',waLine(),webLine(),...linkLines(it),S.set.foot]));
+  if(kind==='tt')return toUni(clean([`*${ai.hook||it.name||'Nuevo en la tienda'}*`,[it.name,price].filter(Boolean).join(' · '),it.sizes&&`Tallas: ${it.sizes}`,'Escríbenos para separarlo 📩',S.set.web&&'Link en el perfil 🔗','',[...tags.slice(0,5),'#fyp'].join(' ')]));
   if(kind==='st')return clean([`🔥 *${it.name||'Nuevo en la tienda'}*`,price&&`💰 ${price}`,it.sizes&&`📏 ${it.sizes}`,'📲 Escríbeme y te lo separo'].filter(Boolean));
   if(kind==='ytt')return `${it.name||'Nuevo artículo'}${price?' | '+price:''} | ${S.set.store}`.slice(0,100);
-  if(kind==='yt')return toUni(clean([it.desc||ai.igCaption,'',...det.map(d=>d.t?`▪ *${d.t}:* ${d.d}`:`▪ ${d.d}`),'',price&&`💰 *Precio: ${price}*`,it.sizes&&`📏 Tallas: ${it.sizes}`,'',waLine(),S.set.ig&&`📸 Instagram: ${S.set.ig}`,...linkLines(it),S.set.foot,'',['#Shorts',...tags.slice(0,4)].join(' ')]));
+  if(kind==='yt')return toUni(clean([it.desc||ai.igCaption,'',...det.map(d=>d.t?`▪ *${d.t}:* ${d.d}`:`▪ ${d.d}`),'',price&&`💰 *Precio: ${price}*`,it.sizes&&`📏 Tallas: ${it.sizes}`,'',waLine(),webLine(),S.set.ig&&`📸 Instagram: ${S.set.ig}`,...linkLines(it),S.set.foot,'',['#Shorts',...tags.slice(0,4)].join(' ')]));
   return '';
 }
 function waPrev(t){$('#waP').innerHTML=esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/~([^~\n]+)~/g,'<s>$1</s>')}
@@ -1080,20 +1104,16 @@ function drawBig(x,W,H,it,img,o,solo){
   const nm=fitFont(x,it.name||'Nuevo artículo','800','"Barlow Condensed"',tall?72:60,40,W-2*m,2);
   const band=(tall?330:H/W>1.2?190:170)+(nm.L.length-1)*nm.size;
   drawTrimmed(x,img,m,m+(tall?40:0),W-2*m,H-band-2*m-(tall?40:0),o.z);
-  // banda inferior
   x.fillStyle='#14245e';x.fillRect(0,H-band,W,band);
   for(let i=0;i<W;i+=72){x.fillStyle=i/72%2?'#ffffff':'#d62839';x.fillRect(i,H-band,72,7)}
-  // tienda (pequeño, arriba)
   x.font='700 30px Barlow';const sn=S.set.store||'';const sw=x.measureText(sn).width+44;
   x.fillStyle='#14245ecc';roundRect(x,m,m,sw,54,27);x.fill();x.fillStyle='#fff';x.textAlign='left';x.fillText(sn,m+22,m+37);
-  // precio
   let pw=0;
   if(it.price){x.globalAlpha=o.a==null?1:o.a;const t2=pesos(it.price);x.font='800 76px "Barlow Condensed"';const tw=x.measureText(t2).width;x.font='700 28px Barlow';const cw=x.measureText(' COP').width;
     pw=tw+cw+56;const ph=104,px=W-m-pw,py=H-band-ph/2;x.fillStyle='#d62839';roundRect(x,px,py,pw,ph,22);x.fill();
     x.fillStyle='#fff';x.font='800 76px "Barlow Condensed"';x.fillText(t2,px+28,py+80);x.font='700 28px Barlow';x.fillText(' COP',px+28+tw,py+80);
     if(it.oldPrice){x.font='600 30px Barlow';const ot=pesos(it.oldPrice),ow=x.measureText(ot).width;x.fillStyle='#14245e';roundRect(x,px,py-48,ow+30,42,10);x.fill();x.fillStyle='#fff';x.fillText(ot,px+15,py-17);x.fillRect(px+15,py-28,ow,3)}
     x.globalAlpha=1}
-  // nombre
   const top=H-band+(it.price?62:38);
   x.fillStyle='#fff';x.font=`800 ${nm.size}px "Barlow Condensed"`;nm.L.forEach((l,i)=>x.fillText(l,m,top+nm.size*.8+i*nm.size));
   const meta=[it.sizes&&('Tallas '+it.sizes),it.cond].filter(Boolean).join('  ·  ');
@@ -1285,13 +1305,14 @@ $('#expBtn').onclick=()=>{$('#exD input[value=it]').checked=true;$('#exMsg').tex
 $('#expAllBtn').onclick=()=>{$('#exD input[value=all]').checked=true;$('#exMsg').textContent='';$('#exD').showModal()};
 $('#exF').onclick=e=>{const b=e.target.closest('[data-ex]');if(b)exGo(b.dataset.ex)};
 $('#exShL').classList.toggle('hide',!navigator.share);
-const CH={fb:'Facebook',ig:'Instagram',wc:'Canal',ws:'Estado'};
-function renderDone(it){const P=it.pub||{};let n=0;$$('[data-done]').forEach(b=>{const t=P[b.dataset.done];if(t)n++;b.classList.toggle('on',!!t);b.textContent=t?`✓ Publicado · ${fdate(new Date(t).getFullYear()+'-'+String(new Date(t).getMonth()+1).padStart(2,'0')+'-'+String(new Date(t).getDate()).padStart(2,'0'))}`:'Ya lo publiqué'});$('#pubCount').textContent=`${n} de 4 publicados`}
+const CH={fb:'Facebook',ig:'Instagram',wc:'Canal',ws:'Estado',tt:'TikTok'};const NCH=Object.keys(CH).length;
+function renderDone(it){const P=it.pub||{};let n=0;$$('[data-done]').forEach(b=>{const t=P[b.dataset.done];if(t)n++;b.classList.toggle('on',!!t);b.textContent=t?`✓ Publicado · ${fdate(new Date(t).getFullYear()+'-'+String(new Date(t).getMonth()+1).padStart(2,'0')+'-'+String(new Date(t).getDate()).padStart(2,'0'))}`:'Ya lo publiqué'});$('#pubCount').textContent=`${n} de ${NCH} publicados`}
 async function renderPub(){
   const it=cur();if(!it)return;
   for(const k of['wa','ig','fb','tt','yt','ytt','st']){const ta=$('#'+k+'T');if(ta&&document.activeElement!==ta)ta.value=postText(k,it)}
   waPrev($('#waT').value);$('#fbP').textContent=$('#fbT').value;$('#fbN').textContent=S.set.store;
   $('#waGo').href='https://wa.me/?text='+encodeURIComponent($('#waT').value);
+  const cg=$('#canalGo');if(cg)cg.href=safeUrl(S.set.canal)||'https://wa.me/';const fg=$('#fbGo');if(fg)fg.href=safeUrl(S.set.fb)||'https://www.facebook.com/';
   renderDone(it);
   $('#vDur').textContent=Math.round(vidLen(it))+' segundos';
   const fresh=vid.blob&&vid.key===vidKey(it);
@@ -1635,9 +1656,9 @@ $('#dupBtn').onclick=()=>{const it=cur();const c=JSON.parse(JSON.stringify(it));
 $('#delBtn').onclick=()=>askDel(S.cur);$('#delN').onclick=()=>$('#delD').close();
 $('#delY').onclick=()=>{if(delIds){const ids=delIds;delIds=null;S.items=S.items.filter(x=>!ids.includes(x.id));if(ids.includes(S.cur))S.cur=null;ids.forEach(id=>{SEL.delete(id);persist('it-'+id,true)});$('#delD').close();renderAll();toast(ids.length===1?'Artículo eliminado':ids.length+' artículos eliminados');return}
   const id=delId||S.cur;delId=null;S.items=S.items.filter(x=>x.id!==id);if(S.cur===id)S.cur=null;persist('it-'+id,true);$('#delD').close();renderAll();toast('Artículo eliminado')};
-$('#setBtn').onclick=()=>{const f=$('#setF');for(const k of['store','wa','ig','foot'])f[k].value=S.set[k]||'';f.chrome.checked=!!S.set.chrome;$('#setD').showModal()};
+$('#setBtn').onclick=()=>{const f=$('#setF');for(const k of['store','wa','ig','web','canal','fb','tt','foot'])f[k].value=S.set[k]||'';f.chrome.checked=!!S.set.chrome;$('#setD').showModal()};
 $('#setX').onclick=()=>$('#setD').close();
-$('#setF').onsubmit=e=>{e.preventDefault();const f=e.target;['store','wa','ig','foot'].forEach(k=>S.set[k]=f[k].value.trim());S.set.chrome=f.chrome.checked;if(!S.set.store)S.set.store='Mi tienda';persist('settings',true);$('#setD').close();renderAll();toast('Datos de la tienda guardados')};
+$('#setF').onsubmit=e=>{e.preventDefault();const f=e.target;['store','wa','ig','web','canal','fb','tt','foot'].forEach(k=>S.set[k]=f[k].value.trim());S.set.chrome=f.chrome.checked;if(!S.set.store)S.set.store='Mi tienda';persist('settings',true);$('#setD').close();renderAll();toast('Datos de la tienda guardados')};
 const isAndroid=/Android/i.test(navigator.userAgent);
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="https://"]');if(!a||!S.set.chrome||!isAndroid)return;
