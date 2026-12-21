@@ -271,6 +271,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <button type="button" class="btn ghost" id="ebBtn" style="width:100%;margin:6px 0 0">🛒 Importar compras de eBay</button>
   <button type="button" class="btn ghost" id="xBtn" style="width:100%;margin:6px 0 0">📦 Cruzar con mi casillero (Feniscargo)</button>
   <button type="button" class="btn ghost" id="ctlBtn" style="width:100%;margin:6px 0">🔎 Control eBay ↔ casillero</button>
+  <button type="button" class="btn ghost" id="expAllBtn" style="width:100%;margin:6px 0">📤 Exportar o compartir inventario</button>
   <div class="note" id="count"></div>
   <div class="list" id="list"></div>
 </aside>
@@ -315,6 +316,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <div class="row" style="margin-top:6px">
           <button class="btn" id="sellBtn">Registrar venta</button>
           <button class="btn ghost" id="dupBtn">Duplicar</button>
+          <button class="btn ghost" id="expBtn">📤 Exportar o compartir</button>
           <button class="btn ghost" id="delBtn">Eliminar</button>
         </div>
       </div>
@@ -653,6 +655,26 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div id="ctlA" style="margin-bottom:14px"></div>
   <h3 style="margin:0 0 6px">Todas las compras</h3>
   <div id="ctlL"></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-close>Cerrar</button></div>
+</dialog>
+
+<dialog id="exD" style="max-width:560px">
+  <h2 style="font-size:28px;margin-bottom:6px">📤 Exportar o compartir</h2>
+  <div class="row" style="margin:6px 0 12px;gap:16px">
+    <label class="chk"><input type="radio" name="exS" value="it" checked> Este artículo</label>
+    <label class="chk"><input type="radio" name="exS" value="all"> Todo el inventario</label>
+    <label class="chk"><input type="radio" name="exS" value="vis"> Lo que veo en la lista</label>
+  </div>
+  <div id="exF" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
+    <button type="button" class="btn red" data-ex="pdf">📄 PDF</button>
+    <button type="button" class="btn red" data-ex="doc">📝 Word</button>
+    <button type="button" class="btn red" data-ex="xlsx">📊 Excel</button>
+    <button type="button" class="btn red" data-ex="jpg">🖼️ Imagen JPG</button>
+    <button type="button" class="btn ghost" data-ex="csv">📋 CSV</button>
+    <button type="button" class="btn ghost" data-ex="txt">💬 Texto (WhatsApp)</button>
+  </div>
+  <label class="chk" style="margin-top:12px" id="exShL"><input type="checkbox" id="exSh"> Compartir directo (WhatsApp, correo…) en vez de descargar</label>
+  <p class="note" id="exMsg" style="margin:10px 0 0"></p>
   <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-close>Cerrar</button></div>
 </dialog>
 
@@ -1136,6 +1158,82 @@ async function saveFile(blob,name){
   else toast('No se pudo guardar en esta vista. Abre la app en claude.ai.');
 }
 
+/* ---------- Exportar o compartir: PDF, Word, Excel, JPG, CSV y texto ---------- */
+const exCols=()=>[['Artículo',i=>i.name],['Marca',i=>i.brand],['Código',i=>i.code],['Precio de venta (COP)',i=>i.price],['Lo que me costó (COP)',i=>i.cost],['Estado',i=>i.status],['Unidades',i=>i.stock],['Tallas',i=>i.sizes],
+  ...SHIP_F.filter(([k])=>!['hist','shipNote','shipTo','title'].includes(k)).map(([k,l])=>[l,i=>{const v=shipOf(i)[k];return v&&SHIP_DATES.includes(k)?fdate(v):v}])];
+function exItems(){const m=($('#exD input[name=exS]:checked')||{}).value;if(m==='it'){const it=cur();return it?[it]:[]}
+  if(m==='vis'){const ids=[...document.querySelectorAll('#list .it[data-id]')].map(b=>b.dataset.id);return S.items.filter(i=>ids.includes(i.id))}return S.items.slice()}
+function exRows(it){const r=exCols().slice(1).map(([l,f])=>[l,f(it)]).filter(([,v])=>v!==''&&v!=null&&v!==undefined);
+  return r.map(([l,v])=>[l,/COP/.test(l)?cop(v):l==='Valor de compra (USD)'?'US$ '+v:String(v)])}
+function exTitle(L){return L.length===1?(L[0].name||'Artículo'):`${S.set.store} · Inventario (${L.length} artículos)`}
+const loadImg=u=>new Promise(r=>{if(!u)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u});
+// Dibuja el reporte en un lienzo (sirve para JPG y PDF)
+async function exCanvas(L,withImg=true){
+  const W=1240,P=60,c=document.createElement('canvas'),x=c.getContext('2d');
+  const img=withImg&&L.length===1&&L[0].photos[0]?await loadImg(photoUrl(L[0].photos[0])):null;
+  const wrap=(t,f,w)=>{x.font=f;const out=[];for(const para of String(t).split('\n')){let line='';for(const wd of para.split(' ')){const tt=line?line+' '+wd:wd;if(x.measureText(tt).width>w&&line){out.push(line);line=wd}else line=tt}
+    while(x.measureText(line).width>w&&line.length>1){let k=line.length;while(k>1&&x.measureText(line.slice(0,k)).width>w)k--;out.push(line.slice(0,k));line=line.slice(k)}out.push(line)}return out};
+  const ops=[];let y=P;const T=(t,f,col,lh,xx=P,w=W-2*P)=>{for(const l of wrap(t,f,w)){ops.push(['t',l,f,col,xx,y+lh*.8]);y+=lh}};
+  ops.push(['r',0,0,W,14,'#14245e']);
+  T(exTitle(L),'800 54px "Barlow Condensed",Barlow,sans-serif','#101632',60);T(`${S.set.store} · ${fdate(today())}`,'400 26px Barlow,sans-serif','#566080',36);y+=16;
+  if(img){const h=Math.min(640,img.height*(W-2*P)/img.width),w=img.width*h/img.height;ops.push(['i',img,(W-w)/2,y,w,h]);y+=h+24}
+  for(const it of L){
+    if(L.length>1){ops.push(['r',P,y,W-2*P,2,'#dde2ee']);y+=20;T(it.name||'Artículo','700 34px Barlow,sans-serif','#101632',42)}
+    for(const [l,v] of exRows(it).filter(r=>L.length===1||r[0]!=='Artículo')){const y0=y;T(l,'400 24px Barlow,sans-serif','#566080',32,P,400);const y1=y;y=y0;T(v,'600 28px Barlow,sans-serif','#101632',36,P+420,W-2*P-420);y=Math.max(y,y1)+6}
+    y+=10}
+  y+=P;c.width=W;c.height=Math.max(400,Math.ceil(y));x.fillStyle='#fff';x.fillRect(0,0,W,c.height);
+  for(const o of ops){if(o[0]==='r'){x.fillStyle=o[5];x.fillRect(o[1],o[2],o[3],o[4])}else if(o[0]==='i')x.drawImage(o[1],o[2],o[3],o[4],o[5]);else{x.font=o[2];x.fillStyle=o[3];x.fillText(o[1],o[4],o[5])}}
+  try{c.toDataURL('image/jpeg',.5)}catch(e){return withImg?exCanvas(L,false):c}
+  return c}
+const cBlob=(c,q=.9)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+// PDF propio (páginas A4 con la imagen del reporte)
+async function exPdf(c){
+  const W=c.width,PH=Math.round(W*842/595),pages=[];
+  for(let y0=0;y0<c.height;y0+=PH){const h=Math.min(PH,c.height-y0),pc=document.createElement('canvas');pc.width=W;pc.height=h;const px=pc.getContext('2d');px.fillStyle='#fff';px.fillRect(0,0,W,h);px.drawImage(c,0,y0,W,h,0,0,W,h);
+    pages.push({w:W,h,jpg:new Uint8Array(await (await cBlob(pc,.88)).arrayBuffer())})}
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=d=>{const b=typeof d==='string'?enc.encode(d):d;parts.push(b);len+=b.length};
+  const n=pages.length,obj=(i,body)=>{off[i]=len;put(`${i} 0 obj\n`);for(const b of[].concat(body))put(b);put('\nendobj\n')};
+  put('%PDF-1.4\n%\xE2\xE3\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Count ${n} /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`);
+  pages.forEach((pg,i)=>{const o=3+i*3,ph=842*pg.h/(W*842/595),cs=`q 595 0 0 ${ph.toFixed(2)} 0 ${(842-ph).toFixed(2)} cm /Im0 Do Q`;
+    obj(o,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${o+2} 0 R >> >> /Contents ${o+1} 0 R >>`);
+    obj(o+1,[`<< /Length ${cs.length} >>\nstream\n`,cs,'\nendstream']);
+    obj(o+2,[`<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>\nstream\n`,pg.jpg,'\nendstream'])});
+  const xr=len,tot=3+n*3;put(`xref\n0 ${tot}\n0000000000 65535 f \n`);for(let i=1;i<tot;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'})}
+async function exDoc(L){
+  let im='';if(L.length===1&&L[0].photos[0]){const i=await loadImg(photoUrl(L[0].photos[0]));if(i)try{const c=document.createElement('canvas'),r=Math.min(1,600/i.width);c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);im=`<p><img src="${c.toDataURL('image/jpeg',.85)}" width="${Math.round(c.width)}"></p>`}catch(e){}}
+  const tb=it=>`<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-family:Calibri;font-size:11pt">${exRows(it).map(([l,v])=>`<tr><td style="color:#566080;width:200pt">${esc(l)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>`;
+  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(exTitle(L))}</title></head><body style="font-family:Calibri">
+<h1 style="color:#14245e">${esc(exTitle(L))}</h1><p style="color:#566080">${esc(S.set.store)} · ${esc(fdate(today()))}</p>${im}${L.map(it=>(L.length>1?`<h2>${esc(it.name||'Artículo')}</h2>`:'')+tb(it)).join('<br>')}</body></html>`;
+  return new Blob(['\ufeff',html],{type:'application/msword'})}
+function exCsv(L){const q=v=>{v=v==null?'':String(v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return new Blob(['\ufeff'+[exCols().map(c=>c[0]),...L.map(i=>exCols().map(([,f])=>f(i)))].map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'})}
+function exTxt(L){return L.map(it=>[`*${it.name||'Artículo'}*`,...exRows(it).filter(r=>r[0]!=='Artículo').map(([l,v])=>`${l}: ${v}`)].join('\n')).join('\n\n')}
+async function exGo(fmt){
+  const L=exItems(),msg=$('#exMsg');if(!L.length){msg.textContent='No hay artículos para exportar.';return}
+  const share=$('#exSh').checked,base=(L.length===1?(L[0].name||'articulo'):'inventario').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)+'-'+today();
+  msg.textContent='Preparando…';
+  try{
+    if(fmt==='xlsx'){if(share){const b=buildWorkbook();await exOut(b,`control-ventas-${today()}.xlsx`,true)}else await exportXlsx();msg.textContent='Excel completo: inventario, compras y envíos, ventas y gastos.';return}
+    if(fmt==='txt'){const t=exTxt(L);if(share&&navigator.share){try{await navigator.share({text:t});msg.textContent='Compartido.';return}catch(e){if(e&&e.name==='AbortError'){msg.textContent='';return}}}try{await navigator.clipboard.writeText(t);msg.textContent='Texto copiado: pégalo en WhatsApp, correo o donde quieras.'}catch(e){await exOut(new Blob([t],{type:'text/plain'}),`${base}.txt`,false);msg.textContent='No pude copiarlo aquí: lo descargué como archivo de texto.'}return}
+    let blob,ext;
+    if(fmt==='jpg'){blob=await cBlob(await exCanvas(L),.92);ext='jpg'}
+    else if(fmt==='pdf'){blob=await exPdf(await exCanvas(L));ext='pdf'}
+    else if(fmt==='doc'){blob=await exDoc(L);ext='doc'}
+    else {blob=exCsv(L);ext='csv'}
+    await exOut(blob,`${base}.${ext}`,share);msg.textContent='Listo.';
+  }catch(e){console.warn(e);msg.textContent='No se pudo preparar el archivo. Intenta de nuevo.'}
+}
+async function exOut(blob,name,share){
+  if(share&&navigator.canShare){const f=new File([blob],name,{type:blob.type});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(e){if(e&&e.name==='AbortError')return}}
+    toast('Aquí no se puede compartir directo: lo descargo y lo compartes desde tus archivos.')}
+  await saveFile(blob,name)}
+$('#expBtn').onclick=()=>{$('#exD input[value=it]').checked=true;$('#exMsg').textContent='';$('#exD').showModal()};
+$('#expAllBtn').onclick=()=>{$('#exD input[value=all]').checked=true;$('#exMsg').textContent='';$('#exD').showModal()};
+$('#exF').onclick=e=>{const b=e.target.closest('[data-ex]');if(b)exGo(b.dataset.ex)};
+$('#exShL').classList.toggle('hide',!navigator.share);
 const CH={fb:'Facebook',ig:'Instagram',wc:'Canal',ws:'Estado'};
 function renderDone(it){const P=it.pub||{};let n=0;$$('[data-done]').forEach(b=>{const t=P[b.dataset.done];if(t)n++;b.classList.toggle('on',!!t);b.textContent=t?`✓ Publicado · ${fdate(new Date(t).getFullYear()+'-'+String(new Date(t).getMonth()+1).padStart(2,'0')+'-'+String(new Date(t).getDate()).padStart(2,'0'))}`:'Ya lo publiqué'});$('#pubCount').textContent=`${n} de 4 publicados`}
 async function renderPub(){
