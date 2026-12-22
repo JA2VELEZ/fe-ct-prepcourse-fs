@@ -785,7 +785,9 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const VER='v22dic-e';
+const VER='v22dic-f';
+// Si el guardado se queda colgado (conexión mala), a los 20 s lo doy por fallido y reintento, en vez de quedarme esperando para siempre
+const tmo=(p,ms=20000)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko({code:'tiempo agotado'}),ms))]);
 function status(t){$('#status').textContent=t+' · '+VER}
 const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
 
@@ -815,7 +817,7 @@ function persist(key,now){
       else{const ps=JSON.stringify(it.photos||[]);if(!PJ[pid]||JSON.stringify(PJ[pid].photos)!==ps||PJ[pid]._w<it._w){const j={id:pid,photos:JSON.parse(ps),_w:it._w};PJ[pid]=j;pj=()=>C.col.doc('ph-'+pid).set(j)}}}
     // Respaldo completo (bk-…): una Vitrina vieja no lo toca; si guarda una copia vieja del artículo, se restaura
     let bk=null;if(key.startsWith('it-')){const bid=key.slice(3);if(!it){if(BK[bid]){delete BK[bid];bk=()=>C.col.doc('bk-'+bid).delete()}}else{const c=JSON.parse(JSON.stringify(it));BK[bid]=c;bk=()=>C.col.doc('bk-'+bid).set(c)}}
-    chains[id]=(chains[id]||Promise.resolve()).then(()=>bk&&bk()).then(()=>pj&&pj()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
+    chains[id]=(chains[id]||Promise.resolve()).catch(()=>{}).then(()=>bk&&tmo(bk())).then(()=>pj&&tmo(pj())).then(()=>tmo(it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete()))
       .then(()=>{if(key.startsWith('it-')&&DIRTY.get(dId)===dN)DIRTY.delete(dId);status('Guardado para el equipo');if(C.failN){C.failN=0;toast('✅ Ya se guardó.')}},e=>{console.warn('guardar',e);C.failN=(C.failN||0)+1;
         const why=e&&e.code==='quota_exceeded'?'sin espacio':e&&e.code?e.code:'sin conexión';status('No se guardó ('+why+'): reintentando…');
         toast('⚠️ No se guardó ('+why+'). Reintento solo en unos segundos; no cierres la Vitrina.');
