@@ -215,6 +215,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .sug{background:var(--panel);border-radius:12px;padding:12px;margin-top:12px;font-size:14px;line-height:1.7}
 .sug input{width:88px;display:inline-block;padding:4px 8px;font-size:15px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body.ro :is(#t-datos,#hShip,dialog,.ed) :is(input,textarea,select),body.ro [data-ef]{pointer-events:none}body.ro :is(#t-datos,#hShip,dialog,.ed) :is(input,textarea,select){opacity:.85}body.ro :is(label[for],[data-rm],#capPhoto,.gal .x,#hNameEd,[data-hedit],[data-hdone],#delBtn,[data-delid],[data-dc],[data-ds],[data-ec],[data-es],[data-gd],[data-ge],[data-save],#newCl,.pick){display:none!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -785,7 +786,7 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const VER='v22dic-g';
+const VER='v22dic-h';
 // Si guardar o subir se queda colgado (conexión mala), lo doy por fallido y reintento, en vez de esperar para siempre
 const tmo=(p,ms=20000)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko({code:'tiempo agotado'}),ms))]);
 // Registro de lo que pasó al guardar y subir fotos: toca el texto de abajo («Guardado…») para verlo
@@ -807,6 +808,7 @@ addEventListener('beforeunload',e=>{if(DIRTY.size&&C.mode==='db'&&!C.off){e.prev
 function bkFix(it){const c=BK[it.id];if(!c||!((+c._w||0)>(+it._w||0)))return false;for(const k of Object.keys(it))delete it[k];Object.assign(it,JSON.parse(JSON.stringify(c)));return true}
 function pjFix(it){const j=PJ[it.id];if(!j||!(j._w>=(+it._w||0)))return false;const s=JSON.stringify(j.photos||[]);if(JSON.stringify(it.photos||[])===s)return false;it.photos=JSON.parse(s);return true}
 function persist(key,now){
+  if(C.ro)return;
   if(C.off||C.dead){slog('no guardo '+key+': '+(C.dead?'ventana cerrada':'otra ventana activa'));if(key.startsWith('it-'))toast(C.dead?'Esta ventana está cerrada: usa la Vitrina que abriste de último.':'Toca la barra azul de arriba para usar esta ventana y guardar.');return}const id=key;clearTimeout(timers[id]);if(key.startsWith('it-'))dirty(key.slice(3));
   timers[id]=setTimeout(()=>{
     if(C.mode==='local'){if(C.noInv){toast('Todavía no conecto con tu inventario: espera el aviso «✅ Conectado» y vuelve a guardar.');reInv();return}status(lsPut()?'Guardado en este navegador':'No se pudo guardar: poco espacio');return}
@@ -829,6 +831,9 @@ function persist(key,now){
 async function load(){
   const [db,user,assets,sample,dl]=await Promise.all(['db','user','assets','sample','downloads'].map(use));
   C.assets=assets;C.sample=sample;C.dl=dl;
+  // Solo la dueña o el dueño edita: quien abre el enlace compartido solo ve (no guarda, no cierra ventanas, no usa la IA)
+  try{C.ro=!!user&&!(await user.isOwner())}catch(e){C.ro=false}
+  if(C.ro){document.body.classList.add('ro');C.sample=null;const o=document.createElement('div');o.id='roBar';o.style.cssText='position:sticky;top:0;z-index:9990;background:#14245e;color:#fff;padding:10px 16px;text-align:center;font-size:16px;font-weight:700';o.textContent='👀 Modo solo ver: aquí ves al instante lo que se va cargando. No se puede editar.';document.body.prepend(o)}
   let d=db;for(let i=0;!d&&window.claude&&i<3;i++){await new Promise(r=>setTimeout(r,1500));d=await use('db')}
   if(d){
     // Un solo inventario para todo el equipo: colección compartida "tienda" (dueño y editores de la página)
@@ -872,7 +877,7 @@ function fixAll(){
 }
 function startLive(){if(C.live)return;C.live=true;liveSync();C.sid=uid8()+uid8();
   // La Vitrina que abres de último es la única que queda: las demás ventanas se cierran solas
-  try{C.col.doc('cierre').set({sid:C.sid,at:Date.now(),ver:VER}).catch(()=>{});C.col.doc('ventana').set({sid:C.sid,at:Date.now()}).catch(()=>{});C.own=true;C.vSid=C.sid}catch(e){}const own=()=>{if(!C.off&&!C.own)claimWin()};
+  if(!C.ro)try{C.col.doc('cierre').set({sid:C.sid,at:Date.now(),ver:VER}).catch(()=>{});C.col.doc('ventana').set({sid:C.sid,at:Date.now()}).catch(()=>{});C.own=true;C.vSid=C.sid}catch(e){}const own=()=>{if(!C.off&&!C.own)claimWin()};
   ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{if(C.dead)return;if(C.off){C.off=false;const b=$('#offWin');if(b)b.remove()}own()},true))}
 // Sin conexión con el inventario: aviso rojo arriba y reintento automático. Lo que se ve puede estar viejo.
 function noInv(){C.mode='local';C.noInv=true;status('Sin conexión con el inventario: reintentando…');
@@ -889,12 +894,12 @@ async function reInv(){if(C.reBusy||!C.noInv)return;C.reBusy=true;const t=$('#no
   renderAll();route();startLive();
   const b=$('#noInv');if(b)b.remove();status('Sincronizado con el equipo');toast('✅ Conectado: ya ves tu inventario al día y se guarda todo.')}
 // Una sola ventana activa: la que tú tocas. Las otras siguen al día pero no guardan hasta que las vuelvas a tocar
-function claimWin(){C.own=true;C.vSid=C.sid;try{C.col.doc('ventana').set({sid:C.sid,at:Date.now()})}catch(e){}}
+function claimWin(){if(C.ro)return;C.own=true;C.vSid=C.sid;try{C.col.doc('ventana').set({sid:C.sid,at:Date.now()})}catch(e){}}
 // Otra Vitrina se abrió después: esta se apaga del todo y ya no guarda nada
-function killWin(){C.dead=true;C.off=true;C.own=false;Object.values(timers).forEach(clearTimeout);const b=$('#offWin');if(b)b.remove();
+function killWin(){if(C.ro)return;C.dead=true;C.off=true;C.own=false;Object.values(timers).forEach(clearTimeout);const b=$('#offWin');if(b)b.remove();
   const o=document.createElement('div');o.id='deadWin';o.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(16,22,50,.96);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:20px;font-weight:700;line-height:1.4';
   o.textContent='Abriste la Vitrina en otro lugar, así que cerré esta ventana para que no se pierdan tus cambios. Ya puedes cerrarla.';document.body.append(o)}
-function goOff(){if(C.off)return;C.off=true;C.own=false;
+function goOff(){if(C.off||C.ro)return;C.off=true;C.own=false;
   const o=document.createElement('div');o.id='offWin';o.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#1d3a8a;color:#fff;padding:12px 16px;text-align:center;font-size:16px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.3)';
   o.textContent='Estás usando la Vitrina en otro lugar. Toca aquí para seguir en esta ventana.';document.body.append(o)}
 // Sincroniza al instante todas las ventanas abiertas (celular, computador, otra pestaña):
@@ -1642,6 +1647,7 @@ function renderMkt(){
 
 /* ---------- eventos ---------- */
 async function onFiles(files,toCurrent){
+  if(C.ro){toast('Modo solo ver: no se pueden agregar fotos.');return}
   if(!files||!files.length)return;
   let it=toCurrent?cur():null;
   files=[...files];const isNew=!it;
