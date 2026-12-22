@@ -1300,12 +1300,46 @@ async function exPdf(c){
   const xr=len,tot=3+n*3;put(`xref\n0 ${tot}\n0000000000 65535 f \n`);for(let i=1;i<tot;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');
   put(`trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
   return new Blob(parts,{type:'application/pdf'})}
+// Word (.docx de verdad): TODOS los datos de cada artículo por secciones (producto, compra y envío, ventas) y TODAS sus fotos
+function docSecs(it){const s=shipOf(it),P=v=>toPesos(v)?cop(toPesos(v)):'',m=it.market||{},pr=toPesos(it.price),co=toPesos(it.cost);
+  const USD=['usd','orderUsd','extraUsd','itemUsd','taxUsd','shipUsd'];
+  const prod=[['Artículo',it.name],['Marca',it.brand],['Modelo',it.model],['Código',it.code],['Condición',it.cond],['Color',it.color],['Género',it.gender],['Tallas',it.sizes],['Unidades',it.stock],['Estado',it.status],
+    ['Precio de venta',P(it.price)],['Precio antes',P(it.oldPrice)],['Lo que me costó',P(it.cost)],['Ganancia por unidad',pr&&co?cop(pr-co):''],
+    ['Precio común en Colombia',m.typical?cop(m.typical):''],['Precio sugerido (IA)',m.suggested?cop(m.suggested):''],['Por qué ese precio (IA)',m.reason||''],
+    ['Descripción',it.desc],['Detalles',it.details],['Enlaces',(it.links||[]).map(l=>typeof l==='string'?l:(l&&(l.url||l.u))||'').filter(Boolean).join('\n')]];
+  const ship=[['Estado del envío',shipStage(it)],...SHIP_F.map(([k,l])=>{let v=s[k];if(v==null||v==='')return[l,''];
+    if(SHIP_DATES.includes(k))v=fdate(v);else if(USD.includes(k))v='US$ '+v;else if(k==='shipCop')v=P(v);return[l,v]}),['Días en llegar',daysBetween(s.buyDate,s.delivDate)]];
+  const sales=S.sales.filter(x=>x.itemId===it.id).map(x=>[fdate(x.date)+' · '+cName(x),`Precio ${cop(x.price)||'$0'} · Pagado ${cop(paidOf(x))||'$0'} · Saldo ${cop(oweOf(x))||'$0'}${x.size?' · '+x.size:''}${x.note?' · '+x.note:''}`]);
+  return [['Producto',prod],['Compra y envío',ship],['Ventas',sales]].map(([t,r])=>[t,r.filter(([,v])=>v!==''&&v!=null&&String(v).trim()!=='')]).filter(([,r])=>r.length)}
+async function docPic(p,max){const i=await loadImg(photoUrl(p));if(!i||!i.width)return null;
+  try{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);
+    const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82));return b?{bytes:new Uint8Array(await b.arrayBuffer()),w:c.width,h:c.height}:null}catch(e){return null}}
 async function exDoc(L){
-  let im='';if(L.length===1&&L[0].photos[0]){const i=await loadImg(photoUrl(L[0].photos[0]));if(i)try{const c=document.createElement('canvas'),r=Math.min(1,600/i.width);c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);im=`<p><img src="${c.toDataURL('image/jpeg',.85)}" width="${Math.round(c.width)}"></p>`}catch(e){}}
-  const tb=it=>`<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-family:Calibri;font-size:11pt">${exRows(it).map(([l,v])=>`<tr><td style="color:#566080;width:200pt">${esc(l)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>`;
-  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(exTitle(L))}</title></head><body style="font-family:Calibri">
-<h1 style="color:#14245e">${esc(exTitle(L))}</h1><p style="color:#566080">${esc(S.set.store)} · ${esc(fdate(today()))}</p>${im}${L.map(it=>(L.length>1?`<h2>${esc(it.name||'Artículo')}</h2>`:'')+tb(it)).join('<br>')}</body></html>`;
-  return new Blob(['\ufeff',html],{type:'application/msword'})}
+  const X=v=>esc(String(v??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''));
+  const run=(t,o={})=>String(t??'').split('\n').map((ln,i)=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}${o.sz?`<w:sz w:val="${o.sz}"/>`:''}</w:rPr>${i?'<w:br/>':''}<w:t xml:space="preserve">${X(ln)}</w:t></w:r>`).join('');
+  const para=(t,o={})=>`<w:p><w:pPr><w:spacing w:before="${o.before||0}" w:after="${o.after??80}"/></w:pPr>${run(t,o)}</w:p>`;
+  const cell=(t,w,o)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0"/></w:pPr>${run(t,o)}</w:p></w:tc>`;
+  const bd=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="4" w:color="C9CEDC"/>`).join('');
+  const table=rows=>`<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="3200"/><w:gridCol w:w="6160"/></w:tblGrid>${rows.map(([l,v])=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(l,3200,{c:'566080',sz:20})}${cell(v,6160,{b:1,sz:21})}</w:tr>`).join('')}</w:tbl>`;
+  const media=[];let pid=0;
+  const pic=(im,wIn)=>{pid++;const id=pid,cx=Math.round(wIn*914400),cy=Math.round(cx*im.h/im.w);media.push(im.bytes);
+    return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="76200"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Foto ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="foto${id}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`};
+  const one=L.length===1,msg=$('#exMsg');let body=para(exTitle(L),{b:1,c:'14245E',sz:36,after:40})+para(`${S.set.store} · ${fdate(today())}${one?'':' · '+L.length+' artículos'}`,{c:'566080',sz:20,after:200});
+  for(let k=0;k<L.length;k++){const it=L[k];if(msg&&!one)msg.textContent=`Preparando Word… ${k+1} de ${L.length}`;
+    if(!one)body+=(k?'<w:p><w:r><w:br w:type="page"/></w:r></w:p>':'')+para(it.name||'Artículo',{b:1,c:'14245E',sz:30,after:120});
+    const ims=[];for(const p of (it.photos||[]).slice(0,one?20:8)){const im=await docPic(p,one?1000:600);if(im)ims.push(im)}
+    if(ims.length)body+=`<w:p><w:pPr><w:spacing w:after="160"/></w:pPr>${ims.map(im=>pic(im,one&&ims.length===1?4.2:one?2.0:1.45)).join('')}</w:p>`;
+    for(const [t,rows] of docSecs(it))body+=para(t,{b:1,c:'C8102E',sz:24,before:160,after:60})+table(rows);
+  }
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1440" w:bottom="1080" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const files=[
+    {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'},
+    {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
+    {name:'word/_rels/document.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${media.map((_,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/foto${i+1}.jpeg"/>`).join('')}</Relationships>`},
+    {name:'word/document.xml',data:doc},
+    ...media.map((b,i)=>({name:`word/media/foto${i+1}.jpeg`,data:b}))];
+  return new Blob([XL.zip(files)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
 function exCsv(L){const q=v=>{v=v==null?'':String(v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   return new Blob(['\ufeff'+[exCols().map(c=>c[0]),...L.map(i=>exCols().map(([,f])=>f(i)))].map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'})}
 function exTxt(L){return L.map(it=>[`*${it.name||'Artículo'}*`,...exRows(it).filter(r=>r[0]!=='Artículo').map(([l,v])=>`${l}: ${v}`)].join('\n')).join('\n\n')}
@@ -1319,7 +1353,7 @@ async function exGo(fmt){
     let blob,ext;
     if(fmt==='jpg'){blob=await cBlob(await exCanvas(L),.92);ext='jpg'}
     else if(fmt==='pdf'){blob=await exPdf(await exCanvas(L));ext='pdf'}
-    else if(fmt==='doc'){blob=await exDoc(L);ext='doc'}
+    else if(fmt==='doc'){blob=await exDoc(L);ext='docx'}
     else {blob=exCsv(L);ext='csv'}
     await exOut(blob,`${base}.${ext}`,share);msg.textContent='Listo.';
   }catch(e){console.warn(e);msg.textContent='No se pudo preparar el archivo. Intenta de nuevo.'}
@@ -1986,7 +2020,7 @@ const XL=(()=>{
   function zip(files){
     const parts=[],central=[];let off=0;
     for(const f of files){
-      const name=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);
+      const name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(data);
       const h=new DataView(new ArrayBuffer(30));
       h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
       h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
@@ -2041,7 +2075,7 @@ const XL=(()=>{
     ];
     return zip(files);
   }
-  return{book};
+  return{book,zip};
 })();
 const picsNote=r=>{const n=(r.pics||[]).length;return n?`Sí: ${n} ${n===1?'foto':'fotos'} en la Vitrina`:''};
 const M$=v=>({v:Math.round(+v||0),t:'$'}),D=v=>({v,t:'d'});
