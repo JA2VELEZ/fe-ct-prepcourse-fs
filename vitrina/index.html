@@ -785,7 +785,8 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-function status(t){$('#status').textContent=t}
+const VER='v22dic-b';
+function status(t){$('#status').textContent=t+' · '+VER}
 const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
 
 /* ---------- guardado ---------- */
@@ -809,19 +810,24 @@ function persist(key,now){
     // Respaldo completo (bk-…): una Vitrina vieja no lo toca; si guarda una copia vieja del artículo, se restaura
     let bk=null;if(key.startsWith('it-')){const bid=key.slice(3);if(!it){if(BK[bid]){delete BK[bid];bk=()=>C.col.doc('bk-'+bid).delete()}}else{const c=JSON.parse(JSON.stringify(it));BK[bid]=c;bk=()=>C.col.doc('bk-'+bid).set(c)}}
     chains[id]=(chains[id]||Promise.resolve()).then(()=>bk&&bk()).then(()=>pj&&pj()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
-      .then(()=>status('Guardado para el equipo'),e=>status(e&&e.code==='quota_exceeded'?'Sin espacio para guardar':'Error al guardar, se reintenta al editar'));
+      .then(()=>{status('Guardado para el equipo');if(C.failN){C.failN=0;toast('✅ Ya se guardó.')}},e=>{console.warn('guardar',e);C.failN=(C.failN||0)+1;
+        const why=e&&e.code==='quota_exceeded'?'sin espacio':e&&e.code?e.code:'sin conexión';status('No se guardó ('+why+'): reintentando…');
+        toast('⚠️ No se guardó ('+why+'). Reintento solo en unos segundos; no cierres la Vitrina.');
+        const ft=C.failT||(C.failT={});clearTimeout(ft[key]);ft[key]=setTimeout(()=>persist(key,true),Math.min(30000,3000*C.failN))});
   },now?0:700);
 }
 async function load(){
   const [db,user,assets,sample,dl]=await Promise.all(['db','user','assets','sample','downloads'].map(use));
   C.assets=assets;C.sample=sample;C.dl=dl;
-  if(db){
+  let d=db;for(let i=0;!d&&window.claude&&i<3;i++){await new Promise(r=>setTimeout(r,1500));d=await use('db')}
+  if(d){
     // Un solo inventario para todo el equipo: colección compartida "tienda" (dueño y editores de la página)
-    C.db=db;C.col=db.collection('tienda');
+    C.db=d;C.col=d.collection('tienda');
     const snap=await getInv(3);
     if(snap){fromSnap(snap);status(S.items.length?'Sincronizado con el equipo':'Listo')}
     else{fromLocal();noInv()}
-  }else{fromLocal();status('Guardado solo en este navegador')}
+  }else if(window.claude){fromLocal();noInv()}
+  else{fromLocal();status('Guardado solo en este navegador')}
   fillDef();
   if(!sample){$('#aiBtn').title='La IA no está disponible en esta vista'}
   fixAll();
@@ -861,7 +867,8 @@ function noInv(){C.mode='local';C.noInv=true;status('Sin conexión con el invent
     o.onclick=()=>{clearTimeout(C.rt);reInv()};document.body.append(o)}
   clearTimeout(C.rt);C.rt=setTimeout(reInv,8000)}
 async function reInv(){if(C.reBusy||!C.noInv)return;C.reBusy=true;const t=$('#noInvT');if(t)t.textContent='Conectando…';
-  const snap=await getInv(1);C.reBusy=false;
+  if(!C.col){const d=await use('db');if(d){C.db=d;C.col=d.collection('tienda')}}
+  const snap=C.col?await getInv(1):null;C.reBusy=false;
   if(!snap){if(t)t.textContent='Toca aquí para reintentar.';C.rt=setTimeout(reInv,15000);return}
   C.noInv=false;fromSnap(snap);fillDef();fixAll();
   if(S.cur&&!S.items.some(i=>i.id===S.cur))S.cur=null;
