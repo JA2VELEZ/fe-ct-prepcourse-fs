@@ -683,6 +683,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <button type="button" class="btn ghost" data-ex="csv">📋 CSV</button>
     <button type="button" class="btn ghost" data-ex="txt">💬 Texto (WhatsApp)</button>
   </div>
+  <p class="note" style="margin:8px 0 0">📷 PDF, Word, Excel e Imagen JPG llevan las fotos. CSV y Texto no pueden llevar fotos.</p>
   <label class="chk" style="margin-top:12px" id="exShL"><input type="checkbox" id="exSh"> Compartir directo (WhatsApp, correo…) en vez de descargar</label>
   <p class="note" id="exMsg" style="margin:10px 0 0"></p>
   <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-close>Cerrar</button></div>
@@ -1266,28 +1267,68 @@ function exRows(it){const r=exCols().slice(1).map(([l,f])=>[l,f(it)]).filter(([,
 function exTitle(L){return L.length===1?(L[0].name||'Artículo'):`${S.set.store} · Inventario (${L.length} artículos)`}
 const loadImg=u=>new Promise(r=>{if(!u)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u});
 // Dibuja el reporte en un lienzo (sirve para JPG y PDF)
-async function exCanvas(L,withImg=true){
-  const W=1240,P=60,c=document.createElement('canvas'),x=c.getContext('2d');
-  const img=withImg&&L.length===1&&L[0].photos[0]?await loadImg(photoUrl(L[0].photos[0])):null;
-  const wrap=(t,f,w)=>{x.font=f;const out=[];for(const para of String(t).split('\n')){let line='';for(const wd of para.split(' ')){const tt=line?line+' '+wd:wd;if(x.measureText(tt).width>w&&line){out.push(line);line=wd}else line=tt}
-    while(x.measureText(line).width>w&&line.length>1){let k=line.length;while(k>1&&x.measureText(line.slice(0,k)).width>w)k--;out.push(line.slice(0,k));line=line.slice(k)}out.push(line)}return out};
-  const ops=[];let y=P;const T=(t,f,col,lh,xx=P,w=W-2*P)=>{for(const l of wrap(t,f,w)){ops.push(['t',l,f,col,xx,y+lh*.8]);y+=lh}};
+// JPG de varios artículos: una ficha por artículo (foto + datos principales), hasta 40 por imagen
+async function exCards(L,withImg=true){
+  const W=1240,P=60,CH=300,out=[];const mc=document.createElement('canvas').getContext('2d');
+  const fit=(t,f,w,n)=>{mc.font=f;const o=[];let line='';for(const wd of String(t||'').split(' ')){const tt=line?line+' '+wd:wd;if(mc.measureText(tt).width>w&&line){o.push(line);line=wd}else line=tt}o.push(line);if(o.length>n){o.length=n;o[n-1]=o[n-1].replace(/.{0,2}$/,'…')}return o};
+  for(let g=0;g<L.length;g+=40){const part=L.slice(g,g+40),c=document.createElement('canvas');c.width=W;c.height=P*2+110+part.length*(CH+16);const x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.fillStyle='#14245e';x.fillRect(0,0,W,14);
+    x.font='800 50px "Barlow Condensed",Barlow,sans-serif';x.fillStyle='#101632';x.fillText(exTitle(L)+(L.length>40?` (${g/40+1} de ${Math.ceil(L.length/40)})`:''),P,P+40);
+    x.font='400 26px Barlow,sans-serif';x.fillStyle='#566080';x.fillText(`${S.set.store} · ${fdate(today())}`,P,P+80);
+    let y=P+110;
+    for(const it of part){const s=shipOf(it);x.strokeStyle='#dde2ee';x.lineWidth=2;x.strokeRect(P,y,W-2*P,CH);
+      const i=withImg&&(it.photos||[])[0]?await loadImg(photoUrl(it.photos[0])):null;const B=CH-30;
+      if(i&&i.width){const r=Math.min(B/i.width,B/i.height);x.drawImage(i,P+15+(B-i.width*r)/2,y+15+(B-i.height*r)/2,i.width*r,i.height*r)}else{x.fillStyle='#f1f3f8';x.fillRect(P+15,y+15,B,B);x.fillStyle='#98a0b8';x.font='400 22px Barlow,sans-serif';x.fillText('sin foto',P+15+B/2-40,y+15+B/2)}
+      const tx=P+B+40,tw=W-P-tx-15;let ty=y+48;
+      for(const l of fit(it.name||'Artículo','700 30px Barlow,sans-serif',tw,2)){x.font='700 30px Barlow,sans-serif';x.fillStyle='#101632';x.fillText(l,tx,ty);ty+=36}
+      const info=[[it.price?'Precio '+cop(toPesos(it.price)):'',it.cost?'Costo '+cop(toPesos(it.cost)):'',it.status].filter(Boolean).join(' · '),
+        [it.code&&'Código '+it.code,s.order&&'Pedido '+s.order].filter(Boolean).join(' · '),
+        [s.track2&&(s.company||'Casillero')+' '+s.track2,s.track3&&'Nacional '+s.track3].filter(Boolean).join(' · '),
+        s.delivDate?'Entregado '+fdate(s.delivDate):shipStage(it)].filter(Boolean);
+      for(const l of info){for(const t of fit(l,'400 24px Barlow,sans-serif',tw,1)){x.font='400 24px Barlow,sans-serif';x.fillStyle='#384260';x.fillText(t,tx,ty+4);ty+=34}}
+      y+=CH+16}
+    out.push(c)}
+  try{out[0].toDataURL('image/jpeg',.5)}catch(e){return withImg?exCards(L,false):out}
+  return out}
+// Imagen JPG y PDF: fotos de cada artículo + todos sus datos por secciones. PH = alto de página (0 = una sola imagen larga)
+async function exPages(L,PH,withImg=true){
+  const W=1240,P=60,G=16,mc=document.createElement('canvas').getContext('2d'),one=L.length===1;
+  const wrap=(t,f,w)=>{mc.font=f;const out=[];for(const para of String(t).split('\n')){let line='';for(const wd of para.split(' ')){const tt=line?line+' '+wd:wd;if(mc.measureText(tt).width>w&&line){out.push(line);line=wd}else line=tt}
+    while(mc.measureText(line).width>w&&line.length>1){let k=line.length;while(k>1&&mc.measureText(line.slice(0,k)).width>w)k--;out.push(line.slice(0,k));line=line.slice(k)}out.push(line)}return out};
+  const ops=[];let y=P;
+  const room=h=>{if(PH&&h<PH-2*P){const p=Math.floor(y/PH);if(y+h>(p+1)*PH-P)y=(p+1)*PH+P}};
+  const T=(t,f,col,lh,xx=P,w=W-2*P)=>{for(const l of wrap(t,f,w)){room(lh);ops.push(['t',l,f,col,xx,y+lh*.8]);y+=lh}};
+  const row=(l,v)=>{const fl='400 24px Barlow,sans-serif',fv='600 28px Barlow,sans-serif',a=wrap(l,fl,400),b=wrap(v,fv,W-2*P-420),h=Math.max(a.length*32,b.length*36);
+    if(h<(PH||1e9)-2*P)room(h);const y0=y;a.forEach((t,i)=>ops.push(['t',t,fl,'#566080',P,y0+i*32+26]));b.forEach((t,i)=>ops.push(['t',t,fv,'#101632',P+420,y0+i*36+29]));y+=h+8;
+    ops.push(['r',P,y-4,W-2*P,1,'#e6e9f2'])};
   ops.push(['r',0,0,W,14,'#14245e']);
-  T(exTitle(L),'800 54px "Barlow Condensed",Barlow,sans-serif','#101632',60);T(`${S.set.store} · ${fdate(today())}`,'400 26px Barlow,sans-serif','#566080',36);y+=16;
-  if(img){const h=Math.min(640,img.height*(W-2*P)/img.width),w=img.width*h/img.height;ops.push(['i',img,(W-w)/2,y,w,h]);y+=h+24}
-  for(const it of L){
-    if(L.length>1){ops.push(['r',P,y,W-2*P,2,'#dde2ee']);y+=20;T(it.name||'Artículo','700 34px Barlow,sans-serif','#101632',42)}
-    for(const [l,v] of exRows(it).filter(r=>L.length===1||r[0]!=='Artículo')){const y0=y;T(l,'400 24px Barlow,sans-serif','#566080',32,P,400);const y1=y;y=y0;T(v,'600 28px Barlow,sans-serif','#101632',36,P+420,W-2*P-420);y=Math.max(y,y1)+6}
-    y+=10}
-  y+=P;c.width=W;c.height=Math.max(400,Math.ceil(y));x.fillStyle='#fff';x.fillRect(0,0,W,c.height);
-  for(const o of ops){if(o[0]==='r'){x.fillStyle=o[5];x.fillRect(o[1],o[2],o[3],o[4])}else if(o[0]==='i')x.drawImage(o[1],o[2],o[3],o[4],o[5]);else{x.font=o[2];x.fillStyle=o[3];x.fillText(o[1],o[4],o[5])}}
-  try{c.toDataURL('image/jpeg',.5)}catch(e){return withImg?exCanvas(L,false):c}
-  return c}
+  T(exTitle(L),'800 54px "Barlow Condensed",Barlow,sans-serif','#101632',60);T(`${S.set.store} · ${fdate(today())}${one?'':' · '+L.length+' artículos'}`,'400 26px Barlow,sans-serif','#566080',36);y+=16;
+  const msg=$('#exMsg');
+  for(let k=0;k<L.length;k++){const it=L[k];if(msg&&!one)msg.textContent=`Preparando… ${k+1} de ${L.length}`;
+    if(!one){if(k){room(300);ops.push(['r',P,y,W-2*P,3,'#14245e']);y+=24}room(300);T(it.name||'Artículo','700 38px Barlow,sans-serif','#101632',46);y+=6}
+    if(withImg){const ims=[];for(const p of (it.photos||[]).slice(0,one?20:4)){const i=await loadImg(photoUrl(p));if(i&&i.width)ims.push(i)}
+      let rest=ims;
+      if(one&&ims[0]){const i=ims[0],h=Math.min(PH?PH-2*P-80:700,700,i.height*(W-2*P)/i.width),w=i.width*h/i.height;room(h);ops.push(['i',i,(W-w)/2,y,w,h]);y+=h+G;rest=ims.slice(1)}
+      const box=(W-2*P-3*G)/4;
+      for(let r=0;r<rest.length;r+=4){room(box);rest.slice(r,r+4).forEach((i,c)=>{const s=Math.min(box/i.width,box/i.height),w=i.width*s,h=i.height*s;ops.push(['i',i,P+c*(box+G)+(box-w)/2,y+(box-h)/2,w,h])});y+=box+G}
+      if(!ims.length){T('(sin foto)','400 24px Barlow,sans-serif','#98a0b8',32)}}
+    for(const [t,rows] of docSecs(it)){y+=8;T(t,'700 30px Barlow,sans-serif','#c8102e',40);rows.forEach(([l,v])=>row(l,String(v)))}
+    y+=16}
+  y+=P;const total=Math.max(400,Math.ceil(y));
+  const draw=(y0,h)=>{const c=document.createElement('canvas');c.width=W;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,h);
+    for(const o of ops){const oy=o[0]==='t'?o[5]:o[2];if(oy<y0-60||oy>y0+h+60)continue;
+      if(o[0]==='r'){x.fillStyle=o[5];x.fillRect(o[1],o[2]-y0,o[3],o[4])}else if(o[0]==='i'){if(o[3]>=y0&&o[3]<y0+h)x.drawImage(o[1],o[2],o[3]-y0,o[4],o[5])}else if(o[5]>=y0&&o[5]<y0+h+30){x.font=o[2];x.fillStyle=o[3];x.fillText(o[1],o[4],o[5]-y0)}}
+    return c};
+  const cs=PH?Array.from({length:Math.ceil(total/PH)},(_,p)=>draw(p*PH,PH)):[draw(0,total)];
+  try{cs[0].toDataURL('image/jpeg',.5)}catch(e){return withImg?exPages(L,PH,false):cs}
+  return cs}
 const cBlob=(c,q=.9)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
 // PDF propio (páginas A4 con la imagen del reporte)
+const PAGE_H=Math.round(1240*842/595);
 async function exPdf(c){
-  const W=c.width,PH=Math.round(W*842/595),pages=[];
-  for(let y0=0;y0<c.height;y0+=PH){const h=Math.min(PH,c.height-y0),pc=document.createElement('canvas');pc.width=W;pc.height=h;const px=pc.getContext('2d');px.fillStyle='#fff';px.fillRect(0,0,W,h);px.drawImage(c,0,y0,W,h,0,0,W,h);
+  const W=Array.isArray(c)?c[0].width:c.width,PH=Math.round(W*842/595),pages=[];
+  if(Array.isArray(c))for(const pc of c)pages.push({w:pc.width,h:pc.height,jpg:new Uint8Array(await (await cBlob(pc,c.length>8?.72:.88)).arrayBuffer())});
+  else for(let y0=0;y0<c.height;y0+=PH){const h=Math.min(PH,c.height-y0),pc=document.createElement('canvas');pc.width=W;pc.height=h;const px=pc.getContext('2d');px.fillStyle='#fff';px.fillRect(0,0,W,h);px.drawImage(c,0,y0,W,h,0,0,W,h);
     pages.push({w:W,h,jpg:new Uint8Array(await (await cBlob(pc,.88)).arrayBuffer())})}
   const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=d=>{const b=typeof d==='string'?enc.encode(d):d;parts.push(b);len+=b.length};
   const n=pages.length,obj=(i,body)=>{off[i]=len;put(`${i} 0 obj\n`);for(const b of[].concat(body))put(b);put('\nendobj\n')};
@@ -1348,11 +1389,15 @@ async function exGo(fmt){
   const share=$('#exSh').checked,base=(L.length===1?(L[0].name||'articulo'):'inventario').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)+'-'+today();
   msg.textContent='Preparando…';
   try{
-    if(fmt==='xlsx'){if(share){const b=buildWorkbook();await exOut(b,`control-ventas-${today()}.xlsx`,true)}else await exportXlsx();msg.textContent='Excel completo: inventario, compras y envíos, ventas y gastos.';return}
+    if(fmt==='xlsx'){if(share){const b=await buildWorkbook();await exOut(b,`control-ventas-${today()}.xlsx`,true)}else await exportXlsx();msg.textContent='Excel completo: inventario, compras y envíos, ventas y gastos.';return}
     if(fmt==='txt'){const t=exTxt(L);if(share&&navigator.share){try{await navigator.share({text:t});msg.textContent='Compartido.';return}catch(e){if(e&&e.name==='AbortError'){msg.textContent='';return}}}try{await navigator.clipboard.writeText(t);msg.textContent='Texto copiado: pégalo en WhatsApp, correo o donde quieras.'}catch(e){await exOut(new Blob([t],{type:'text/plain'}),`${base}.txt`,false);msg.textContent='No pude copiarlo aquí: lo descargué como archivo de texto.'}return}
     let blob,ext;
-    if(fmt==='jpg'){blob=await cBlob(await exCanvas(L),.92);ext='jpg'}
-    else if(fmt==='pdf'){blob=await exPdf(await exCanvas(L));ext='pdf'}
+    if(fmt==='jpg'){let cs=L.length>1?await exCards(L):await exPages(L,0);
+      // Muy largo para una sola imagen: una imagen por página
+      if(cs[0].height>16000)cs=await exPages(L,PAGE_H);
+      if(cs.length>1){for(let i=0;i<cs.length;i++){msg.textContent=`Guardando imagen ${i+1} de ${cs.length}…`;await exOut(await cBlob(cs[i],.9),`${base}-${i+1}.jpg`,share)}msg.textContent=`Listo: ${cs.length} imágenes.`;return}
+      blob=await cBlob(cs[0],.92);ext='jpg'}
+    else if(fmt==='pdf'){blob=await exPdf(await exPages(L,PAGE_H));ext='pdf'}
     else if(fmt==='doc'){blob=await exDoc(L);ext='docx'}
     else {blob=exCsv(L);ext='csv'}
     await exOut(blob,`${base}.${ext}`,share);msg.textContent='Listo.';
@@ -2056,22 +2101,35 @@ const XL=(()=>{
     const pre=sh.pre||[],hr=pre.length+1,rows=[];
     pre.forEach((row,i)=>rows.push(`<row r="${i+1}">${row.map((v,c)=>cell(v,i+1,c)).join('')}</row>`));
     if(sh.head)rows.push(`<row r="${hr}">${sh.head.map((h,c)=>`<c r="${col(c)+hr}" t="inlineStr" s="1"><is><t>${x(h)}</t></is></c>`).join('')}</row>`);
-    sh.rows.forEach((row,i)=>{const r=hr+1+i;rows.push(`<row r="${r}">${row.map((v,c)=>cell(v,r,c)).join('')}</row>`)});
+    const tall=new Set((sh.pics||[]).map(p=>p.i));
+    sh.rows.forEach((row,i)=>{const r=hr+1+i;rows.push(`<row r="${r}"${tall.size?' ht="78" customHeight="1"':''}>${row.map((v,c)=>cell(v,r,c)).join('')}</row>`)});
     const last=hr+sh.rows.length;
     const pane=sh.head?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${hr}" topLeftCell="A${hr+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:'';
     const cols=sh.widths?`<cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'';
     const filt=sh.head&&sh.rows.length?`<autoFilter ref="A${hr}:${col(sh.head.length-1)}${last}"/>`:'';
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${pane}${cols}<sheetData>${rows.join('')}</sheetData>${filt}</worksheet>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${pane}${cols}<sheetData>${rows.join('')}</sheetData>${filt}${sh.pics&&sh.pics.length?'<drawing r:id="rIdDr1"/>':''}</worksheet>`;
   }
+  // Fotos de una hoja: dibujo con cada imagen anclada en la columna A de su fila
+  function drawing(sh,hr,first){const ns='http://schemas.openxmlformats.org';
+    const xml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="${ns}/drawingml/2006/spreadsheetDrawing" xmlns:a="${ns}/drawingml/2006/main" xmlns:r="${ns}/officeDocument/2006/relationships">${sh.pics.map((p,k)=>{const cx=p.w*9525,cy=p.h*9525,id=k+1;
+      return `<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>${hr+p.i}</xdr:row><xdr:rowOff>38100</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${id+1}" name="Foto ${id}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rIdP${id}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`}).join('')}</xdr:wsDr>`;
+    const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}/package/2006/relationships">${sh.pics.map((_,k)=>`<Relationship Id="rIdP${k+1}" Type="${ns}/officeDocument/2006/relationships/image" Target="../media/foto${first+k}.jpeg"/>`).join('')}</Relationships>`;
+    return{xml,rels}}
   function book(sheets){
     const n=sheets.length,ns='http://schemas.openxmlformats.org';
+    const extra=[],dr=[];let mi=1;
+    sheets.forEach((sh,i)=>{if(!sh.pics||!sh.pics.length)return;const d=drawing(sh,(sh.pre||[]).length+1,mi);dr.push(i+1);
+      extra.push({name:`xl/drawings/drawing${i+1}.xml`,data:d.xml},{name:`xl/drawings/_rels/drawing${i+1}.xml.rels`,data:d.rels},
+        {name:`xl/worksheets/_rels/sheet${i+1}.xml.rels`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rIdDr1" Type="${ns}/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${i+1}.xml"/></Relationships>`},
+        ...sh.pics.map(p=>({name:`xl/media/foto${mi++}.jpeg`,data:p.bytes})))});
     const files=[
-      {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${ns}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+      {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${ns}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${dr.map(k=>`<Override PartName="/xl/drawings/drawing${k}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
       {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${ns}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
       {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${ns}/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${x(s.name.replace(/[\\\/?*\[\]:]/g,' ').slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
       {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${ns}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="${ns}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
       {name:'xl/styles.xml',data:STY},
-      ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheet(s)}))
+      ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheet(s)})),
+      ...extra
     ];
     return zip(files);
   }
@@ -2079,7 +2137,7 @@ const XL=(()=>{
 })();
 const picsNote=r=>{const n=(r.pics||[]).length;return n?`Sí: ${n} ${n===1?'foto':'fotos'} en la Vitrina`:''};
 const M$=v=>({v:Math.round(+v||0),t:'$'}),D=v=>({v,t:'d'});
-function buildWorkbook(){
+async function buildWorkbook(){
   const sales=S.sales.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')),exps=S.expenses.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   const months=[...new Set([...sales.map(s=>(s.date||'').slice(0,7)),...exps.map(g=>(g.date||'').slice(0,7)),...sales.flatMap(s=>(s.payments||[]).map(p=>(p.date||'').slice(0,7)))].filter(Boolean))].sort();
   const sum=(a,f)=>a.reduce((t,v)=>t+(+f(v)||0),0);
@@ -2120,12 +2178,21 @@ function buildWorkbook(){
      rows:S.items.filter(i=>shipStage(i)).sort((a,b)=>(shipOf(a).buyDate||'').localeCompare(shipOf(b).buyDate||'')).map(i=>{const s=shipOf(i),n=v=>v===''||v==null||!isFinite(+v)?'':+v;
        const U=v=>+v>0?{v:+v,t:'usd'}:'';return[i.name,s.title,i.code,i.cond,shipStage(i),(shipAlert(i)||{}).t||'',s.shop,s.order,s.itemNo,s.seller,s.sellerName,s.sellerLoc,D(s.buyDate),s.buyTime,U(s.itemUsd),n(s.qty),U(s.taxUsd),U(s.shipUsd),U(s.usd),s.payMethod,D(s.paidDate),s.returns,toPesos(i.cost)?M$(i.cost):'',toPesos(s.shipCop)?M$(s.shipCop):'',s.carrier1,s.track1,D(s.trackDate),D(s.eta),D(s.usDeliv),s.company,s.lockerCode,s.shipTo,s.track2,s.hawbGroup,s.consol,s.master,s.coStatus,s.content,n(s.weight),D(s.recvDate),s.recvTime,D(s.shipDate),D(s.arrDate),D(s.billDate),D(s.releaseDate),s.carrier3,s.track3,D(s.handDate),D(s.delivDate),daysBetween(s.buyDate,s.delivDate),i.status,s.shipNote,s.hist]})}
   ];
+  // Foto de cada artículo en la primera columna de Ventas, Inventario y Compras
+  const byName=n=>S.items.find(i=>i.name===n);
+  const ventasIt=sales.map(s=>S.items.find(i=>i.id===s.itemId)||byName(s.itemName));
+  const comprasIt=S.items.filter(i=>shipStage(i)).sort((a,b)=>(shipOf(a).buyDate||'').localeCompare(shipOf(b).buyDate||''));
+  const thumbs=new Map();
+  const thumb=async it=>{if(!it||!(it.photos||[])[0])return null;if(thumbs.has(it.id))return thumbs.get(it.id);const t=await docPic(it.photos[0],200);const v=t?{bytes:t.bytes,w:Math.round(t.w*96/Math.max(t.w,t.h)),h:Math.round(t.h*96/Math.max(t.w,t.h))}:null;thumbs.set(it.id,v);return v};
+  for(const [sh,list] of [[sheets[2],ventasIt],[sheets[6],S.items],[sheets[7],comprasIt]]){
+    sh.head=['Foto',...sh.head];sh.widths=[15,...sh.widths];sh.rows=sh.rows.map(r=>['',...r]);sh.pics=[];
+    for(let i=0;i<list.length;i++){const t=await thumb(list[i]);if(t)sh.pics.push({i,...t})}}
   return XL.book(sheets);
 }
 async function exportXlsx(){
   if(!S.sales.length&&!S.expenses.length&&!S.items.length){toast('Aún no hay datos para el Excel');return}
   if(!C.dl){toast('En esta vista no se pueden descargar archivos. Abre la Vitrina en claude.ai.');return}
-  try{await C.dl.save({filename:`control-ventas-${today()}.xlsx`,data:buildWorkbook()});toast('Excel guardado')}
+  try{toast('Preparando el Excel con fotos…');await C.dl.save({filename:`control-ventas-${today()}.xlsx`,data:await buildWorkbook()});toast('Excel guardado')}
   catch(e){if(!e||e.code!=='declined')toast(e&&e.code==='host_unavailable'?'Esta app no puede guardar archivos: abre la Vitrina en el navegador.':'No se pudo descargar el Excel. Intenta de nuevo.')}
 }
 $('#csvBtn').onclick=exportXlsx;$('#gCsv').onclick=exportXlsx;
