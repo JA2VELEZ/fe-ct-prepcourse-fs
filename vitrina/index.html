@@ -799,7 +799,7 @@ function pjFix(it){const j=PJ[it.id];if(!j||!(j._w>=(+it._w||0)))return false;co
 function persist(key,now){
   if(C.off)return;const id=key;clearTimeout(timers[id]);
   timers[id]=setTimeout(()=>{
-    if(C.mode==='local'){status(lsPut()?'Guardado en este navegador':'No se pudo guardar: poco espacio');return}
+    if(C.mode==='local'){if(C.noInv){toast('Todavía no conecto con tu inventario: espera el aviso «✅ Conectado» y vuelve a guardar.');reInv();return}status(lsPut()?'Guardado en este navegador':'No se pudo guardar: poco espacio');return}
     const it=docBody(key);if(it)it._w=Math.max(Date.now(),(+it._w||0)+1);else(C.gone||(C.gone=new Set)).add(key);
     status('Guardando…');
     // Copia aparte de las fotos (ph-…): si una Vitrina vieja guarda el artículo sin fotos, aquí se recuperan
@@ -814,31 +814,58 @@ function persist(key,now){
 async function load(){
   const [db,user,assets,sample,dl]=await Promise.all(['db','user','assets','sample','downloads'].map(use));
   C.assets=assets;C.sample=sample;C.dl=dl;
-  let id=null;try{id=user?await user.id():null}catch(e){}
-  if(db&&id){
+  if(db){
     // Un solo inventario para todo el equipo: colección compartida "tienda" (dueño y editores de la página)
     C.db=db;C.col=db.collection('tienda');
-    const tl=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);
-    try{
-      let snap=await tl(C.col.get());
-      C.mode='db';
-      // La copia del inventario privado viejo ya se hizo. No se repite: si el inventario llegaba vacío un momento, volvía a pegar datos viejos encima de los nuevos
-      if(!snap.docs.length){await new Promise(r=>setTimeout(r,1500));snap=await tl(C.col.get())}
-      snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id.startsWith('ph-'))PJ[d.id.slice(3)]=v;else if(d.id.startsWith('bk-'))BK[d.id.slice(3)]=v;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
-      status(S.items.length?'Sincronizado con el equipo':'Listo');
-    }catch(e){status('Sin acceso al inventario del equipo (pide acceso de edición al dueño); uso este navegador');fromLocal()}
+    const snap=await getInv(3);
+    if(snap){fromSnap(snap);status(S.items.length?'Sincronizado con el equipo':'Listo')}
+    else{fromLocal();noInv()}
   }else{fromLocal();status('Guardado solo en este navegador')}
   fillDef();
   if(!sample){$('#aiBtn').title='La IA no está disponible en esta vista'}
+  fixAll();
+  renderAll();route();
+  if(C.mode==='db')startLive();
+}
+// Lee el inventario del equipo. Antes, si tardaba más de 10 s, la Vitrina se quedaba con una copia vieja de este
+// celular y no guardaba nada: ahora reintenta y, si no conecta, lo avisa y sigue intentando sola.
+async function getInv(n){
+  const tl=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
+  for(let i=0;i<n;i++){
+    try{let snap=await tl(C.col.get(),i?30000:15000);
+      if(!snap.docs.length){await new Promise(r=>setTimeout(r,1500));snap=await tl(C.col.get(),20000)}
+      return snap}
+    catch(e){console.warn('inventario',e);if(i<n-1)await new Promise(r=>setTimeout(r,1500))}
+  }
+  return null;
+}
+function fromSnap(snap){
+  C.mode='db';S.items=[];S.sales=[];S.clients=[];S.expenses=[];
+  snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id.startsWith('ph-'))PJ[d.id.slice(3)]=v;else if(d.id.startsWith('bk-'))BK[d.id.slice(3)]=v;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
+}
+function fixAll(){
+  if(C.mode!=='db'){S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));return}
   // Artículos de subasta ya guardados sin el #: se lo agrego al inicio
   S.items.forEach(it=>{const n=withLot(it.name,(it.ship||{}).title);if(it.name&&n!==it.name.trim()){it.name=n;persist('it-'+it.id)}});
   {let n=0;S.items.forEach(it=>{if(bkFix(it)|pjFix(it)){n++;persist('it-'+it.id)}});if(n)setTimeout(()=>toast(`⚠️ Una Vitrina vieja había borrado cambios en ${n===1?'1 artículo':n+' artículos'}. Ya los recuperé.`),1500)}
   {const seen=new Set();for(const it of S.items){const o=normG((it.ship||{}).order);if(o.length>=6&&!seen.has(o)){seen.add(o);splitOrder(it)}}}
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
-  renderAll();route();
-  if(C.mode==='db'){liveSync();C.sid=uid8()+uid8();const own=()=>{if(!C.off&&!C.own)claimWin()};
-    ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{if(C.off){C.off=false;const b=$('#offWin');if(b)b.remove()}own()},true))}
 }
+function startLive(){if(C.live)return;C.live=true;liveSync();C.sid=uid8()+uid8();const own=()=>{if(!C.off&&!C.own)claimWin()};
+  ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{if(C.off){C.off=false;const b=$('#offWin');if(b)b.remove()}own()},true))}
+// Sin conexión con el inventario: aviso rojo arriba y reintento automático. Lo que se ve puede estar viejo.
+function noInv(){C.mode='local';C.noInv=true;status('Sin conexión con el inventario: reintentando…');
+  if(!$('#noInv')){const o=document.createElement('div');o.id='noInv';o.setAttribute('role','alert');o.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99998;background:#b42318;color:#fff;padding:12px 16px;text-align:center;font-size:16px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer';
+    o.innerHTML='⚠️ No pude conectar con tu inventario. Lo que ves puede estar viejo y todavía <u>no se guarda</u>. <span id="noInvT">Reintentando…</span>';
+    o.onclick=()=>{clearTimeout(C.rt);reInv()};document.body.append(o)}
+  clearTimeout(C.rt);C.rt=setTimeout(reInv,8000)}
+async function reInv(){if(C.reBusy||!C.noInv)return;C.reBusy=true;const t=$('#noInvT');if(t)t.textContent='Conectando…';
+  const snap=await getInv(1);C.reBusy=false;
+  if(!snap){if(t)t.textContent='Toca aquí para reintentar.';C.rt=setTimeout(reInv,15000);return}
+  C.noInv=false;fromSnap(snap);fillDef();fixAll();
+  if(S.cur&&!S.items.some(i=>i.id===S.cur))S.cur=null;
+  renderAll();route();startLive();
+  const b=$('#noInv');if(b)b.remove();status('Sincronizado con el equipo');toast('✅ Conectado: ya ves tu inventario al día y se guarda todo.')}
 // Una sola ventana activa: la que tú tocas. Las otras siguen al día pero no guardan hasta que las vuelvas a tocar
 function claimWin(){C.own=true;C.vSid=C.sid;try{C.col.doc('ventana').set({sid:C.sid,at:Date.now()})}catch(e){}}
 function goOff(){if(C.off)return;C.off=true;C.own=false;
