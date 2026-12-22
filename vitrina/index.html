@@ -786,7 +786,7 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const VER='v22dic-h';
+const VER='v22dic-i';
 // Si guardar o subir se queda colgado (conexión mala), lo doy por fallido y reintento, en vez de esperar para siempre
 const tmo=(p,ms=20000)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko({code:'tiempo agotado'}),ms))]);
 // Registro de lo que pasó al guardar y subir fotos: toca el texto de abajo («Guardado…») para verlo
@@ -1308,6 +1308,8 @@ function exRows(it){const r=exCols().slice(1).map(([l,f])=>[l,f(it)]).filter(([,
   return r.map(([l,v])=>[l,/COP/.test(l)?cop(v):l==='Valor de compra (USD)'?'US$ '+v:String(v)])}
 function exTitle(L){return L.length===1?(L[0].name||'Artículo'):`${S.set.store} · Inventario (${L.length} artículos)`}
 const loadImg=u=>new Promise(r=>{if(!u)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u});
+// Foto para PDF, Word, Excel y JPG: se baja como archivo y se abre aquí, así el navegador sí deja dibujarla (si no, el PDF salía sin fotos)
+async function exImg(p){try{const b=await photoBlob(p);if(b){const d=await decode(b);if(d&&d.w)return d.src}}catch(e){}return loadImg(photoUrl(p))}
 // Dibuja el reporte en un lienzo (sirve para JPG y PDF)
 // JPG de varios artículos: una ficha por artículo (foto + datos principales), hasta 40 por imagen
 async function exCards(L,withImg=true){
@@ -1319,7 +1321,7 @@ async function exCards(L,withImg=true){
     x.font='400 26px Barlow,sans-serif';x.fillStyle='#566080';x.fillText(`${S.set.store} · ${fdate(today())}`,P,P+80);
     let y=P+110;
     for(const it of part){const s=shipOf(it);x.strokeStyle='#dde2ee';x.lineWidth=2;x.strokeRect(P,y,W-2*P,CH);
-      const i=withImg&&(it.photos||[])[0]?await loadImg(photoUrl(it.photos[0])):null;const B=CH-30;
+      const i=withImg&&(it.photos||[])[0]?await exImg(it.photos[0]):null;const B=CH-30;
       if(i&&i.width){const r=Math.min(B/i.width,B/i.height);x.drawImage(i,P+15+(B-i.width*r)/2,y+15+(B-i.height*r)/2,i.width*r,i.height*r)}else{x.fillStyle='#f1f3f8';x.fillRect(P+15,y+15,B,B);x.fillStyle='#98a0b8';x.font='400 22px Barlow,sans-serif';x.fillText('sin foto',P+15+B/2-40,y+15+B/2)}
       const tx=P+B+40,tw=W-P-tx-15;let ty=y+48;
       for(const l of fit(it.name||'Artículo','700 30px Barlow,sans-serif',tw,2)){x.font='700 30px Barlow,sans-serif';x.fillStyle='#101632';x.fillText(l,tx,ty);ty+=36}
@@ -1348,7 +1350,7 @@ async function exPages(L,PH,withImg=true){
   const msg=$('#exMsg');
   for(let k=0;k<L.length;k++){const it=L[k];if(msg&&!one)msg.textContent=`Preparando… ${k+1} de ${L.length}`;
     if(!one){if(k){room(300);ops.push(['r',P,y,W-2*P,3,'#14245e']);y+=24}room(300);T(it.name||'Artículo','700 38px Barlow,sans-serif','#101632',46);y+=6}
-    if(withImg){const ims=[];for(const p of (it.photos||[]).slice(0,one?20:4)){const i=await loadImg(photoUrl(p));if(i&&i.width)ims.push(i)}
+    if(withImg){const ims=[];for(const p of (it.photos||[]).slice(0,one?20:4)){const i=await exImg(p);if(i&&i.width)ims.push(i)}
       let rest=ims;
       if(one&&ims[0]){const i=ims[0],h=Math.min(PH?PH-2*P-80:700,700,i.height*(W-2*P)/i.width),w=i.width*h/i.height;room(h);ops.push(['i',i,(W-w)/2,y,w,h]);y+=h+G;rest=ims.slice(1)}
       const box=(W-2*P-3*G)/4;
@@ -1358,7 +1360,7 @@ async function exPages(L,PH,withImg=true){
     y+=16}
   y+=P;const total=Math.max(400,Math.ceil(y));
   const draw=(y0,h)=>{const c=document.createElement('canvas');c.width=W;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,h);
-    for(const o of ops){const oy=o[0]==='t'?o[5]:o[2];if(oy<y0-60||oy>y0+h+60)continue;
+    for(const o of ops){const oy=o[0]==='t'?o[5]:o[0]==='i'?o[3]:o[2];if(oy<y0-60||oy>y0+h+60)continue;
       if(o[0]==='r'){x.fillStyle=o[5];x.fillRect(o[1],o[2]-y0,o[3],o[4])}else if(o[0]==='i'){if(o[3]>=y0&&o[3]<y0+h)x.drawImage(o[1],o[2],o[3]-y0,o[4],o[5])}else if(o[5]>=y0&&o[5]<y0+h+30){x.font=o[2];x.fillStyle=o[3];x.fillText(o[1],o[4],o[5]-y0)}}
     return c};
   const cs=PH?Array.from({length:Math.ceil(total/PH)},(_,p)=>draw(p*PH,PH)):[draw(0,total)];
@@ -1394,7 +1396,7 @@ function docSecs(it){const s=shipOf(it),P=v=>toPesos(v)?cop(toPesos(v)):'',m=it.
     if(SHIP_DATES.includes(k))v=fdate(v);else if(USD.includes(k))v='US$ '+v;else if(k==='shipCop')v=P(v);return[l,v]}),['Días en llegar',daysBetween(s.buyDate,s.delivDate)]];
   const sales=S.sales.filter(x=>x.itemId===it.id).map(x=>[fdate(x.date)+' · '+cName(x),`Precio ${cop(x.price)||'$0'} · Pagado ${cop(paidOf(x))||'$0'} · Saldo ${cop(oweOf(x))||'$0'}${x.size?' · '+x.size:''}${x.note?' · '+x.note:''}`]);
   return [['Producto',prod],['Compra y envío',ship],['Ventas',sales]].map(([t,r])=>[t,r.filter(([,v])=>v!==''&&v!=null&&String(v).trim()!=='')]).filter(([,r])=>r.length)}
-async function docPic(p,max){const i=await loadImg(photoUrl(p));if(!i||!i.width)return null;
+async function docPic(p,max){const i=await exImg(p);if(!i||!i.width)return null;
   try{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);
     const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);
     const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82));return b?{bytes:new Uint8Array(await b.arrayBuffer()),w:c.width,h:c.height}:null}catch(e){return null}}
