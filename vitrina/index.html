@@ -785,7 +785,7 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const VER='v22dic-c';
+const VER='v22dic-d';
 function status(t){$('#status').textContent=t+' · '+VER}
 const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
 
@@ -938,23 +938,33 @@ const photoUrl=p=>p.id?'/_blob/'+p.id:(p.data||'');
 async function addPhotos(files,item){
   files=files.filter(f=>f&&(/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name||''))).slice(0,6);
   if(!files.length){toast('Ese archivo no es una imagen');return 0}
-  let ok=0,heic=0,bad=0,upFail=0;dirty(item.id);
+  let ok=0,heic=0,bad=0,upFail=0;dirty(item.id);C.photoErr='';
   for(let n=0;n<files.length;n++){
     const f=files[n];status(`Cargando foto ${n+1} de ${files.length}…`);
     try{
       let big=null,w=0,h=0,d=null;
       try{d=await decode(f);w=d.w;h=d.h;big=await toJpeg(d,1400,.86)}catch(e){big=null;console.warn('decode',e)}
-      if(!big){if(/heic|heif/i.test((f.type||'')+(f.name||'')))heic++;else bad++;continue}
-      let p=null;
-      if(C.assets){const keep=f.size<=15e6&&/image\/(jpeg|png|webp)/.test(f.type);
-        try{const r=await C.assets.upload(keep?f:await toJpeg(d,3840,.92));if(r&&r.id)p={id:r.id,w:keep?w:Math.min(w,3840),h:keep?h:Math.round(h*Math.min(1,3840/Math.max(w,h,1)))}}catch(e){upFail++;console.warn('upload',e)}}
-      if(!p)p={data:await blobToData(await toJpeg(d,C.mode==='db'?560:800,.72))};
-      p.k=uid8();if(f.__sig)p.sig=f.__sig;imgCache.set(p.k,big);item.photos.push(p);ok++;
+      if(!big){if(/heic|heif/i.test((f.type||'')+(f.name||'')))heic++;else{bad++;C.photoErr='abrir la imagen'}continue}
+      let p=null,step='subir';
+      try{
+      if(C.assets){
+        // Foto liviana para que suba rápido aunque la conexión sea lenta (JPG; las capturas PNG pesan mucho)
+        const keep=f.size<=4e6&&/image\/(jpeg|webp)/.test(f.type);let up=null;
+        if(!keep){try{up=await toJpeg(d,2400,.9)}catch(e){up=null}}if(!up)up=keep?f:big;
+        const sc=up===f?1:up===big?Math.min(1,1400/Math.max(w,h,1)):Math.min(1,2400/Math.max(w,h,1));
+        for(let t=0;t<3&&!p;t++){try{if(t)status(`Reintentando subir la foto (${t+1} de 3)…`);const r=await C.assets.upload(up);const rid=r&&(r.id||r.opaque_id);
+          if(rid)p={id:rid,w:Math.round(w*sc),h:Math.round(h*sc)}}catch(e){console.warn('upload',e);step='subir: '+((e&&(e.code||e.message))||'sin conexión');if(t<2)await new Promise(ok=>setTimeout(ok,1500*(t+1)))}}
+        if(!p)upFail++}
+      if(!p){step='reducir';let sm=null;try{sm=await toJpeg(d,C.mode==='db'?560:800,.72)}catch(e){}
+        if(!sm&&big){try{sm=await shrink(big,C.mode==='db'?560:800,.72)}catch(e){}}
+        if(!sm)throw new Error('no se pudo reducir');p={data:await blobToData(sm)}}
+      step='agregar';p.k=uid8();if(f.__sig)p.sig=f.__sig;imgCache.set(p.k,big);if(!Array.isArray(item.photos))item.photos=[];item.photos.push(p);ok++;
+      }catch(e){C.photoErr=step+(e&&e.message?' ('+e.message+')':'');throw e}
     }catch(e){bad++;console.warn('photo',e)}
   }
   if(C.mode==='db'&&!C.assets)item.photos=item.photos.slice(-3);
   if(heic)toast('La foto está en formato HEIC y este celular no la abre aquí. Toma una captura de pantalla de la foto y sube la captura, o en la cámara cambia el formato a JPG.');
-  else if(bad)toast(`${bad===1?'Una foto no se pudo':bad+' fotos no se pudieron'} abrir. Prueba con otra o con una captura de pantalla.`);
+  else if(bad)toast(`${bad===1?'Una foto no se pudo':bad+' fotos no se pudieron'} guardar${C.photoErr?' (paso: '+C.photoErr+')':''}. Revisa tu conexión e inténtalo de nuevo; si sigue, mándame un pantallazo de este aviso.`);
   else if(upFail)toast('La foto se guardó en tamaño reducido porque la subida en alta calidad falló.');
   if(!ok)DIRTY.delete(item.id);
   status(ok?(ok===1?'Foto cargada':ok+' fotos cargadas'):'No se cargó ninguna foto');
