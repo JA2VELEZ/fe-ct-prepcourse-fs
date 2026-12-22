@@ -786,7 +786,7 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const VER='v22dic-i';
+const VER='v22dic-j';
 // Si guardar o subir se queda colgado (conexión mala), lo doy por fallido y reintento, en vez de esperar para siempre
 const tmo=(p,ms=20000)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko({code:'tiempo agotado'}),ms))]);
 // Registro de lo que pasó al guardar y subir fotos: toca el texto de abajo («Guardado…») para verlo
@@ -1327,6 +1327,7 @@ async function exCards(L,withImg=true){
       for(const l of fit(it.name||'Artículo','700 30px Barlow,sans-serif',tw,2)){x.font='700 30px Barlow,sans-serif';x.fillStyle='#101632';x.fillText(l,tx,ty);ty+=36}
       const info=[[it.price?'Precio '+cop(toPesos(it.price)):'',it.cost?'Costo '+cop(toPesos(it.cost)):'',it.status].filter(Boolean).join(' · '),
         [it.code&&'Código '+it.code,s.order&&'Pedido '+s.order].filter(Boolean).join(' · '),
+        s.track1?'Guía original '+(s.carrier1?'('+s.carrier1+') ':'')+s.track1:'',
         [s.track2&&(s.company||'Casillero')+' '+s.track2,s.track3&&'Nacional '+s.track3].filter(Boolean).join(' · '),
         s.delivDate?'Entregado '+fdate(s.delivDate):shipStage(it)].filter(Boolean);
       for(const l of info){for(const t of fit(l,'400 24px Barlow,sans-serif',tw,1)){x.font='400 24px Barlow,sans-serif';x.fillStyle='#384260';x.fillText(t,tx,ty+4);ty+=34}}
