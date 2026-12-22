@@ -785,7 +785,11 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const VER='v22dic-e';
+const VER='v22dic-g';
+// Si guardar o subir se queda colgado (conexión mala), lo doy por fallido y reintento, en vez de esperar para siempre
+const tmo=(p,ms=20000)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko({code:'tiempo agotado'}),ms))]);
+// Registro de lo que pasó al guardar y subir fotos: toca el texto de abajo («Guardado…») para verlo
+const LOG=[];function slog(t){const d=new Date();LOG.push(`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')} ${t}`);if(LOG.length>40)LOG.shift()}
 function status(t){$('#status').textContent=t+' · '+VER}
 const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
 
@@ -803,7 +807,7 @@ addEventListener('beforeunload',e=>{if(DIRTY.size&&C.mode==='db'&&!C.off){e.prev
 function bkFix(it){const c=BK[it.id];if(!c||!((+c._w||0)>(+it._w||0)))return false;for(const k of Object.keys(it))delete it[k];Object.assign(it,JSON.parse(JSON.stringify(c)));return true}
 function pjFix(it){const j=PJ[it.id];if(!j||!(j._w>=(+it._w||0)))return false;const s=JSON.stringify(j.photos||[]);if(JSON.stringify(it.photos||[])===s)return false;it.photos=JSON.parse(s);return true}
 function persist(key,now){
-  if(C.off||C.dead)return;const id=key;clearTimeout(timers[id]);if(key.startsWith('it-'))dirty(key.slice(3));
+  if(C.off||C.dead){slog('no guardo '+key+': '+(C.dead?'ventana cerrada':'otra ventana activa'));if(key.startsWith('it-'))toast(C.dead?'Esta ventana está cerrada: usa la Vitrina que abriste de último.':'Toca la barra azul de arriba para usar esta ventana y guardar.');return}const id=key;clearTimeout(timers[id]);if(key.startsWith('it-'))dirty(key.slice(3));
   timers[id]=setTimeout(()=>{
     if(C.mode==='local'){if(C.noInv){toast('Todavía no conecto con tu inventario: espera el aviso «✅ Conectado» y vuelve a guardar.');reInv();return}status(lsPut()?'Guardado en este navegador':'No se pudo guardar: poco espacio');return}
     const it=docBody(key);if(it)it._w=Math.max(Date.now(),(+it._w||0)+1);else(C.gone||(C.gone=new Set)).add(key);
@@ -815,8 +819,8 @@ function persist(key,now){
       else{const ps=JSON.stringify(it.photos||[]);if(!PJ[pid]||JSON.stringify(PJ[pid].photos)!==ps||PJ[pid]._w<it._w){const j={id:pid,photos:JSON.parse(ps),_w:it._w};PJ[pid]=j;pj=()=>C.col.doc('ph-'+pid).set(j)}}}
     // Respaldo completo (bk-…): una Vitrina vieja no lo toca; si guarda una copia vieja del artículo, se restaura
     let bk=null;if(key.startsWith('it-')){const bid=key.slice(3);if(!it){if(BK[bid]){delete BK[bid];bk=()=>C.col.doc('bk-'+bid).delete()}}else{const c=JSON.parse(JSON.stringify(it));BK[bid]=c;bk=()=>C.col.doc('bk-'+bid).set(c)}}
-    chains[id]=(chains[id]||Promise.resolve()).then(()=>bk&&bk()).then(()=>pj&&pj()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
-      .then(()=>{if(key.startsWith('it-')&&DIRTY.get(dId)===dN)DIRTY.delete(dId);status('Guardado para el equipo');if(C.failN){C.failN=0;toast('✅ Ya se guardó.')}},e=>{console.warn('guardar',e);C.failN=(C.failN||0)+1;
+    chains[id]=(chains[id]||Promise.resolve()).catch(()=>{}).then(()=>bk&&tmo(bk())).then(()=>pj&&tmo(pj())).then(()=>tmo(it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete()))
+      .then(()=>{slog('guardado '+(it&&it.name||key).slice(0,30)+(it?' · '+(it.photos||[]).length+' fotos':''));if(key.startsWith('it-')&&DIRTY.get(dId)===dN)DIRTY.delete(dId);status('Guardado para el equipo');if(C.failN){C.failN=0;toast('✅ Ya se guardó.')}},e=>{console.warn('guardar',e);C.failN=(C.failN||0)+1;slog('NO se guardó '+key+': '+((e&&(e.code||e.message))||'error'));
         const why=e&&e.code==='quota_exceeded'?'sin espacio':e&&e.code?e.code:'sin conexión';status('No se guardó ('+why+'): reintentando…');
         toast('⚠️ No se guardó ('+why+'). Reintento solo en unos segundos; no cierres la Vitrina.');
         const ft=C.failT||(C.failT={});clearTimeout(ft[key]);ft[key]=setTimeout(()=>persist(key,true),Math.min(30000,3000*C.failN))});
@@ -959,8 +963,8 @@ async function addPhotos(files,item){
         const keep=f.size<=4e6&&/image\/(jpeg|webp)/.test(f.type);let up=null;
         if(!keep){try{up=await toJpeg(d,2400,.9)}catch(e){up=null}}if(!up)up=keep?f:big;
         const sc=up===f?1:up===big?Math.min(1,1400/Math.max(w,h,1)):Math.min(1,2400/Math.max(w,h,1));
-        for(let t=0;t<3&&!p;t++){try{if(t)status(`Reintentando subir la foto (${t+1} de 3)…`);const r=await C.assets.upload(up);const rid=r&&(r.id||r.opaque_id);
-          if(rid)p={id:rid,w:Math.round(w*sc),h:Math.round(h*sc)}}catch(e){console.warn('upload',e);step='subir: '+((e&&(e.code||e.message))||'sin conexión');if(t<2)await new Promise(ok=>setTimeout(ok,1500*(t+1)))}}
+        for(let t=0;t<3&&!p;t++){try{if(t)status(`Reintentando subir la foto (${t+1} de 3)…`);const r=await tmo(C.assets.upload(up),45000);const rid=r&&(r.id||r.opaque_id);slog('foto subida '+(rid?'ok':'sin id')+' ('+Math.round((up.size||0)/1024)+' KB)');
+          if(rid)p={id:rid,w:Math.round(w*sc),h:Math.round(h*sc)}}catch(e){console.warn('upload',e);slog('foto NO subió: '+((e&&(e.code||e.message))||'error'));step='subir: '+((e&&(e.code||e.message))||'sin conexión');if(t<2)await new Promise(ok=>setTimeout(ok,1500*(t+1)))}}
         if(!p)upFail++}
       if(!p){step='reducir';let sm=null;try{sm=await toJpeg(d,C.mode==='db'?560:800,.72)}catch(e){}
         if(!sm&&big){try{sm=await shrink(big,C.mode==='db'?560:800,.72)}catch(e){}}
@@ -1647,6 +1651,9 @@ async function onFiles(files,toCurrent){
   touch(it);renderAll();
   if(isNew&&C.sample)analyze();
 }
+$('#status').style.cursor='pointer';$('#status').title='Toca para ver el registro de guardado';
+$('#status').addEventListener('click',()=>{let o=$('#logBox');if(o){o.remove();return}o=document.createElement('div');o.id='logBox';o.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;max-height:70vh;overflow:auto;z-index:99997;background:#fff;color:#101632;border:2px solid #14245e;border-radius:14px;padding:14px;font:15px/1.45 Barlow,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);white-space:pre-wrap';
+  o.textContent='Registro de guardado ('+VER+') · toca para cerrar\n\n'+(LOG.length?LOG.slice(-20).join('\n'):'Todavía no hay nada.');o.onclick=()=>o.remove();document.body.append(o)});
 const fileIn=$('#file');fileIn.onchange=async()=>{const fs=[...fileIn.files];try{await onFiles(fs,false)}finally{fileIn.value=''}};
 const f2=document.createElement('input');f2.type='file';f2.accept='image/*';f2.multiple=true;f2.id='file2';f2.className='hide';document.body.append(f2);
 f2.onchange=async()=>{const fs=[...f2.files];try{await onFiles(fs,true)}finally{f2.value=''}};
