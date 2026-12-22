@@ -785,7 +785,7 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const VER='v22dic-b';
+const VER='v22dic-c';
 function status(t){$('#status').textContent=t+' · '+VER}
 const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
 
@@ -796,13 +796,19 @@ function lsPut(){try{localStorage.setItem(LS,JSON.stringify({items:S.items,sales
 const chains={},timers={};
 function docBody(key){if(key==='settings')return S.set;const p=key.slice(0,2),id=key.slice(3);return(p==='it'?S.items:p==='sa'?S.sales:p==='ga'?S.expenses:S.clients).find(x=>x.id===id)}
 const PJ={},BK={};
+// Artículos con cambios aquí que aún no terminan de guardarse (p. ej. una foto recién subida): la sincronización no los toca
+const DIRTY=new Map();
+const dirty=id=>DIRTY.set(id,(DIRTY.get(id)||0)+1);
+addEventListener('beforeunload',e=>{if(DIRTY.size&&C.mode==='db'&&!C.off){e.preventDefault();e.returnValue='Todavía se está guardando'}});
 function bkFix(it){const c=BK[it.id];if(!c||!((+c._w||0)>(+it._w||0)))return false;for(const k of Object.keys(it))delete it[k];Object.assign(it,JSON.parse(JSON.stringify(c)));return true}
 function pjFix(it){const j=PJ[it.id];if(!j||!(j._w>=(+it._w||0)))return false;const s=JSON.stringify(j.photos||[]);if(JSON.stringify(it.photos||[])===s)return false;it.photos=JSON.parse(s);return true}
 function persist(key,now){
-  if(C.off)return;const id=key;clearTimeout(timers[id]);
+  if(C.off)return;const id=key;clearTimeout(timers[id]);if(key.startsWith('it-'))dirty(key.slice(3));
   timers[id]=setTimeout(()=>{
     if(C.mode==='local'){if(C.noInv){toast('Todavía no conecto con tu inventario: espera el aviso «✅ Conectado» y vuelve a guardar.');reInv();return}status(lsPut()?'Guardado en este navegador':'No se pudo guardar: poco espacio');return}
     const it=docBody(key);if(it)it._w=Math.max(Date.now(),(+it._w||0)+1);else(C.gone||(C.gone=new Set)).add(key);
+    const dId=key.slice(3),dN=DIRTY.get(dId);
+    if(key.startsWith('it-'))setTimeout(()=>{if(DIRTY.get(dId)===dN)toast('⏳ Tu conexión está lenta: todavía estoy guardando. No cierres la Vitrina hasta ver «Guardado para el equipo».')},15000);
     status('Guardando…');
     // Copia aparte de las fotos (ph-…): si una Vitrina vieja guarda el artículo sin fotos, aquí se recuperan
     let pj=null;if(key.startsWith('it-')){const pid=key.slice(3);if(!it){if(PJ[pid]){delete PJ[pid];pj=()=>C.col.doc('ph-'+pid).delete()}}
@@ -810,7 +816,7 @@ function persist(key,now){
     // Respaldo completo (bk-…): una Vitrina vieja no lo toca; si guarda una copia vieja del artículo, se restaura
     let bk=null;if(key.startsWith('it-')){const bid=key.slice(3);if(!it){if(BK[bid]){delete BK[bid];bk=()=>C.col.doc('bk-'+bid).delete()}}else{const c=JSON.parse(JSON.stringify(it));BK[bid]=c;bk=()=>C.col.doc('bk-'+bid).set(c)}}
     chains[id]=(chains[id]||Promise.resolve()).then(()=>bk&&bk()).then(()=>pj&&pj()).then(()=>it?C.col.doc(key).set(JSON.parse(JSON.stringify(it))):C.col.doc(key).delete())
-      .then(()=>{status('Guardado para el equipo');if(C.failN){C.failN=0;toast('✅ Ya se guardó.')}},e=>{console.warn('guardar',e);C.failN=(C.failN||0)+1;
+      .then(()=>{if(key.startsWith('it-')&&DIRTY.get(dId)===dN)DIRTY.delete(dId);status('Guardado para el equipo');if(C.failN){C.failN=0;toast('✅ Ya se guardó.')}},e=>{console.warn('guardar',e);C.failN=(C.failN||0)+1;
         const why=e&&e.code==='quota_exceeded'?'sin espacio':e&&e.code?e.code:'sin conexión';status('No se guardó ('+why+'): reintentando…');
         toast('⚠️ No se guardó ('+why+'). Reintento solo en unos segundos; no cierres la Vitrina.');
         const ft=C.failT||(C.failT={});clearTimeout(ft[key]);ft[key]=setTimeout(()=>persist(key,true),Math.min(30000,3000*C.failN))});
@@ -900,9 +906,9 @@ function liveSync(){
       if(!loc){if(!(C.gone&&C.gone.has(d.id))){arr.push(JSON.parse(JSON.stringify(r)));ch=true}continue}
       // Una ventana vieja guardó una copia anterior encima: vuelvo a guardar la versión más nueva que tengo aquí
       if(loc._w&&w<loc._w){persist(d.id,true);if(!w||loc._w-w>60000)healed++;continue}
-      if(w>(loc._w||0)){if(busy()&&S.cur===id){pend=true;continue}for(const k of Object.keys(loc))delete loc[k];Object.assign(loc,JSON.parse(JSON.stringify(r)));ch=true}
+      if(w>(loc._w||0)){if((busy()&&S.cur===id)||(DIRTY.has(id)&&d.id.startsWith('it-'))){pend=true;continue}for(const k of Object.keys(loc))delete loc[k];Object.assign(loc,JSON.parse(JSON.stringify(r)));ch=true}
     }
-    for(const it of S.items)if(bkFix(it)|pjFix(it)){persist('it-'+it.id,true);ch=true;healed++}
+    for(const it of S.items)if(!DIRTY.has(it.id)&&(bkFix(it)|pjFix(it))){persist('it-'+it.id,true);ch=true;healed++}
     if(healed)toast('⚠️ Otra ventana vieja de la Vitrina intentó borrar tus cambios. Los volví a guardar. Cierra la Vitrina en los otros lugares donde la tengas abierta.');
     if(ch){if(S.cur&&!S.items.some(i=>i.id===S.cur))S.cur=null;apply();status('Sincronizado')}
   },e=>console.warn('sync',e))}catch(e){console.warn('sync',e)}
@@ -932,7 +938,7 @@ const photoUrl=p=>p.id?'/_blob/'+p.id:(p.data||'');
 async function addPhotos(files,item){
   files=files.filter(f=>f&&(/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name||''))).slice(0,6);
   if(!files.length){toast('Ese archivo no es una imagen');return 0}
-  let ok=0,heic=0,bad=0,upFail=0;
+  let ok=0,heic=0,bad=0,upFail=0;dirty(item.id);
   for(let n=0;n<files.length;n++){
     const f=files[n];status(`Cargando foto ${n+1} de ${files.length}…`);
     try{
@@ -950,6 +956,7 @@ async function addPhotos(files,item){
   if(heic)toast('La foto está en formato HEIC y este celular no la abre aquí. Toma una captura de pantalla de la foto y sube la captura, o en la cámara cambia el formato a JPG.');
   else if(bad)toast(`${bad===1?'Una foto no se pudo':bad+' fotos no se pudieron'} abrir. Prueba con otra o con una captura de pantalla.`);
   else if(upFail)toast('La foto se guardó en tamaño reducido porque la subida en alta calidad falló.');
+  if(!ok)DIRTY.delete(item.id);
   status(ok?(ok===1?'Foto cargada':ok+' fotos cargadas'):'No se cargó ninguna foto');
   return ok;
 }
