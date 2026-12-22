@@ -785,7 +785,7 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const VER='v22dic-d';
+const VER='v22dic-e';
 function status(t){$('#status').textContent=t+' · '+VER}
 const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
 
@@ -803,7 +803,7 @@ addEventListener('beforeunload',e=>{if(DIRTY.size&&C.mode==='db'&&!C.off){e.prev
 function bkFix(it){const c=BK[it.id];if(!c||!((+c._w||0)>(+it._w||0)))return false;for(const k of Object.keys(it))delete it[k];Object.assign(it,JSON.parse(JSON.stringify(c)));return true}
 function pjFix(it){const j=PJ[it.id];if(!j||!(j._w>=(+it._w||0)))return false;const s=JSON.stringify(j.photos||[]);if(JSON.stringify(it.photos||[])===s)return false;it.photos=JSON.parse(s);return true}
 function persist(key,now){
-  if(C.off)return;const id=key;clearTimeout(timers[id]);if(key.startsWith('it-'))dirty(key.slice(3));
+  if(C.off||C.dead)return;const id=key;clearTimeout(timers[id]);if(key.startsWith('it-'))dirty(key.slice(3));
   timers[id]=setTimeout(()=>{
     if(C.mode==='local'){if(C.noInv){toast('Todavía no conecto con tu inventario: espera el aviso «✅ Conectado» y vuelve a guardar.');reInv();return}status(lsPut()?'Guardado en este navegador':'No se pudo guardar: poco espacio');return}
     const it=docBody(key);if(it)it._w=Math.max(Date.now(),(+it._w||0)+1);else(C.gone||(C.gone=new Set)).add(key);
@@ -854,7 +854,7 @@ async function getInv(n){
 }
 function fromSnap(snap){
   C.mode='db';S.items=[];S.sales=[];S.clients=[];S.expenses=[];
-  snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id.startsWith('ph-'))PJ[d.id.slice(3)]=v;else if(d.id.startsWith('bk-'))BK[d.id.slice(3)]=v;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
+  snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==='settings')Object.assign(S.set,v);else if(d.id==='ventana')C.vSid=v.sid;else if(d.id==='cierre')C.cz0=v.sid;else if(d.id.startsWith('ph-'))PJ[d.id.slice(3)]=v;else if(d.id.startsWith('bk-'))BK[d.id.slice(3)]=v;else if(d.id.startsWith('it-'))S.items.push(v);else if(d.id.startsWith('sa-'))S.sales.push(v);else if(d.id.startsWith('cl-'))S.clients.push(v);else if(d.id.startsWith('ga-'))S.expenses.push(v)});
 }
 function fixAll(){
   // El nombre correcto de la empresa del casillero es Fenixcargo (antes se escribía Feniscargo)
@@ -866,8 +866,10 @@ function fixAll(){
   {const seen=new Set();for(const it of S.items){const o=normG((it.ship||{}).order);if(o.length>=6&&!seen.has(o)){seen.add(o);splitOrder(it)}}}
   S.items.sort((a,b)=>(b.updated||0)-(a.updated||0));
 }
-function startLive(){if(C.live)return;C.live=true;liveSync();C.sid=uid8()+uid8();const own=()=>{if(!C.off&&!C.own)claimWin()};
-  ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{if(C.off){C.off=false;const b=$('#offWin');if(b)b.remove()}own()},true))}
+function startLive(){if(C.live)return;C.live=true;liveSync();C.sid=uid8()+uid8();
+  // La Vitrina que abres de último es la única que queda: las demás ventanas se cierran solas
+  try{C.col.doc('cierre').set({sid:C.sid,at:Date.now(),ver:VER}).catch(()=>{});C.col.doc('ventana').set({sid:C.sid,at:Date.now()}).catch(()=>{});C.own=true;C.vSid=C.sid}catch(e){}const own=()=>{if(!C.off&&!C.own)claimWin()};
+  ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{if(C.dead)return;if(C.off){C.off=false;const b=$('#offWin');if(b)b.remove()}own()},true))}
 // Sin conexión con el inventario: aviso rojo arriba y reintento automático. Lo que se ve puede estar viejo.
 function noInv(){C.mode='local';C.noInv=true;status('Sin conexión con el inventario: reintentando…');
   if(!$('#noInv')){const o=document.createElement('div');o.id='noInv';o.setAttribute('role','alert');o.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99998;background:#b42318;color:#fff;padding:12px 16px;text-align:center;font-size:16px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer';
@@ -884,6 +886,10 @@ async function reInv(){if(C.reBusy||!C.noInv)return;C.reBusy=true;const t=$('#no
   const b=$('#noInv');if(b)b.remove();status('Sincronizado con el equipo');toast('✅ Conectado: ya ves tu inventario al día y se guarda todo.')}
 // Una sola ventana activa: la que tú tocas. Las otras siguen al día pero no guardan hasta que las vuelvas a tocar
 function claimWin(){C.own=true;C.vSid=C.sid;try{C.col.doc('ventana').set({sid:C.sid,at:Date.now()})}catch(e){}}
+// Otra Vitrina se abrió después: esta se apaga del todo y ya no guarda nada
+function killWin(){C.dead=true;C.off=true;C.own=false;Object.values(timers).forEach(clearTimeout);const b=$('#offWin');if(b)b.remove();
+  const o=document.createElement('div');o.id='deadWin';o.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(16,22,50,.96);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:20px;font-weight:700;line-height:1.4';
+  o.textContent='Abriste la Vitrina en otro lugar, así que cerré esta ventana para que no se pierdan tus cambios. Ya puedes cerrarla.';document.body.append(o)}
 function goOff(){if(C.off)return;C.off=true;C.own=false;
   const o=document.createElement('div');o.id='offWin';o.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#1d3a8a;color:#fff;padding:12px 16px;text-align:center;font-size:16px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.3)';
   o.textContent='Estás usando la Vitrina en otro lugar. Toca aquí para seguir en esta ventana.';document.body.append(o)}
@@ -896,7 +902,8 @@ function liveSync(){
   const busy=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,textarea,select')&&a.closest('#t-datos,#hShip,dialog[open]'))};
   const apply=()=>{if(busy()){pend=true;return}pend=false;renderAll()};
   document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend&&!busy())apply()},300)});
-  try{C.col.onSnapshot(snap=>{let ch=false,healed=0;
+  try{C.col.onSnapshot(snap=>{let ch=false,healed=0;if(C.dead)return;
+    const cz=snap.docs.find(d=>d.id==='cierre');if(cz&&C.sid){const r=cz.data()||{};if(r.sid&&r.sid!==C.sid&&r.sid!==C.cz0){killWin();return}}
     const vw=snap.docs.find(d=>d.id==='ventana');if(vw){const r=vw.data()||{};if(r.sid&&r.sid!==C.vSid){C.vSid=r.sid;if(r.sid!==C.sid)goOff()}}
     for(const d of snap.docs)if(d.id.startsWith('bk-')){const r=d.data(),b=d.id.slice(3);if(r&&(!BK[b]||(+r._w||0)>(+BK[b]._w||0)))BK[b]=r}
     for(const d of snap.docs)if(d.id.startsWith('ph-')){const r=d.data();if(r&&(!PJ[d.id.slice(3)]||(r._w||0)>(PJ[d.id.slice(3)]._w||0)))PJ[d.id.slice(3)]=r}
