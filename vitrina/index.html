@@ -184,7 +184,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .itw{display:flex;gap:6px;align-items:stretch}.itw .it{flex:1;min-width:0;width:auto}.pick{flex:0 0 38px;display:grid;place-items:center;cursor:pointer;border-radius:10px;background:#fff;border:1px solid var(--line)}.pick input,.cpick input,#selAll{width:22px;height:22px;accent-color:#1d3a8a;cursor:pointer}.itw.on .it{outline:3px solid #2563eb;outline-offset:-1px}.itw.on .pick{background:#dbeafe;border-color:#2563eb}
 .cpick{display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;color:#1d3a8a;cursor:pointer}
 .selbar{position:sticky;top:0;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0}.selbar .chk{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.selbar.has{border:2px solid #2563eb;background:#eff6ff}
-#selN{display:block;margin:8px 0 6px;color:#1d3a8a}.selb{display:flex;flex-wrap:wrap;gap:6px}.selb button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;font-weight:700;font-size:14px;cursor:pointer}.selb button.r{color:#b91c1c;border-color:#fca5a5}
+#selN{display:block;margin:8px 0 6px;color:#1d3a8a}.selb{display:flex;flex-wrap:wrap;gap:6px}.selb button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;font-weight:700;font-size:14px;cursor:pointer}.selb button.r{color:#b91c1c;border-color:#fca5a5}.selb button.ok{color:#166534;border-color:#86efac}.selb button.no{color:#9a3412;border-color:#fdba74}
+.t-recv{background:#dcfce7;color:#166534}.t-norecv{background:#ffedd5;color:#9a3412}
+#diag{display:none;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:#fff}#diag.on{display:block}#diag h4{margin:0 0 6px;font-size:14px}#diag .dg{display:flex;flex-wrap:wrap;gap:6px}#diag button{flex:1 1 30%;min-width:96px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;padding:8px 6px;cursor:pointer;text-align:center;font-size:13px;line-height:1.3;color:inherit;font-weight:400}#diag button b{display:block;font-size:20px}#diag button[aria-pressed=true]{border:2px solid #2563eb;background:#eff6ff}#diag .ok b{color:#166534}#diag .no b{color:#9a3412}
 .del{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--mute);display:grid;place-items:center}
 .del:hover,.del:focus-visible{background:light-dark(#fde8eb,#3a1830);color:var(--red)}
 .gal figure.emp{aspect-ratio:auto;padding:22px 16px;text-align:center;background:var(--bg)}
@@ -272,14 +274,17 @@ body.ro :is(#t-datos,#hShip,dialog,.ed) :is(input,textarea,select),body.ro [data
     <button class="chip" data-f="separado" aria-pressed="false">Separados</button>
     <button class="chip" data-f="vendido" aria-pressed="false">Vendidos</button>
     <button class="chip" data-f="camino" aria-pressed="false">📦 En camino</button>
+    <button class="chip" data-f="recv" aria-pressed="false">📬 Entregados</button>
+    <button class="chip" data-f="norecv" aria-pressed="false">🚫 No entregados</button>
   </div>
+  <div id="diag" aria-live="polite"></div>
   <button type="button" class="btn ghost" id="ebBtn" style="width:100%;margin:6px 0 0">🛒 Importar compras de eBay</button>
   <button type="button" class="btn ghost" id="xBtn" style="width:100%;margin:6px 0 0">📦 Cruzar con mi casillero (Fenixcargo)</button>
   <button type="button" class="btn ghost" id="ctlBtn" style="width:100%;margin:6px 0">🔎 Control eBay ↔ casillero</button>
   <button type="button" class="btn ghost" id="expAllBtn" style="width:100%;margin:6px 0">📤 Exportar o compartir inventario</button>
   <div class="note" id="count"></div>
   <div id="selBar" class="selbar"><label class="chk"><input type="checkbox" id="selAll"> Seleccionar todos los que veo</label>
-    <div id="selAct" class="hide"><b id="selN"></b><div class="selb"><button type="button" data-sa="share">📤 Compartir</button><button type="button" data-sa="export">💾 Exportar</button><button type="button" data-sa="promo">🌐 Promocionar</button><button type="button" data-sa="sold" id="selSold">✅ Vendido</button><button type="button" class="r" data-sa="del">🗑 Eliminar</button><button type="button" data-sa="clear">✖ Quitar selección</button></div></div></div>
+    <div id="selAct" class="hide"><b id="selN"></b><div class="selb"><button type="button" data-sa="share">📤 Compartir</button><button type="button" data-sa="export">💾 Exportar</button><button type="button" data-sa="promo">🌐 Promocionar</button><button type="button" data-sa="sold" id="selSold">✅ Vendido</button><button type="button" class="ok" data-sa="recv">📬 Entregado</button><button type="button" class="no" data-sa="norecv">🚫 No entregado</button><button type="button" data-sa="unrecv">↩ Quitar marca de entrega</button><button type="button" class="r" data-sa="del">🗑 Eliminar</button><button type="button" data-sa="clear">✖ Quitar selección</button></div></div></div>
   <div class="list" id="list"></div>
 </aside>
 
@@ -786,7 +791,7 @@ const imgCache=new Map();
 let ctl=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const VER='v22dic-j';
+const VER='v23dic-a';
 // Si guardar o subir se queda colgado (conexión mala), lo doy por fallido y reintento, en vez de esperar para siempre
 const tmo=(p,ms=20000)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko({code:'tiempo agotado'}),ms))]);
 // Registro de lo que pasó al guardar y subir fotos: toca el texto de abajo («Guardado…») para verlo
@@ -998,10 +1003,11 @@ function touch(it){it.updated=Date.now();persist('it-'+it.id)}
 const SEL=new Set();let delIds=null;
 function renderList(){
   const q=S.q.toLowerCase();
-  const rows=S.items.filter(i=>(!S.filter||(S.filter==='camino'?shipOpen(i):i.status===S.filter))&&(!q||[i.name,i.brand,i.model,i.sizes,i.code,shipOf(i).track1,shipOf(i).track2,shipOf(i).track3,shipOf(i).order].join(' ').toLowerCase().includes(q)));
+  const rows=S.items.filter(i=>(!S.filter||(S.filter==='camino'?shipOpen(i):S.filter==='recv'?i.recv==='si':S.filter==='norecv'?i.recv==='no':S.filter==='sinrev'?!i.recv:i.status===S.filter))&&(!q||[i.name,i.brand,i.model,i.sizes,i.code,shipOf(i).track1,shipOf(i).track2,shipOf(i).track3,shipOf(i).order].join(' ').toLowerCase().includes(q)));
   const disp=S.items.filter(i=>i.status==='disponible');
   $('#count').textContent=S.items.length?`${S.items.length} artículos · ${disp.length} disponibles · ${cop(disp.reduce((s,i)=>s+(+i.price||0),0))||'$0'} en vitrina`:'Aún no hay artículos.';
-  const rowH=i=>`<div class="itw${i.status!=='vendido'?' cs':''}${SEL.has(i.id)?' on':''}"><label class="pick" title="Seleccionar"><input type="checkbox" data-pick="${esc(i.id)}"${SEL.has(i.id)?' checked':''} aria-label="Seleccionar ${esc(i.name||'artículo')}"></label><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const s=shipOf(i),L=[s.order&&'Pedido '+s.order,s.track1&&'Guía tienda '+s.track1,s.track2?'Guía '+(s.company||'casillero')+' '+s.track2:(s.order||s.track1)&&'Guía '+(s.company||S.set.shipCo||'Fenixcargo')+': falta',s.track3&&'Guía nacional '+s.track3].filter(Boolean);return L.map(t=>`<small class="sl">${esc(t)}</small>`).join('')})()}${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/${NCH} redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>${i.status!=='vendido'?`<button class="sold" data-sold="${esc(i.id)}" aria-label="Registrar venta de ${esc(i.name||'artículo')}">✅<br>Vendido</button>`:''}</div>`;
+  renderDiag();
+  const rowH=i=>`<div class="itw${i.status!=='vendido'?' cs':''}${SEL.has(i.id)?' on':''}"><label class="pick" title="Seleccionar"><input type="checkbox" data-pick="${esc(i.id)}"${SEL.has(i.id)?' checked':''} aria-label="Seleccionar ${esc(i.name||'artículo')}"></label><button class="it" data-id="${esc(i.id)}" aria-current="${i.id===S.cur}">${i.photos[0]?`<img src="${esc(photoUrl(i.photos[0]))}" alt="">`:'<span class="ph">Sin foto</span>'}<span><b>${esc(i.name||'Sin nombre')}</b><small>${esc(cop(i.price)||(shipOf(i).usd?`Sin precio de venta · costó US$ ${shipOf(i).usd}`:'Sin precio'))}</small>${(()=>{const s=shipOf(i),L=[s.order&&'Pedido '+s.order,s.track1&&'Guía tienda '+s.track1,s.track2?'Guía '+(s.company||'casillero')+' '+s.track2:(s.order||s.track1)&&'Guía '+(s.company||S.set.shipCo||'Fenixcargo')+': falta',s.track3&&'Guía nacional '+s.track3].filter(Boolean);return L.map(t=>`<small class="sl">${esc(t)}</small>`).join('')})()}${(()=>{const n=Object.values(i.pub||{}).filter(Boolean).length;return n?`<span class="tag t-pub">${n}/${NCH} redes</span>`:''})()}<span class="tag t-${esc(i.status)}">${esc(i.status)}</span>${i.recv==='si'?'<span class="tag t-recv">📬 entregado</span>':i.recv==='no'?'<span class="tag t-norecv">🚫 no entregado</span>':''}${shipOpen(i)?`<span class="tag t-envio">📦 ${esc(shipStage(i).split(' · ')[0])}</span>`:''}${shipAlert(i)?'<span class="tag t-alerta">⚠ revisar</span>':''}</span></button><button class="del" data-delid="${esc(i.id)}" aria-label="Eliminar ${esc(i.name||'artículo')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>${i.status!=='vendido'?`<button class="sold" data-sold="${esc(i.id)}" aria-label="Registrar venta de ${esc(i.name||'artículo')}">✅<br>Vendido</button>`:''}</div>`;
   // Artículos con la misma guía: van juntos en un cuadro (vienen en la misma caja)
   const seen=new Set(),parts=[];
   for(const i of rows){if(seen.has(i.id))continue;
@@ -1013,6 +1019,14 @@ function renderList(){
   $('#list').innerHTML=parts.join('')||(S.items.length?'<p class="note">Nada coincide con la búsqueda.</p>':'');
   renderSel();
 }
+// Diagnóstico de entregas: cuántos artículos me entregaron, cuántos no y cuántos falta revisar
+function renderDiag(){const d=$('#diag');if(!d)return;const A=S.items,si=A.filter(i=>i.recv==='si'),no=A.filter(i=>i.recv==='no'),sr=A.filter(i=>!i.recv);
+  d.classList.toggle('on',si.length+no.length>0);if(!si.length&&!no.length){d.innerHTML='';return}
+  const usd=L=>{const t=L.reduce((s,i)=>s+(parseFloat(shipOf(i).usd)||0),0);return t?'US$ '+t.toFixed(2):''};
+  const pct=L=>Math.round(L.length*100/(si.length+no.length))+'%';
+  const b=(f,cl,n,l,x)=>`<button type="button" class="${cl}" data-df="${f}" aria-pressed="${S.filter===f}"><b>${n}</b>${l}${x?'<br><small>'+esc(x)+'</small>':''}</button>`;
+  d.innerHTML=`<h4>📊 Diagnóstico de entregas</h4><div class="dg">${b('recv','ok',si.length,'Entregados',[pct(si),usd(si)].filter(Boolean).join(' · '))}${b('norecv','no',no.length,'No entregados',[pct(no),usd(no)].filter(Boolean).join(' · '))}${b('sinrev','',sr.length,'Sin revisar','')}</div>`}
+$('#diag').onclick=e=>{const b=e.target.closest('[data-df]');if(!b)return;const f=S.filter===b.dataset.df?'':b.dataset.df;S.filter=f;$$('#filt .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===f));renderList()};
 // Selección de varios artículos (de cualquier caja o envío) para compartir, exportar, promocionar o eliminar juntos
 function renderSel(){for(const id of [...SEL])if(!S.items.some(i=>i.id===id))SEL.delete(id);
   const n=SEL.size,vis=[...document.querySelectorAll('#list [data-pick]')].map(x=>x.dataset.pick);
@@ -1030,6 +1044,8 @@ $('#selAct').onclick=e=>{const b=e.target.closest('[data-sa]');if(!b)return;cons
   if(a==='share'||a==='export'){$('#exSelL').classList.remove('hide');$('#exSelN').textContent=n;$('#exD input[value=sel]').checked=true;$('#exSh').checked=a==='share'&&!!navigator.share;$('#exMsg').textContent='';$('#exD').showModal();return}
   if(a==='promo'){renderPr();$('#prD').showModal();return}
   if(a==='sold'){const id=[...SEL][0];S.cur=id;renderAll();openSale(id);return}
+  if(a==='recv'||a==='norecv'||a==='unrecv'){const v=a==='recv'?'si':a==='norecv'?'no':'';S.items.filter(i=>SEL.has(i.id)).forEach(i=>{i.recv=v;i.recvAt=v?new Date().toISOString().slice(0,10):'';touch(i)});
+    toast(v==='si'?`📬 ${n===1?'1 artículo marcado':n+' artículos marcados'} como entregado`:v==='no'?`🚫 ${n===1?'1 artículo marcado':n+' artículos marcados'} como no entregado`:'Marca de entrega quitada');SEL.clear();renderList();return}
   if(a==='del'){delIds=[...SEL];delId=null;$('#delD h2').textContent=n===1?`¿Eliminar "${(S.items.find(x=>x.id===delIds[0])||{}).name||'este artículo'}"?`:`¿Eliminar estos ${n} artículos?`;$('#delD').showModal()}};
 function select(id){S.cur=id;hEdit=false;{const m=$('#saveMsg');if(m)m.textContent='Lo que cambies (nombre, precio, guías, fechas…) se guarda al tocar este botón.'}renderAll();if(innerWidth<900)$('#main').scrollIntoView({behavior:'smooth'})}
 function renderAll(){
@@ -1300,7 +1316,7 @@ async function saveFile(blob,name){
 }
 
 /* ---------- Exportar o compartir: PDF, Word, Excel, JPG, CSV y texto ---------- */
-const exCols=()=>[['Artículo',i=>i.name],['Marca',i=>i.brand],['Código',i=>i.code],['Precio de venta (COP)',i=>i.price],['Lo que me costó (COP)',i=>i.cost],['Estado',i=>i.status],['Unidades',i=>i.stock],['Tallas',i=>i.sizes],
+const exCols=()=>[['Artículo',i=>i.name],['Marca',i=>i.brand],['Código',i=>i.code],['Precio de venta (COP)',i=>i.price],['Lo que me costó (COP)',i=>i.cost],['Estado',i=>i.status],['Entrega',i=>i.recv==='si'?'Entregado':i.recv==='no'?'No entregado':''],['Unidades',i=>i.stock],['Tallas',i=>i.sizes],
   ...SHIP_F.filter(([k])=>!['hist','shipNote','shipTo','title'].includes(k)).map(([k,l])=>[l,i=>{const v=shipOf(i)[k];return v&&SHIP_DATES.includes(k)?fdate(v):v}])];
 function exItems(){const m=($('#exD input[name=exS]:checked')||{}).value;if(m==='sel')return S.items.filter(i=>SEL.has(i.id));if(m==='it'){const it=cur();return it?[it]:[]}
   if(m==='vis'){const ids=[...document.querySelectorAll('#list .it[data-id]')].map(b=>b.dataset.id);return S.items.filter(i=>ids.includes(i.id))}return S.items.slice()}
